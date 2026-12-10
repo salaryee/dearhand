@@ -200,8 +200,10 @@ export function StartExperience() {
                 {check.status === 'company' && (
                   <p className="note mt-2 text-ink2">
                     <Lock className="h-3.5 w-3.5 flex-none text-wine" />
-                    회사 도메인만 확인했어요. 프로필에는 회사명 없이{' '}
-                    <span className="whitespace-nowrap">업종 · 지역 · 나이</span>만 보여요.
+                    <span>
+                      회사 도메인만 확인했어요. 프로필에는 회사명 없이{' '}
+                      <span className="whitespace-nowrap">업종 · 지역 · 나이</span>만 보여요.
+                    </span>
                   </p>
                 )}
               </div>
