@@ -59,7 +59,8 @@ export function ChatExperience() {
   const replyIndex = useRef(0);
   const revealedRef = useRef(false);
 
-  const count = messages.filter((m) => m.from !== 'system').length;
+  const totalTurns = messages.filter((m) => m.from !== 'system').length;
+  const count = Math.min(totalTurns, 10);
 
   useEffect(() => {
     setToday(
@@ -98,7 +99,7 @@ export function ChatExperience() {
     setInput('');
     push({ from: 'me', text, time: nowLabel() });
 
-    const nextCount = count + 1;
+    const nextCount = totalTurns + 1;
     window.setTimeout(() => {
       const reply = REPLIES[replyIndex.current % REPLIES.length];
       replyIndex.current += 1;
