@@ -227,7 +227,7 @@ export function MatchCard() {
         )}
       </main>
 
-      <div className="sticky bottom-0 z-20 mt-auto border-t border-line/70 bg-bg/95 px-5 pb-5 pt-3 backdrop-blur-md">
+      <div className="sticky bottom-0 z-20 mt-auto border-t border-line/70 bg-bg px-5 pb-5 pt-3">
         <p className="mb-2.5 text-center text-[11.5px] leading-[1.5] text-faint">
           신청하면 서로의 자필 답변만 먼저 열려요
         </p>

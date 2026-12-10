@@ -99,7 +99,7 @@ function HeroVisual({ hand, paper }: { hand: StaticImageData; paper: StaticImage
           placeholder="blur"
           className="object-cover object-[52%_52%]"
         />
-        <span className="absolute left-3 top-3 inline-flex h-6 items-center gap-1 rounded-full bg-white/92 px-2.5 text-[11.5px] font-semibold text-wine backdrop-blur">
+        <span className="absolute left-3 top-3 inline-flex h-6 items-center gap-1 rounded-full bg-white/95 px-2.5 text-[11.5px] font-semibold text-wine shadow-sm backdrop-blur">
           <CheckCircle className="h-3.5 w-3.5" />
           손등 · 자필 인증
         </span>
