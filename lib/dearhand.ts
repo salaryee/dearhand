@@ -4,9 +4,9 @@ export const SITE = {
   host: 'dearhand.com',
   url: 'https://dearhand.com',
   email: 'hello@dearhand.com',
-  tagline: '얼굴보다 먼저, 손끝과 글씨로 건네는 안부',
+  tagline: '얼굴 없이 손등과 손글씨로 먼저 만나는, 같은 회사 메일이 숨겨지는 직장인 소개팅',
   description:
-    '올 크리스마스, 가장 먼저 도착하는 손글씨 카드. 명함 이메일로 직장만 인증하고, 손등 사진과 자필 답변으로 먼저 마음을 건네는 블라인드 소개팅 · 디어핸드.',
+    '얼굴 없이 손등과 손글씨로 먼저 만나는, 같은 회사 메일이 숨겨지는 직장인 소개팅 · 디어핸드. 2027년 1월 15일(금) 22:00 1기 오픈.',
 } as const;
 
 export const FREE_MAIL_DOMAINS = [

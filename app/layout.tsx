@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import { SITE } from '@/lib/dearhand';
 import './globals.css';
+import './v41.css';
 
-const title = `${SITE.name} ${SITE.englishName} — 얼굴보다 먼저, 손끝과 글씨로 건네는 안부`;
+const title = `${SITE.name} — 얼굴 없이 손등과 손글씨로 먼저 만나는 직장인 소개팅`;
 const description = SITE.description;
 
 export const metadata: Metadata = {
@@ -18,12 +19,11 @@ export const metadata: Metadata = {
     '디어핸드',
     'DearHand',
     '손등 소개팅',
-    '자필 소개팅',
+    '손글씨 소개팅',
     '직장인 소개팅',
     '블라인드 소개팅',
-    '명함 이메일 인증',
-    'AI 매칭',
-    '크리스마스 소개팅',
+    '회사 메일 숨김',
+    '법인 인증 소개팅',
   ],
   authors: [{ name: SITE.englishName, url: SITE.url }],
   creator: SITE.englishName,
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
         url: '/api/og',
         width: 1200,
         height: 630,
-        alt: '디어핸드 — 손등과 글씨로 먼저 건네는 안부',
+        alt: '디어핸드 — 얼굴 없이 손등과 손글씨로 먼저 만나는 직장인 소개팅',
       },
     ],
   },
@@ -78,7 +78,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#FAF8F5',
+  themeColor: '#FFFFFF',
   colorScheme: 'light',
   width: 'device-width',
   initialScale: 1,
