@@ -151,6 +151,14 @@ export type Dict = {
     unlockRow2: string;
     unlockCta: string;
     unlockLater: string;
+    /** reveal v2 — blue CTA once the visitor has their own hand up (`/h/[code]`) */
+    myCardCta: string;
+    /** reveal v2 — quiet secondary button after 3 / 3 (`다음 손 보기`) */
+    keepExploring: string;
+    /** top-right pill once unlocked, before uploading their own hand */
+    pillUpload: string;
+    /** top-right pill once the visitor's own result card exists */
+    pillCard: string;
   };
   report: {
     title: string;
@@ -316,6 +324,10 @@ const EN: Dict = {
     unlockRow2: 'AI safety check · hand back and clean photo',
     unlockCta: 'Photograph my hand',
     unlockLater: 'I’ll keep looking around',
+    myCardCta: 'See my result card',
+    keepExploring: 'Keep looking around',
+    pillUpload: 'Add my hand ›',
+    pillCard: 'My card ›',
   },
   report: {
     title: 'Report this photo',
@@ -499,6 +511,10 @@ const KO: Dict = {
     unlockRow2: 'AI 안심 확인 · 손등인지, 문제없는 사진인지 봐요',
     unlockCta: '내 손등 찍기',
     unlockLater: '계속 둘러볼게요',
+    myCardCta: '내 결과 카드 보기',
+    keepExploring: '계속 둘러보기',
+    pillUpload: '내 손 찍기 ›',
+    pillCard: '내 카드 ›',
   },
   report: {
     title: '사진 신고하기',
@@ -681,6 +697,10 @@ const JA: Dict = {
     unlockRow2: 'AIが安心チェック · 手の甲か、危ない写真でないか',
     unlockCta: '手の甲を撮る',
     unlockLater: 'このまま見て回ります',
+    myCardCta: '結果カードを見る',
+    keepExploring: 'もっと見て回る',
+    pillUpload: '手を載せる ›',
+    pillCard: 'マイカード ›',
   },
   report: {
     title: 'この写真を報告',
@@ -864,6 +884,10 @@ const ES: Dict = {
     unlockRow2: 'Control de seguridad con IA · dorso de mano y foto limpia',
     unlockCta: 'Fotografiar mi mano',
     unlockLater: 'Seguir mirando',
+    myCardCta: 'Ver mi tarjeta de resultado',
+    keepExploring: 'Seguir explorando',
+    pillUpload: 'Subir mi mano ›',
+    pillCard: 'Mi tarjeta ›',
   },
   report: {
     title: 'Denunciar esta foto',
@@ -1047,6 +1071,10 @@ const ZH_TW: Dict = {
     unlockRow2: 'AI 安心檢查 · 是不是手背、有沒有問題',
     unlockCta: '拍下我的手背',
     unlockLater: '先繼續逛逛',
+    myCardCta: '看我的結果卡',
+    keepExploring: '繼續逛逛',
+    pillUpload: '上傳我的手 ›',
+    pillCard: '我的卡片 ›',
   },
   report: {
     title: '檢舉這張照片',

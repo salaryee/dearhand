@@ -143,6 +143,17 @@ body:has(.dhw) {
   color: var(--w-blue-deep);
 }
 
+/* 3 / 3 done — the top-right pill turns into the one-tap shortcut to the next step */
+.dhw-count-link {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.2s ease, color 0.2s ease, filter 0.15s ease;
+}
+
+.dhw-count-link:active {
+  filter: brightness(0.95);
+}
+
 .dhw-step-pill,
 .dhw-codepill {
   display: inline-flex;
@@ -439,6 +450,13 @@ body:has(.dhw) {
 
 .dhw-card + .dhw-card {
   animation-delay: 0.05s;
+}
+
+/* pair swap after a vote: the photos are already decoded in memory, so the new duel
+   replaces the last one on the same frame — no fade-in from a blank gray card */
+.dhw-stack-instant .dhw-card,
+.dhw-stack-instant .dhw-card + .dhw-card {
+  animation: none;
 }
 
 .dhw-card:active:not([disabled]) {
@@ -2419,6 +2437,59 @@ body:has(.dhw) {
 .rev2-hint b {
   color: var(--w-blue);
   font-weight: 700;
+}
+
+/* reveal v2 after 3 / 3 — quiet secondary action under the blue next-step CTA */
+.rev2-second {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 2px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--w-mute);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.rev2-second:active {
+  background: var(--w-surface);
+  color: var(--w-ink2);
+}
+
+/* 3 / 3 done: the primary CTA is now a link to the visitor's own next step, so tighten the
+   stack a touch — longer locales (en / es notes, two-line titles) must still fit 390×844. */
+.dhw-main.dhw-rev2-done {
+  padding-bottom: 16px;
+}
+
+.dhw-main.dhw-rev2-done .rev2-title {
+  margin: 12px 0 10px;
+}
+
+.dhw-main.dhw-rev2-done .rev2-meta {
+  margin-top: 12px;
+}
+
+.dhw-main.dhw-rev2-done .rev2-note {
+  margin-top: 10px;
+  padding: 12px 14px;
+}
+
+.dhw-main.dhw-rev2-done .rev2-divider {
+  margin: 12px 0 10px;
+}
+
+.dhw-main.dhw-rev2-done .rev2-other-lbl {
+  margin-bottom: 8px;
+}
+
+.dhw-main.dhw-rev2-done .rev2-foot {
+  padding-top: 10px;
 }
 
 @media (max-width: 360px) {

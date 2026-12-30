@@ -25,7 +25,47 @@ type Prefetch = {
   promise: Promise<{ pair: Pair | null } | null>;
   /** set when the promise settles; stays `undefined` while in flight */
   result?: { pair: Pair | null } | null;
+  /** resolves once both photos of the prefetched pair are downloaded AND decoded */
+  images?: Promise<void>;
+  /** strong refs so the decoded bitmaps stay in memory instead of being collected */
+  keep?: HTMLImageElement[];
 };
+
+/**
+ * Download + decode both photos of a pair into the browser's in-memory image cache.
+ * The duel is swapped in only after this settles, so the new cards paint the real photo
+ * on their very first frame — never a gray surface or the previous hand's photo.
+ */
+function preloadPairImages(p: Pair): { images: Promise<void>; keep: HTMLImageElement[] } {
+  const keep: HTMLImageElement[] = [];
+  const one = (url: string) =>
+    new Promise<void>((resolve) => {
+      if (!url) {
+        resolve();
+        return;
+      }
+      const img = new Image();
+      img.decoding = 'async';
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        resolve();
+      };
+      const onLoaded = () => {
+        // decode() waits for the frame to be ready to paint (not just bytes downloaded)
+        if (typeof img.decode === 'function') img.decode().then(finish).catch(finish);
+        else finish();
+      };
+      img.onload = onLoaded;
+      img.onerror = finish;
+      img.src = url;
+      keep.push(img);
+      if (img.complete && img.naturalWidth > 0) onLoaded();
+    });
+  const images = Promise.all([one(p.a.imageUrl), one(p.b.imageUrl)]).then(() => undefined);
+  return { images, keep };
+}
 
 type Props = {
   locale: Locale;
@@ -57,6 +97,8 @@ export function BattleExperience({
   const [toast, setToast] = useState<string | null>(null);
   /** Screen 03 — shown the moment the last required pick unlocks upload (covers the blind screen). */
   const [unlockOpen, setUnlockOpen] = useState(false);
+  /** after the first swap the next pair is already decoded → skip the card enter fade so it lands at once */
+  const [instantSwap, setInstantSwap] = useState(false);
 
   const [reportOpen, setReportOpen] = useState(false);
   const [reportPhoto, setReportPhoto] = useState<'A' | 'B'>('A');
@@ -71,6 +113,13 @@ export function BattleExperience({
   /** increments every time the shown duel changes — stale vote responses compare against it */
   const roundRef = useRef(0);
   const prefetchRef = useRef<Prefetch | null>(null);
+  /** images already downloaded + decoded — held so the browser keeps their decoded frames ready */
+  const keepAliveRef = useRef<HTMLImageElement[]>([]);
+
+  const retainImages = useCallback((imgs: HTMLImageElement[]) => {
+    if (imgs.length === 0) return;
+    keepAliveRef.current = [...keepAliveRef.current, ...imgs].slice(-SEEN_MAX * 2);
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -140,6 +189,7 @@ export function BattleExperience({
     setReveal(null);
     setChosen(null);
     setPhase(p ? 'blind' : 'cold');
+    setInstantSwap(true);
   }, []);
 
   const loadNext = useCallback(async () => {
@@ -149,6 +199,9 @@ export function BattleExperience({
         // prefetched while the reveal was on screen → switch in the same frame, no loading state
         prefetchRef.current = null;
         if (pf.result) {
+          // wait for the photos to finish decoding (normally already done) before swapping
+          if (pf.images) await pf.images;
+          if (roundRef.current !== pf.round) return;
           applyPair(pf.result.pair);
           return;
         }
@@ -158,6 +211,8 @@ export function BattleExperience({
         if (roundRef.current === pf.round) {
           prefetchRef.current = null;
           if (r) {
+            if (pf.images) await pf.images;
+            if (roundRef.current !== pf.round) return;
             applyPair(r.pair);
             return;
           }
@@ -166,17 +221,25 @@ export function BattleExperience({
         }
       }
     }
+    const startRound = roundRef.current;
     setPhase('loading');
     const exclude = seenRef.current.slice(-SEEN_MAX).join(',');
     const r = await fetchPair(exclude);
+    if (roundRef.current !== startRound) return;
     if (r) {
+      if (r.pair) {
+        // same guarantee on this path: decode both photos before the new duel appears
+        const pre = preloadPairImages(r.pair);
+        retainImages(pre.keep);
+        await pre.images;
+      }
       applyPair(r.pair);
       return;
     }
     // both the prefetch and the direct request failed — go back to the reveal (or cold) and tell the visitor
     setPhase(phase === 'cold' ? 'cold' : 'revealed');
     showToast(t.common.error);
-  }, [applyPair, fetchPair, phase, showToast, t.common.error]);
+  }, [applyPair, fetchPair, phase, retainImages, showToast, t.common.error]);
 
   const vote = async (side: 'A' | 'B') => {
     if (!pair || phase !== 'blind') return;
@@ -201,8 +264,16 @@ export function BattleExperience({
     const nextSeen = [...prevSeen, curPair.a.code, curPair.b.code].slice(-SEEN_MAX);
     seenRef.current = nextSeen;
     const pf: Prefetch = { round, promise: fetchPair(nextSeen.join(',')) };
-    pf.promise.then((r) => {
+    pf.promise = pf.promise.then((r) => {
       pf.result = r;
+      if (r?.pair) {
+        // the moment the JSON lands, pull both photos into memory and decode them
+        const pre = preloadPairImages(r.pair);
+        pf.images = pre.images;
+        pf.keep = pre.keep;
+        retainImages(pre.keep);
+      }
+      return r;
     });
     prefetchRef.current = pf;
 
@@ -289,23 +360,26 @@ export function BattleExperience({
 
   // `내 손 결과 카드까지 {n}번 남았어요` — `{n}` gets the Toss-blue bold inline.
   let submeta: ReactNode = null;
-  if (revealVisible) {
-    if (progress.unlocked) {
-      submeta = t.battle.subUnlocked;
-    } else if (threshold > 0) {
-      const n = Math.max(0, threshold - progress.votedCount);
-      const parts = t.battle.remaining.split('{n}');
-      submeta = (
-        <>
-          {parts[0]}
-          <b>
-            {n}
-            {parts[1] ?? ''}
-          </b>
-        </>
-      );
-    }
+  if (revealVisible && !progress.unlocked && threshold > 0) {
+    const n = Math.max(0, threshold - progress.votedCount);
+    const parts = t.battle.remaining.split('{n}');
+    submeta = (
+      <>
+        {parts[0]}
+        <b>
+          {n}
+          {parts[1] ?? ''}
+        </b>
+      </>
+    );
   }
+
+  // After 3 / 3 the visitor's next step is always one tap away: photograph their own hand,
+  // or open their result card once that hand is already up.
+  const ownHandCode = progress.ownHandCode;
+  const nextStepHref = ownHandCode ? `/h/${ownHandCode}` : '/upload';
+  const nextStepLabel = ownHandCode ? t.battle.myCardCta : t.battle.unlockCta;
+  const pillLabel = ownHandCode ? t.battle.pillCard : t.battle.pillUpload;
 
   const renderCard = (side: 'A' | 'B') => {
     if (!pair) return null;
@@ -358,11 +432,17 @@ export function BattleExperience({
           <Wordmark className="dhw-word" />
         </Link>
         <div className="dhw-top-right">
-          {phase !== 'cold' && (
-            <span className={`dhw-count ${phase === 'revealed' || progress.unlocked ? 'blue' : ''}`} role="status" aria-live="polite">
-              {progressText}
-            </span>
-          )}
+          {phase !== 'cold' &&
+            (progress.unlocked ? (
+              // 3 / 3 done → the pill itself is the shortcut to the next step
+              <Link href={nextStepHref} className="dhw-count dhw-count-link blue" aria-label={nextStepLabel}>
+                {pillLabel}
+              </Link>
+            ) : (
+              <span className={`dhw-count ${phase === 'revealed' ? 'blue' : ''}`} role="status" aria-live="polite">
+                {progressText}
+              </span>
+            ))}
           <LanguageSwitcher locale={locale} label={t.common.langSwitch} />
         </div>
       </header>
@@ -382,8 +462,8 @@ export function BattleExperience({
             {t.battle.coldCta}
           </button>
           {progress.unlocked && (
-            <Link href="/upload" className="dhw-linkbtn">
-              {t.battle.unlockCta}
+            <Link href={nextStepHref} className="dhw-linkbtn">
+              {nextStepLabel}
             </Link>
           )}
           <p className="dhw-privacy">
@@ -391,7 +471,7 @@ export function BattleExperience({
           </p>
         </div>
       ) : revealVisible && chosen ? (
-        <div className="dhw-main dhw-rev2" aria-busy={revPending}>
+        <div className={`dhw-main dhw-rev2${progress.unlocked ? ' dhw-rev2-done' : ''}`} aria-busy={revPending}>
           <div className="rev2-title">
             <h1 className="dhw-h1">{t.battle.revealTitle}</h1>
           </div>
@@ -489,15 +569,29 @@ export function BattleExperience({
           </div>
 
           <div className="rev2-foot">
-            <button type="button" className="dhw-btn-blue rev2-cta" onClick={next}>
-              {t.battle.next}
-            </button>
-            {chosenHand ? (
-              submeta && <p className="rev2-hint">{submeta}</p>
+            {progress.unlocked ? (
+              <>
+                {/* 3 / 3 done — lead with the visitor's own next step, keep browsing as the quiet option */}
+                <Link href={nextStepHref} className="dhw-btn-blue rev2-cta">
+                  {nextStepLabel}
+                </Link>
+                <button type="button" className="rev2-second" onClick={next}>
+                  {t.battle.keepExploring}
+                </button>
+              </>
             ) : (
-              <p className="rev2-hint" aria-hidden="true">
-                <span className="sk sk-hint" />
-              </p>
+              <>
+                <button type="button" className="dhw-btn-blue rev2-cta" onClick={next}>
+                  {t.battle.next}
+                </button>
+                {chosenHand ? (
+                  submeta && <p className="rev2-hint">{submeta}</p>
+                ) : (
+                  <p className="rev2-hint" aria-hidden="true">
+                    <span className="sk sk-hint" />
+                  </p>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -509,7 +603,7 @@ export function BattleExperience({
             {progress.referred && !revealVisible && <p className="dhw-refbanner">{t.battle.refBanner}</p>}
           </div>
 
-          <div className="dhw-stack">
+          <div className={`dhw-stack${instantSwap ? ' dhw-stack-instant' : ''}`}>
             {renderCard('A')}
             {renderCard('B')}
           </div>
@@ -651,8 +745,8 @@ export function BattleExperience({
                 <span>{t.battle.unlockRow2}</span>
               </li>
             </ul>
-            <Link href="/upload" className="dhw-btn-blue dhw-modal-cta">
-              {t.battle.unlockCta}
+            <Link href={nextStepHref} className="dhw-btn-blue dhw-modal-cta">
+              {nextStepLabel}
             </Link>
             <button type="button" className="dhw-modal-later" onClick={() => setUnlockOpen(false)}>
               {t.battle.unlockLater}
