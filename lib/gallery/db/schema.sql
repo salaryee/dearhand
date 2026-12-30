@@ -127,3 +127,15 @@ alter table public.reports add column if not exists reporter_ip_hash text;
 alter table public.sessions add column if not exists ref text;
 create index if not exists hands_guaranteed_boost_idx on public.hands (status, guaranteed_boost_remaining desc);
 create index if not exists reports_hand_ip_idx on public.reports (hand_code, reporter_ip_hash);
+
+-- ---------------------------------------------------------------------------
+-- Grants: the server uses the service_role key (RLS has no public policies).
+-- Tables created through the Management API / a fresh SQL run do not always inherit
+-- service_role grants, so grant them explicitly (idempotent).
+-- ---------------------------------------------------------------------------
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;

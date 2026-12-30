@@ -1191,19 +1191,6 @@ body:has(.dhw) {
   pointer-events: none;
 }
 
-.dhw-cam-hand {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -43%);
-  width: 88%;
-  height: 126%;
-  overflow: visible;
-  color: #ffffff;
-  opacity: 0.92;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4));
-}
-
 .dhw-corner {
   position: absolute;
   width: 28px;
