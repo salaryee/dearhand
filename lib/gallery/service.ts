@@ -34,6 +34,26 @@ function weightedPick(pool: Hand[], _nowMs: number): Hand {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+/**
+ * Source-photo family of a hand. Demo placeholders reuse two sample photos as six crops/mirrors
+ * (hand-01..03 = sample A, hand-04..06 = sample B); a real upload is its own photo (code).
+ * Used so a duel never pits a hand against another crop of the very same photo.
+ */
+function photoFamily(h: Hand): string {
+  if (h.isDemo) {
+    const m = /\/demo\/hand-0([1-6])\.webp$/.exec(h.imageUrl);
+    if (m) return Number(m[1]) <= 3 ? 'demo-a' : 'demo-b';
+  }
+  return h.code;
+}
+
+/** The opponent candidates for `first`: every other hand, preferring a different photo family. */
+function opponentPool(pool: Hand[], first: Hand): Hand[] {
+  const rest = pool.filter((h) => h.code !== first.code);
+  const otherFamily = rest.filter((h) => photoFamily(h) !== photoFamily(first));
+  return otherFamily.length > 0 ? otherFamily : rest;
+}
+
 export async function ensureSession(voterId: string): Promise<Session> {
   const store = getStore();
   const existing = await store.getSession(voterId);
@@ -134,10 +154,10 @@ export async function getPair(voterId: string | null, exclude: string[] = []): P
       second = guaranteed[1];
     } else if (guaranteed.length === 1) {
       first = guaranteed[0];
-      second = weightedPick(pool.filter((h) => h.code !== first.code), now);
+      second = weightedPick(opponentPool(pool, first), now);
     } else {
       first = weightedPick(pool, now);
-      second = weightedPick(pool.filter((h) => h.code !== first.code), now);
+      second = weightedPick(opponentPool(pool, first), now);
     }
     return { pair: { a: toPublic(first), b: toPublic(second) }, hands: [first, second] };
   };
@@ -163,6 +183,8 @@ export async function castVote(input: {
   chosen: 'A' | 'B';
   voterGender: Gender | null;
   voterCountry?: string | null;
+  /** visitor locale — localises demo seed notes (Korean one-liners for `ko`) */
+  locale?: Locale;
 }): Promise<VoteResult> {
   const store = getStore();
   if (input.handA === input.handB) throw new ServiceError('pair_invalid', 400);
@@ -204,7 +226,7 @@ export async function castVote(input: {
 
   const votes = await store.listVotesForHands([a.code, b.code]);
   const progress = await getProgress(input.voterId);
-  return { a: revealFromHand(a, votes), b: revealFromHand(b, votes), progress, boostActivated };
+  return { a: revealFromHand(a, votes, input.locale), b: revealFromHand(b, votes, input.locale), progress, boostActivated };
 }
 
 export async function reportHand(input: {

@@ -11,6 +11,7 @@ import { COOKIE_VID, GALLERY } from '@/lib/gallery/config';
 import { fmt, getDict } from '@/lib/gallery/i18n';
 import { getServerLocale } from '@/lib/gallery/server-locale';
 import { isValidVid } from '@/lib/gallery/server-cookies';
+import { displayNote } from '@/lib/gallery/seed';
 import { getArchive, getProgress } from '@/lib/gallery/service';
 import { tenOfTen } from '@/lib/gallery/util';
 
@@ -27,8 +28,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   }
   const { hand } = archive;
   const typeLabel = t.handTypes[hand.handType];
+  const note = displayNote(hand, locale);
   const title = `#${hand.code.toUpperCase()} · ${typeLabel} · ${hand.country}`;
-  const description = hand.note.slice(0, 160);
+  const description = note.slice(0, 160);
   return {
     title,
     description,
@@ -64,6 +66,7 @@ export default async function ArchivePage({
   const progress = await getProgress(vid);
 
   const { hand, stats } = archive;
+  const note = displayNote(hand, locale);
   const genderLabel = hand.gender === 'F' ? t.upload.female : t.upload.male;
   const amongLabel = hand.gender === 'F' ? t.result.amongF : t.result.amongM;
   const pickedLabel = stats.pickedBy === 'men' ? t.result.pickedByMen : t.result.pickedByWomen;
@@ -82,7 +85,7 @@ export default async function ArchivePage({
       : { value: fmt(t.result.top, { p: stats.topPercent ?? 0 }), label: amongLabel, collecting: null },
     collectingPick || tenN === null
       ? { value: null, label: `${pickedLabel} ${stats.pickedTotal}/${minPicks}`, collecting: t.result.collectingEarly, dense: true }
-      : { value: fmt(t.result.tenWord, { n: tenN }), label: pickedLabel, collecting: null, dense: true },
+      : { value: fmt(t.result.tenShort, { n: tenN }), label: pickedLabel, collecting: null, dense: true },
     { value: String(stats.matches), label: t.result.matches, collecting: null },
   ];
 
@@ -120,7 +123,7 @@ export default async function ArchivePage({
             <img src={hand.imageUrl} alt={`${t.handTypes[hand.handType]} · ${genderLabel}`} />
           </div>
 
-          <h1 className="dhw-arc-title">{hand.note}</h1>
+          <h1 className="dhw-arc-title">{note}</h1>
 
           <div className="dhw-metrics">
             {metrics.map((m, i) => (
@@ -170,7 +173,7 @@ export default async function ArchivePage({
           imageUrl={hand.imageUrl}
           isDemo={hand.isDemo}
           noText={noText}
-          title={hand.note}
+          title={note}
           metrics={metrics}
           visits={stats.visitorCountries}
           visitsLabel={visitsLabel}

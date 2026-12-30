@@ -477,16 +477,20 @@ body:has(.dhw) {
 
 .dhw-demotag {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 10px;
+  right: 10px;
   z-index: 3;
-  padding: 4px 8px;
+  padding: 3px 7px;
   border-radius: 999px;
-  background: rgba(25, 31, 40, 0.55);
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #6b7684;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  box-shadow: 0 1px 2px rgba(25, 31, 40, 0.06);
 }
 
 .dhw-pickbadge {
@@ -613,7 +617,7 @@ body:has(.dhw) {
   font-weight: 800;
 }
 
-/* ---------- battle footer (participation pill · report · gender · flags · privacy) ---------- */
+/* ---------- battle footer — one clean row: participation pill · report ---------- */
 
 .dhw-foot {
   flex: none;
@@ -640,6 +644,11 @@ body:has(.dhw) {
   font-weight: 600;
   color: var(--w-mute);
   white-space: nowrap;
+  transition: filter 0.15s ease;
+}
+
+.dhw-particip:active {
+  filter: brightness(0.96);
 }
 
 .dhw-reportbtn {
@@ -649,79 +658,6 @@ body:has(.dhw) {
   font-weight: 600;
   color: var(--w-faint);
   white-space: nowrap;
-}
-
-.dhw-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  margin-top: 8px;
-}
-
-.dhw-vg {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--w-faint);
-  white-space: nowrap;
-}
-
-.dhw-vgbtn {
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
-  background: var(--w-surface);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--w-mute);
-  white-space: nowrap;
-}
-
-.dhw-vgbtn.on {
-  background: var(--w-blue-soft);
-  color: var(--w-blue-deep);
-  font-weight: 700;
-}
-
-.dhw-global {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 7px;
-  font-size: 11px;
-  color: var(--w-faint);
-  font-variant-numeric: tabular-nums;
-}
-
-.dhw-global-lbl {
-  font-weight: 600;
-  color: var(--w-faint);
-}
-
-.dhw-global-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-weight: 700;
-  color: var(--w-ink2);
-}
-
-.dhw-global-item .dhw-fi {
-  display: block;
-  width: 16px;
-  height: 12px;
-  border-radius: 3px;
-  object-fit: cover;
-  box-shadow: 0 0 0 1px rgba(25, 31, 40, 0.08);
-}
-
-.dhw-global-more {
-  font-weight: 700;
-  color: var(--w-faint);
 }
 
 .dhw-privacy {
@@ -736,6 +672,109 @@ body:has(.dhw) {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* ---------- participation sheet (footer pill → bottom sheet: gender · countries · removal contact) ---------- */
+
+.dhw-mask[hidden] {
+  display: none;
+}
+
+.dhw-sheet-grip {
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto 14px;
+  border-radius: 99px;
+  background: #e1e5ea;
+}
+
+.dhw-infosheet h3 {
+  margin-bottom: 4px;
+}
+
+.dhw-info-sec {
+  margin-top: 16px;
+}
+
+.dhw-info-sec .dhw-sheet-label {
+  margin: 0 0 7px;
+}
+
+.dhw-infosheet .dhw-vg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dhw-infosheet .dhw-vgbtn {
+  height: 46px;
+  padding: 0;
+  border-radius: 14px;
+  background: var(--w-surface);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--w-ink2);
+  transition: box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.dhw-infosheet .dhw-vgbtn.on {
+  background: var(--w-blue-soft);
+  color: var(--w-blue-deep);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px var(--w-blue);
+}
+
+.dhw-infosheet .dhw-global {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dhw-infosheet .dhw-global-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--w-surface);
+  font-weight: 700;
+  color: var(--w-ink2);
+}
+
+.dhw-infosheet .dhw-global-item .dhw-fi {
+  display: block;
+  width: 18px;
+  height: 13px;
+  border-radius: 3px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(25, 31, 40, 0.08);
+}
+
+.dhw-infosheet .dhw-global-more {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--w-surface);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--w-faint);
+}
+
+.dhw-infosheet .dhw-privacy {
+  margin: 18px 0 0;
+  font-size: 11px;
+  color: var(--w-faint);
+}
+
+.dhw-info-close {
+  margin-top: 14px;
 }
 
 /* ---------- screen 03 — unlock modal ---------- */
@@ -1809,7 +1848,7 @@ body:has(.dhw) {
   justify-content: flex-start;
   gap: 4px;
   min-width: 0;
-  padding: 0 6px;
+  padding: 0 5px;
   text-align: center;
 }
 
@@ -1842,7 +1881,17 @@ body:has(.dhw) {
   color: var(--w-blue);
 }
 
-.dhw-metric-val.dense,
+/* middle cell — one unbreakable bold line (`10명 중 6명`), never splits mid-word */
+.dhw-metric-val.dense {
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--w-ink);
+  max-width: 100%;
+}
+
 .dhw-metric-val.collecting {
   font-size: 12px;
   font-weight: 700;
@@ -1853,9 +1902,6 @@ body:has(.dhw) {
   overflow-wrap: anywhere;
   text-wrap: balance;
   max-width: 100%;
-}
-
-.dhw-metric-val.collecting {
   color: var(--w-faint);
 }
 

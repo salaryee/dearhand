@@ -1,5 +1,6 @@
 import { GALLERY } from './config';
-import type { ArchiveStats, Hand, RevealHand, Vote } from './types';
+import { displayNote } from './seed';
+import type { ArchiveStats, Hand, Locale, RevealHand, Vote } from './types';
 
 export function tally(handCode: string, votes: Vote[]): { matches: number; wins: number; winPct: number | null } {
   let matches = 0;
@@ -12,7 +13,7 @@ export function tally(handCode: string, votes: Vote[]): { matches: number; wins:
   return { matches, wins, winPct: matches > 0 ? Math.round((wins / matches) * 100) : null };
 }
 
-export function revealFromHand(hand: Hand, votes: Vote[]): RevealHand {
+export function revealFromHand(hand: Hand, votes: Vote[], locale?: Locale): RevealHand {
   const t = tally(hand.code, votes);
   return {
     code: hand.code,
@@ -21,7 +22,7 @@ export function revealFromHand(hand: Hand, votes: Vote[]): RevealHand {
     ageBand: hand.ageBand,
     handType: hand.handType,
     registeredYm: hand.registeredYm,
-    note: hand.note,
+    note: locale ? displayNote(hand, locale) : hand.note,
     noteLocale: hand.noteLocale,
     winPct: t.winPct,
     matches: t.matches,

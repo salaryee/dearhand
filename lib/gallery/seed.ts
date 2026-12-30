@@ -2,11 +2,13 @@
  * Explicit demo placeholders for the warm-gallery MVP.
  * Loaded ONLY when DEMO_SEED=true (see config.ts).
  *
- * - Images are abstract SVG illustrations in /public/demo/hands (not real people's hands).
- * - Every record carries `isDemo: true`, and the UI labels demo hands with a "DEMO" badge.
+ * - Images are photo-style hand samples in /public/demo (hand-01..06.webp, 600px wide —
+ *   six crops/mirrors of the two handrank samples so no same-gender duel shows the same frame).
+ * - Every record carries `isDemo: true`, and the UI labels demo hands with a light "DEMO" capsule.
+ * - `DEMO_KO_NOTES` gives each demo hand a short Korean one-liner for the `ko` locale.
  * - Swapping in real consented hand photos later = replace this file's data / insert real rows.
  */
-import type { Hand, Vote } from './types';
+import type { Hand, Locale, Vote } from './types';
 
 const T = '2026-12-30T00:00:00.000Z';
 
@@ -21,7 +23,7 @@ const DEMO_HANDS: DemoHand[] = [
   // ---- Female ----
   {
     code: 'demo-f1',
-    imageUrl: '/demo/hands/demo-01.svg',
+    imageUrl: '/demo/hand-01.webp',
     country: 'KR',
     gender: 'F',
     ageBand: '30s',
@@ -32,7 +34,7 @@ const DEMO_HANDS: DemoHand[] = [
   },
   {
     code: 'demo-f2',
-    imageUrl: '/demo/hands/demo-02.svg',
+    imageUrl: '/demo/hand-04.webp',
     country: 'JP',
     gender: 'F',
     ageBand: '20s',
@@ -43,7 +45,7 @@ const DEMO_HANDS: DemoHand[] = [
   },
   {
     code: 'demo-f3',
-    imageUrl: '/demo/hands/demo-03.svg',
+    imageUrl: '/demo/hand-02.webp',
     country: 'US',
     gender: 'F',
     ageBand: '30s',
@@ -54,7 +56,7 @@ const DEMO_HANDS: DemoHand[] = [
   },
   {
     code: 'demo-f4',
-    imageUrl: '/demo/hands/demo-04.svg',
+    imageUrl: '/demo/hand-05.webp',
     country: 'ES',
     gender: 'F',
     ageBand: '40s',
@@ -65,7 +67,7 @@ const DEMO_HANDS: DemoHand[] = [
   },
   {
     code: 'demo-f5',
-    imageUrl: '/demo/hands/demo-05.svg',
+    imageUrl: '/demo/hand-03.webp',
     country: 'TW',
     gender: 'F',
     ageBand: '20s',
@@ -76,7 +78,7 @@ const DEMO_HANDS: DemoHand[] = [
   },
   {
     code: 'demo-f6',
-    imageUrl: '/demo/hands/demo-06.svg',
+    imageUrl: '/demo/hand-06.webp',
     country: 'US',
     gender: 'F',
     ageBand: '50s+',
@@ -88,7 +90,7 @@ const DEMO_HANDS: DemoHand[] = [
   // ---- Male ----
   {
     code: 'demo-m1',
-    imageUrl: '/demo/hands/demo-07.svg',
+    imageUrl: '/demo/hand-02.webp',
     country: 'KR',
     gender: 'M',
     ageBand: '30s',
@@ -99,7 +101,7 @@ const DEMO_HANDS: DemoHand[] = [
   },
   {
     code: 'demo-m2',
-    imageUrl: '/demo/hands/demo-08.svg',
+    imageUrl: '/demo/hand-05.webp',
     country: 'JP',
     gender: 'M',
     ageBand: '40s',
@@ -110,7 +112,7 @@ const DEMO_HANDS: DemoHand[] = [
   },
   {
     code: 'demo-m3',
-    imageUrl: '/demo/hands/demo-09.svg',
+    imageUrl: '/demo/hand-01.webp',
     country: 'US',
     gender: 'M',
     ageBand: '20s',
@@ -121,7 +123,7 @@ const DEMO_HANDS: DemoHand[] = [
   },
   {
     code: 'demo-m4',
-    imageUrl: '/demo/hands/demo-10.svg',
+    imageUrl: '/demo/hand-06.webp',
     country: 'ES',
     gender: 'M',
     ageBand: '30s',
@@ -132,7 +134,7 @@ const DEMO_HANDS: DemoHand[] = [
   },
   {
     code: 'demo-m5',
-    imageUrl: '/demo/hands/demo-11.svg',
+    imageUrl: '/demo/hand-03.webp',
     country: 'TW',
     gender: 'M',
     ageBand: '30s',
@@ -143,7 +145,7 @@ const DEMO_HANDS: DemoHand[] = [
   },
   {
     code: 'demo-m6',
-    imageUrl: '/demo/hands/demo-12.svg',
+    imageUrl: '/demo/hand-04.webp',
     country: 'GB',
     gender: 'M',
     ageBand: '30s',
@@ -153,6 +155,32 @@ const DEMO_HANDS: DemoHand[] = [
     noteLocale: 'en',
   },
 ];
+
+/**
+ * Short Korean one-line impressions for the demo seed (used when the visitor's locale is `ko`).
+ * Plain, short sentences — every demo hand has one so the ② reveal summary never falls back
+ * to a long foreign-language note in Korean.
+ */
+export const DEMO_KO_NOTES: Record<string, string> = {
+  'demo-f1': '차분하고 단정한 느낌이라 오래 두고 보기 편한 손이에요.',
+  'demo-f2': '손끝이 야무져서 매일 요리를 척척 해낼 것 같은 손이에요.',
+  'demo-f3': '선이 곱고 정돈돼서 무언가를 꾸준히 그려 온 손이에요.',
+  'demo-f4': '포근하고 다정해서 누군가를 돌보는 손이 떠오르는 손이에요.',
+  'demo-f5': '차분히 무언가를 적어 내려가는, 성실한 느낌의 손이에요.',
+  'demo-f6': '오랜 세월의 여유가 묻어나 마음이 편해지는 손이에요.',
+  'demo-m1': '단단하고 거친 손이라 말보다 먼저 믿음이 가는 손이에요.',
+  'demo-m2': '꾸준히 일해 온 듯 힘 있고 넉넉한 손이에요.',
+  'demo-m3': '탄력 있고 힘 있는 손이라 함께 뛰고 싶어지는 손이에요.',
+  'demo-m4': '손끝이 길고 섬세해서 무언가를 만들어 낼 것 같은 손이에요.',
+  'demo-m5': '곱고 정돈된 느낌이라 일 처리가 꼼꼼할 것 같은 손이에요.',
+  'demo-m6': '절제된 선이라 오래 봐도 부담 없는 손이에요.',
+};
+
+/** The one-line impression to display for a hand in the visitor's locale (demo hands get a Korean line in `ko`). */
+export function displayNote(hand: Pick<Hand, 'code' | 'note' | 'isDemo'>, locale: Locale): string {
+  if (hand.isDemo && locale === 'ko') return DEMO_KO_NOTES[hand.code] ?? hand.note;
+  return hand.note;
+}
 
 /** tiny deterministic PRNG (mulberry32) so the demo votes are identical on every load */
 function mulberry32(seed: number): () => number {

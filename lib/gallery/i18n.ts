@@ -99,6 +99,10 @@ export type Dict = {
     subUnlocked: string;
     /** footer pill: `지금 {n}개국 참여 중` */
     participating: string;
+    /** footer pill label when the participation counter is hidden (<3 countries live) */
+    infoPill: string;
+    /** bottom sheet title — participation, my gender, removal contact */
+    infoTitle: string;
     report: string;
     votingAs: string;
     woman: string;
@@ -172,6 +176,8 @@ export type Dict = {
     ipLimit: string;
   };
   result: {
+    /** short single-line middle metric: `10명 중 {n}명` */
+    tenShort: string;
     /** `10명 중 {n}명이 끌렸어요` — `{n}` is 1..10 */
     tenWord: string;
     top: string;
@@ -243,6 +249,8 @@ const EN: Dict = {
     remaining: 'Only {n} more to go for your own result card',
     subUnlocked: 'You can add your hand now',
     participating: '{n} countries joined so far',
+    infoPill: 'Taking part',
+    infoTitle: 'Participation',
     report: 'Report',
     votingAs: 'Your gender',
     woman: 'Woman',
@@ -316,6 +324,7 @@ const EN: Dict = {
     ipLimit: "You've reached 3 checks today. Try again tomorrow.",
   },
   result: {
+    tenShort: '{n} in 10',
     tenWord: '{n} in 10 chose this hand',
     top: 'Top {p}%',
     amongF: 'Among women',
@@ -405,6 +414,8 @@ const KO: Dict = {
     remaining: '내 손 결과 카드까지 {n}번 남았어요',
     subUnlocked: '이제 내 손도 올릴 수 있어요',
     participating: '지금 {n}개국 참여 중',
+    infoPill: '참여 현황',
+    infoTitle: '참여 현황',
     report: '신고하기',
     votingAs: '내 성별',
     woman: '여성',
@@ -477,6 +488,7 @@ const KO: Dict = {
     ipLimit: '오늘은 3번까지 확인할 수 있어요. 내일 다시 시도해 주세요.',
   },
   result: {
+    tenShort: '10명 중 {n}명',
     tenWord: '10명 중 {n}명이 끌렸어요',
     top: '상위 {p}%',
     amongF: '여성 중',
@@ -566,6 +578,8 @@ const JA: Dict = {
     remaining: 'あなたの結果カードまであと {n} 回',
     subUnlocked: 'もう自分の手を載せられます',
     participating: 'いま {n} か国が参加中',
+    infoPill: '参加状況',
+    infoTitle: '参加状況',
     report: '通報',
     votingAs: 'あなたの性別',
     woman: '女性',
@@ -639,6 +653,7 @@ const JA: Dict = {
     ipLimit: '今日の確認は 3 回までです。また明日お試しください。',
   },
   result: {
+    tenShort: '10人中{n}人',
     tenWord: '10人中{n}人が選びました',
     top: '上位 {p}%',
     amongF: '女性の中で',
@@ -728,6 +743,8 @@ const ES: Dict = {
     remaining: 'Solo {n} más para tu tarjeta de resultado',
     subUnlocked: 'Ya puedes subir tu mano',
     participating: 'Ya participan {n} países',
+    infoPill: 'Participación',
+    infoTitle: 'Participación',
     report: 'Denunciar',
     votingAs: 'Tu género',
     woman: 'Mujer',
@@ -801,6 +818,7 @@ const ES: Dict = {
     ipLimit: 'Hoy ya se comprobó 3 veces. Inténtalo de nuevo mañana.',
   },
   result: {
+    tenShort: '{n} de 10',
     tenWord: '{n} de cada 10 eligió esta mano',
     top: 'Top {p}%',
     amongF: 'Entre mujeres',
@@ -890,6 +908,8 @@ const ZH_TW: Dict = {
     remaining: '距離你的結果卡還剩 {n} 次',
     subUnlocked: '現在可以上傳你的手了',
     participating: '目前 {n} 個國家參與中',
+    infoPill: '參與現況',
+    infoTitle: '參與現況',
     report: '檢舉',
     votingAs: '你的性別',
     woman: '女生',
@@ -962,6 +982,7 @@ const ZH_TW: Dict = {
     ipLimit: '今天已確認 3 次，請明天再試。',
   },
   result: {
+    tenShort: '10 人中 {n} 人',
     tenWord: '10 人中有 {n} 人選了這隻手',
     top: '前 {p}%',
     amongF: '女生之中',

@@ -293,15 +293,15 @@ export function ResultActions({
         ctx.textAlign = 'left';
       }
       if (isDemo) {
-        ctx.font = `700 20px ${sans}`;
-        const tag = t.result.demoTag.toUpperCase();
-        const tw = ctx.measureText(tag).width + 28;
-        ctx.fillStyle = 'rgba(25, 31, 40, 0.55)';
-        roundRectPath(ctx, px + pw - tw - 20, py + 20, tw, 38, 19);
+        ctx.font = `600 18px ${sans}`;
+        const tag = t.result.demoTag;
+        const tw = ctx.measureText(tag).width + 26;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+        roundRectPath(ctx, px + pw - tw - 20, py + 20, tw, 34, 17);
         ctx.fill();
-        ctx.fillStyle = WHITE;
+        ctx.fillStyle = '#6B7684';
         ctx.textAlign = 'center';
-        ctx.fillText(tag, px + pw - 20 - tw / 2, py + 46);
+        ctx.fillText(tag, px + pw - 20 - tw / 2, py + 43);
         ctx.textAlign = 'left';
       }
 
@@ -361,22 +361,13 @@ export function ResultActions({
           cLines.forEach((ln, li) => ctx.fillText(ln, cx, startY + li * cLine));
           ctx.textBaseline = 'alphabetic';
         } else if (m.dense) {
-          // long sentence value (10명 중 7명이 끌렸어요): bold small, up to 2 lines
-          let dSize = 28;
-          ctx.font = `700 ${dSize}px ${sans}`;
-          let dLines = wrapLines(ctx, m.value ?? '—', colW - 40);
-          while (dLines.length > 2 && dSize > 18) {
-            dSize -= 2;
-            ctx.font = `700 ${dSize}px ${sans}`;
-            dLines = wrapLines(ctx, m.value ?? '—', colW - 40);
-          }
-          dLines = dLines.slice(0, 2);
-          const dLine = Math.round(dSize * 1.28);
-          ctx.textBaseline = 'middle';
+          // short bold metric (e.g. `10명 중 6명`): one line, shrinks to fit the cell
+          const val = m.value ?? '—';
+          const sz = fitFont(ctx, val, 800, 34, sans, colW - 36, 20);
+          ctx.font = `800 ${sz}px ${sans}`;
           ctx.fillStyle = INK;
-          ctx.font = `700 ${dSize}px ${sans}`;
-          const startY = dLines.length === 1 ? valueMidY : valueMidY - dLine / 2;
-          dLines.forEach((ln, li) => ctx.fillText(ln, cx, startY + li * dLine));
+          ctx.textBaseline = 'middle';
+          ctx.fillText(val, cx, valueMidY);
           ctx.textBaseline = 'alphabetic';
         } else {
           const val = m.value ?? '—';

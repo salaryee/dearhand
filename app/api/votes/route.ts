@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { errorResponse, readJson } from '@/lib/gallery/http';
 import { clientCountry, ensureVid } from '@/lib/gallery/server-cookies';
+import { getServerLocale } from '@/lib/gallery/server-locale';
 import { castVote, ServiceError } from '@/lib/gallery/service';
 import { isGender } from '@/lib/gallery/types';
 
@@ -30,6 +31,7 @@ export async function POST(req: NextRequest) {
       chosen,
       voterGender,
       voterCountry: clientCountry(req),
+      locale: getServerLocale(),
     });
     return NextResponse.json(result, { headers: res.headers });
   } catch (e) {

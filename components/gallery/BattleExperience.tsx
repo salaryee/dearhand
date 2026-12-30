@@ -53,6 +53,8 @@ export function BattleExperience({
   const [reportPhoto, setReportPhoto] = useState<'A' | 'B'>('A');
   const [reportReason, setReportReason] = useState<number | null>(null);
   const [reportSending, setReportSending] = useState(false);
+  /** participation sheet (opened from the `지금 {n}개국 참여 중` pill) — my gender · countries · removal contact */
+  const [infoOpen, setInfoOpen] = useState(false);
 
   const seenRef = useRef<string[]>([]);
   const toastTimer = useRef<number | null>(null);
@@ -83,6 +85,15 @@ export function BattleExperience({
       if (toastTimer.current) window.clearTimeout(toastTimer.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!infoOpen) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setInfoOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [infoOpen]);
 
   const toggleGender = (g: Gender) => {
     setVoterGender((cur) => {
@@ -329,11 +340,15 @@ export function BattleExperience({
 
           <div className="dhw-foot">
             <div className="dhw-foot-row">
-              {participation ? (
-                <span className="dhw-particip">{fmt(t.battle.participating, { n: participation.totalCountries })}</span>
-              ) : (
-                <span aria-hidden="true" />
-              )}
+              <button
+                type="button"
+                className="dhw-particip"
+                aria-haspopup="dialog"
+                aria-expanded={infoOpen}
+                onClick={() => setInfoOpen(true)}
+              >
+                {participation ? fmt(t.battle.participating, { n: participation.totalCountries }) : t.battle.infoPill}
+              </button>
               <button
                 type="button"
                 className="dhw-reportbtn"
@@ -346,48 +361,73 @@ export function BattleExperience({
                 {t.battle.report}
               </button>
             </div>
-
-            <div className="dhw-meta">
-              <div className="dhw-vg">
-                <span>{t.battle.votingAs}</span>
-                <button
-                  type="button"
-                  className={`dhw-vgbtn ${voterGender === 'F' ? 'on' : ''}`}
-                  aria-pressed={voterGender === 'F'}
-                  onClick={() => toggleGender('F')}
-                >
-                  {t.battle.woman}
-                </button>
-                <button
-                  type="button"
-                  className={`dhw-vgbtn ${voterGender === 'M' ? 'on' : ''}`}
-                  aria-pressed={voterGender === 'M'}
-                  onClick={() => toggleGender('M')}
-                >
-                  {t.battle.man}
-                </button>
-              </div>
-              {participation && (
-                <div className="dhw-global" aria-label={t.battle.globalLabel}>
-                  {participation.top.map((c) => (
-                    <span className="dhw-global-item" key={c.country} title={`${c.country} · ${c.count}`}>
-                      <img className="dhw-fi" src={flagSrc(c.country)} alt={c.country} width={16} height={12} loading="lazy" />
-                      <b>{c.count}</b>
-                    </span>
-                  ))}
-                  {participation.totalCountries > participation.top.length && (
-                    <span className="dhw-global-more">+{participation.totalCountries - participation.top.length}</span>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <p className="dhw-privacy">
-              {t.common.privacyLabel}: <a href="mailto:privacy@dearhand.com">privacy@dearhand.com</a>
-            </p>
           </div>
         </div>
       )}
+
+      {/* Participation sheet — opened by the footer pill. Always in the DOM (hidden when closed) so
+          the removal contact (privacy@dearhand.com) stays reachable for assistive tech. */}
+      <div
+        className="dhw-mask"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t.battle.infoTitle}
+        hidden={!infoOpen}
+        onClick={() => setInfoOpen(false)}
+      >
+        <div className="dhw-sheet dhw-infosheet" onClick={(e) => e.stopPropagation()}>
+          <span className="dhw-sheet-grip" aria-hidden="true" />
+          <h3>{t.battle.infoTitle}</h3>
+          {participation && <p className="dhw-info-sub">{fmt(t.battle.participating, { n: participation.totalCountries })}</p>}
+
+          <div className="dhw-info-sec">
+            <div className="dhw-sheet-label">{t.battle.votingAs}</div>
+            <div className="dhw-vg">
+              <button
+                type="button"
+                className={`dhw-vgbtn ${voterGender === 'F' ? 'on' : ''}`}
+                aria-pressed={voterGender === 'F'}
+                onClick={() => toggleGender('F')}
+              >
+                {t.battle.woman}
+              </button>
+              <button
+                type="button"
+                className={`dhw-vgbtn ${voterGender === 'M' ? 'on' : ''}`}
+                aria-pressed={voterGender === 'M'}
+                onClick={() => toggleGender('M')}
+              >
+                {t.battle.man}
+              </button>
+            </div>
+          </div>
+
+          {participation && (
+            <div className="dhw-info-sec">
+              <div className="dhw-sheet-label">{t.battle.globalLabel}</div>
+              <div className="dhw-global" aria-label={t.battle.globalLabel}>
+                {participation.top.map((c) => (
+                  <span className="dhw-global-item" key={c.country} title={`${c.country} · ${c.count}`}>
+                    <img className="dhw-fi" src={flagSrc(c.country)} alt={c.country} width={16} height={12} loading="lazy" />
+                    <b>{c.count}</b>
+                  </span>
+                ))}
+                {participation.totalCountries > participation.top.length && (
+                  <span className="dhw-global-more">+{participation.totalCountries - participation.top.length}</span>
+                )}
+              </div>
+            </div>
+          )}
+
+          <p className="dhw-privacy">
+            {t.common.privacyLabel}: <a href="mailto:privacy@dearhand.com">privacy@dearhand.com</a>
+          </p>
+
+          <button type="button" className="dhw-btn-soft dhw-info-close" onClick={() => setInfoOpen(false)}>
+            {t.common.close}
+          </button>
+        </div>
+      </div>
 
       {/* Screen 03 — unlock modal */}
       {unlockOpen && (
