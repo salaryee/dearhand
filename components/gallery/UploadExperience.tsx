@@ -9,7 +9,7 @@ import { fmt, type Dict } from '@/lib/gallery/i18n';
 import { AGE_BANDS, HAND_TYPES, type AgeBand, type Gender, type HandType, type Locale } from '@/lib/gallery/types';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { HandGuide } from './HandGuide';
-import { CheckIcon, ChevronDown, CircleIcon, CloseIcon, DotIcon, FailIcon, LockIcon, TimerIcon } from './icons';
+import { CheckIcon, ChevronDown, CircleIcon, CloseIcon, DotIcon, FailIcon, LockIcon, TimerIcon, Wordmark } from './icons';
 
 type Props = {
   locale: Locale;
@@ -476,8 +476,8 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
     return (
       <div className="dhw dhw-upload">
         <header className="dhw-top">
-          <Link href="/" className="dhw-word">
-            {t.common.wordmark}
+          <Link href="/" aria-label={t.common.wordmark}>
+            <Wordmark className="dhw-word" />
           </Link>
           <div className="dhw-top-right">
             <LanguageSwitcher locale={locale} label={t.common.langSwitch} />
@@ -493,7 +493,7 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
             <i style={{ width: `${pct}%` }} />
           </span>
           <span className="dhw-lockcount">{fmt(t.upload.lockedProgress, { v: votedCount, n: threshold })}</span>
-          <Link href="/" className="dhw-pill-dark" style={{ maxWidth: 260, marginTop: 12 }}>
+          <Link href="/" className="dhw-btn-blue" style={{ maxWidth: 260, marginTop: 12 }}>
             {t.upload.lockedCta}
           </Link>
         </div>
@@ -506,8 +506,8 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
     return (
       <div className="dhw dhw-upload dhw-cam-screen">
         <header className="dhw-cam-top">
-          <Link href="/" className="dhw-cam-word">
-            {t.common.wordmark}
+          <Link href="/" aria-label={t.common.wordmark}>
+            <Wordmark className="dhw-cam-word" />
           </Link>
           <span className="dhw-cam-mode">{t.upload.camBack}</span>
           <button type="button" className="dhw-cam-close" aria-label={t.common.close} onClick={() => router.push('/')}>
@@ -614,8 +614,8 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
   return (
     <div className="dhw dhw-upload">
       <header className="dhw-top">
-        <Link href="/" className="dhw-word">
-          {t.common.wordmark}
+        <Link href="/" aria-label={t.common.wordmark}>
+          <Wordmark className="dhw-word" />
         </Link>
         <div className="dhw-top-right">
           {isForm && <span className="dhw-step-pill">{t.upload.step}</span>}
@@ -748,7 +748,7 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
 
           <button
             type="button"
-            className="dhw-pill-dark dhw-submit"
+            className="dhw-btn-blue dhw-submit"
             disabled={!eligible || submitting || verify === 'rejected'}
             onClick={() => void submit()}
           >

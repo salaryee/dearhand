@@ -38,6 +38,26 @@ export function addMinutesIso(iso: string, minutes: number): string {
   return new Date(new Date(iso).getTime() + minutes * 60 * 1000).toISOString();
 }
 
+/**
+ * Convert a 0..100 percentage into the "out of 10" integer used in `10명 중 {n}명이 끌렸어요`.
+ * Returns null while the sample is below the minimum (the caller shows the collecting copy
+ * `첫인상 쌓이는 중` instead of a number). 0..100 → 1..10 so 100% reads `10명 중 10명`.
+ */
+export function tenOfTen(pct: number | null, sample: number, minSample: number): number | null {
+  if (pct === null || sample < minSample) return null;
+  return Math.max(1, Math.min(10, Math.round(pct / 10)));
+}
+
+/** ISO 3166-1 alpha-2 → localized country name (`KR` → `한국`), falling back to the code. */
+export function countryName(locale: string, code: string): string {
+  try {
+    const dn = new Intl.DisplayNames([locale], { type: 'region' });
+    return dn.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 /** short public archive code (no 0/1/l/o/i ambiguity) */
 const CODE_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
 

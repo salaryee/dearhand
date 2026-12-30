@@ -4,17 +4,17 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { fmt, type Dict } from '@/lib/gallery/i18n';
 import { flagSrc } from '@/lib/gallery/flags';
+import { countryName, tenOfTen } from '@/lib/gallery/util';
 import type { Gender, Locale, Pair, Progress, PublicHand, RevealHand, VoteResult } from '@/lib/gallery/types';
 import type { Participation } from '@/lib/gallery/service';
 import { LanguageSwitcher } from './LanguageSwitcher';
-import { CameraIcon, RefreshIcon, ShieldIcon } from './icons';
+import { CameraIcon, CheckIcon, RefreshIcon, ShieldIcon, Wordmark } from './icons';
 
 const VG_KEY = 'dh_vg';
 const SEEN_MAX = 10;
-const RING_R = 46;
-const RING_C = 2 * Math.PI * RING_R;
 
 type Phase = 'blind' | 'voting' | 'revealed' | 'loading' | 'cold';
 
@@ -26,9 +26,19 @@ type Props = {
   refParam?: string | null;
   /** real aggregate of active hands by country — null when fewer than 3 countries are live */
   participation?: Participation | null;
+  /** minimum opposite-gender picks before a `10명 중 n명이 끌렸어요` number is shown */
+  minPicks?: number;
 };
 
-export function BattleExperience({ locale, t, initialPair, initialProgress, refParam = null, participation = null }: Props) {
+export function BattleExperience({
+  locale,
+  t,
+  initialPair,
+  initialProgress,
+  refParam = null,
+  participation = null,
+  minPicks = 10,
+}: Props) {
   const [progress, setProgress] = useState<Progress>(initialProgress);
   const [pair, setPair] = useState<Pair | null>(initialPair);
   const [phase, setPhase] = useState<Phase>(initialPair ? 'blind' : 'cold');
@@ -38,7 +48,6 @@ export function BattleExperience({ locale, t, initialPair, initialProgress, refP
   const [toast, setToast] = useState<string | null>(null);
   /** Screen 03 — shown the moment the last required pick unlocks upload (covers the blind screen). */
   const [unlockOpen, setUnlockOpen] = useState(false);
-  const [ringPlayed, setRingPlayed] = useState(false);
 
   const [reportOpen, setReportOpen] = useState(false);
   const [reportPhoto, setReportPhoto] = useState<'A' | 'B'>('A');
@@ -88,13 +97,6 @@ export function BattleExperience({ locale, t, initialPair, initialProgress, refP
     });
   };
 
-  // draw the UNLOCKED progress ring once the modal is on screen
-  useEffect(() => {
-    if (!unlockOpen) return;
-    const id = window.requestAnimationFrame(() => window.requestAnimationFrame(() => setRingPlayed(true)));
-    return () => window.cancelAnimationFrame(id);
-  }, [unlockOpen]);
-
   const loadNext = useCallback(async () => {
     setPhase('loading');
     const exclude = seenRef.current.slice(-SEEN_MAX).join(',');
@@ -136,7 +138,6 @@ export function BattleExperience({ locale, t, initialPair, initialProgress, refP
       setPhase('revealed');
       if (data.progress.unlocked && !wasUnlocked) {
         // Screen 03 — unlock moment: the modal takes over the blind screen before the reveal.
-        setRingPlayed(false);
         setUnlockOpen(true);
       }
       // short haptic on supported devices (Android Chrome) — ignored elsewhere
@@ -181,17 +182,32 @@ export function BattleExperience({ locale, t, initialPair, initialProgress, refP
   const threshold = progress.unlockThreshold;
   const shownVotes = threshold > 0 ? Math.min(progress.votedCount, threshold) : progress.votedCount;
   const progressText = threshold > 0 ? `${shownVotes} / ${threshold}` : `${progress.votedCount} ✓`;
-  const ringFrac = threshold > 0 ? Math.min(1, progress.votedCount / threshold) : 1;
+  const frac = threshold > 0 ? Math.min(1, progress.votedCount / threshold) : 1;
+  // the mockup keeps a small visible sliver at 0 / 3 so the bar reads as "not started", not "broken"
+  const barPct = Math.round((threshold > 0 ? Math.max(0.1, frac) : 1) * 100);
 
   // While the unlock modal (03) is up, the dimmed background stays on the blind duel like the mockup.
   const revealVisible = phase === 'revealed' && !unlockOpen;
   const chosenHand = reveal && chosen ? (chosen === 'A' ? reveal.a : reveal.b) : null;
 
-  let hintText = t.battle.hint;
+  // `내 손 결과 카드까지 {n}번 남았어요` — `{n}` gets the Toss-blue bold inline.
+  let submeta: ReactNode = null;
   if (revealVisible) {
-    hintText = progress.unlocked
-      ? t.battle.subUnlocked
-      : fmt(t.battle.subReveal, { n: Math.max(0, threshold - progress.votedCount) });
+    if (progress.unlocked) {
+      submeta = t.battle.subUnlocked;
+    } else if (threshold > 0) {
+      const n = Math.max(0, threshold - progress.votedCount);
+      const parts = t.battle.remaining.split('{n}');
+      submeta = (
+        <>
+          {parts[0]}
+          <b>
+            {n}
+            {parts[1] ?? ''}
+          </b>
+        </>
+      );
+    }
   }
 
   const renderCard = (side: 'A' | 'B') => {
@@ -200,31 +216,37 @@ export function BattleExperience({ locale, t, initialPair, initialProgress, refP
     const rev = reveal ? (side === 'A' ? reveal.a : reveal.b) : null;
     const isRevealed = revealVisible && rev !== null;
     const isSelected = isRevealed && chosen === side;
-    const cls = ['dhw-card', isRevealed ? 'revealed' : '', isSelected ? 'selected' : ''].filter(Boolean).join(' ');
+    const cls = ['dhw-card', isRevealed ? 'revealed' : '', isSelected ? 'selected' : '', isRevealed && !isSelected ? 'dim' : '']
+      .filter(Boolean)
+      .join(' ');
     const genderLabel = rev ? (rev.gender === 'F' ? t.upload.female : t.upload.male) : '';
+    const tenN = rev ? tenOfTen(rev.winPct, rev.matches, minPicks) : null;
 
     return (
       <button
         type="button"
-        // key changes only when the duel pair changes → replays the card enter motion on Next Match
+        // key changes only when the duel pair changes → replays the card enter motion on Next hand
         key={`${side}-${pair.a.code}-${pair.b.code}`}
         className={cls}
         onClick={() => vote(side)}
         disabled={phase !== 'blind'}
-        aria-label={isRevealed && rev ? `${rev.country} ${t.handTypes[rev.handType]}` : `hand ${side}`}
+        aria-label={isRevealed && rev ? `${countryName(locale, rev.country)} ${t.handTypes[rev.handType]}` : `hand ${side}`}
       >
         <img src={pub.imageUrl} alt="" draggable={false} />
-        {!isRevealed && pub.isDemo && <span className="dhw-demotag">{t.battle.demoTag}</span>}
-        <span className={`dhw-badge ${isSelected ? 'on' : ''}`}>
-          {isSelected ? fmt(t.battle.pickedBadge, { s: side }) : side}
-        </span>
+        {pub.isDemo && <span className="dhw-demotag">{t.battle.demoTag}</span>}
+        {isSelected && (
+          <span className="dhw-pickbadge">
+            <CheckIcon size={13} />
+            {t.battle.pickedBadge}
+          </span>
+        )}
         {isRevealed && rev && (
           <div className="dhw-revealbar">
             <span className="dhw-revealbar-info">
-              {rev.country} · {genderLabel} · {t.ageBands[rev.ageBand]} · {rev.registeredYm}
+              {countryName(locale, rev.country)} · {genderLabel} · {t.ageBands[rev.ageBand]} · {rev.registeredYm}
             </span>
-            <span className={`dhw-revealbar-pill ${isSelected ? 'accent' : 'gray'}`}>
-              {rev.winPct === null ? t.battle.collecting : fmt(t.battle.win, { p: rev.winPct })}
+            <span className={`dhw-revealbar-pill ${isSelected ? 'blue' : 'muted'}`}>
+              {tenN !== null ? fmt(t.battle.tenWord, { n: tenN }) : t.battle.collecting}
             </span>
           </div>
         )}
@@ -235,10 +257,12 @@ export function BattleExperience({ locale, t, initialPair, initialProgress, refP
   return (
     <div className="dhw dhw-battle">
       <header className="dhw-top">
-        <span className="dhw-word">{t.common.wordmark}</span>
+        <Link href="/" aria-label={t.common.wordmark}>
+          <Wordmark className="dhw-word" />
+        </Link>
         <div className="dhw-top-right">
           {phase !== 'cold' && (
-            <span className={`dhw-count ${progress.unlocked ? 'full' : ''}`} role="status" aria-live="polite">
+            <span className={`dhw-count ${phase === 'revealed' || progress.unlocked ? 'blue' : ''}`} role="status" aria-live="polite">
               {progressText}
             </span>
           )}
@@ -246,11 +270,17 @@ export function BattleExperience({ locale, t, initialPair, initialProgress, refP
         </div>
       </header>
 
+      {phase !== 'cold' && pair && (
+        <div className="dhw-progress" aria-hidden="true">
+          <i style={{ width: `${barPct}%` }} />
+        </div>
+      )}
+
       {phase === 'cold' || !pair ? (
         <div className="dhw-main dhw-cold">
           <h2>{t.battle.coldTitle}</h2>
           <p>{t.battle.coldBody}</p>
-          <button type="button" className="dhw-pill-outline" style={{ maxWidth: 220 }} onClick={next}>
+          <button type="button" className="dhw-btn-blue" style={{ maxWidth: 220 }} onClick={next}>
             <RefreshIcon className="inline mr-1.5" />
             {t.battle.coldCta}
           </button>
@@ -266,46 +296,44 @@ export function BattleExperience({ locale, t, initialPair, initialProgress, refP
       ) : (
         <div className="dhw-main">
           <div className="dhw-head">
-            <div className="dhw-eyebrow">{revealVisible ? t.battle.revealEyebrow : t.battle.eyebrow}</div>
-            <h1 className="dhw-h1">{revealVisible ? t.battle.revealTitle : t.battle.headline}</h1>
+            <h1 className="dhw-h1">{revealVisible ? t.battle.revealTitle : t.battle.title}</h1>
+            <p className="dhw-sub">{revealVisible ? t.battle.revealSub : t.battle.sub}</p>
             {progress.referred && !revealVisible && <p className="dhw-refbanner">{t.battle.refBanner}</p>}
           </div>
 
-          <div className={`dhw-stack ${revealVisible ? 'revealed' : ''}`}>
-            <span className="dhw-vs" aria-hidden="true">
-              VS
-            </span>
+          <div className="dhw-stack">
             {renderCard('A')}
             {renderCard('B')}
           </div>
 
           {revealVisible && chosenHand && (
-            <div className="dhw-quote-card">
-              <div className="dhw-quote-lbl">
-                HAND {chosen} · {t.battle.quoteLabel}
+            <div className="dhw-summary">
+              <div className="dhw-summary-lbl">
+                {t.battle.summaryLabel} · {t.handTypes[chosenHand.handType]}
               </div>
-              <p className="dhw-quote-txt">{chosenHand.note}</p>
-              <div className="dhw-quote-chips">
-                <span className="dhw-qchip">{t.handTypes[chosenHand.handType]}</span>
-                <span className="dhw-qchip">{t.result.liveCamera}</span>
-              </div>
+              <p className="dhw-summary-txt">{chosenHand.note}</p>
             </div>
           )}
 
           {revealVisible && (
-            <button type="button" className="dhw-pill-dark dhw-cta" onClick={next}>
+            <button type="button" className="dhw-btn-blue dhw-cta" onClick={next}>
               {t.battle.next}
             </button>
           )}
+          {revealVisible && submeta && <p className="dhw-submeta">{submeta}</p>}
           {phase === 'loading' && (
-            <button type="button" className="dhw-pill-dark dhw-cta" disabled>
+            <button type="button" className="dhw-btn-blue dhw-cta" disabled>
               {t.common.loading}
             </button>
           )}
 
           <div className="dhw-foot">
-            <div className="dhw-foot-hintrow">
-              <p className="dhw-hint">{hintText}</p>
+            <div className="dhw-foot-row">
+              {participation ? (
+                <span className="dhw-particip">{fmt(t.battle.participating, { n: participation.totalCountries })}</span>
+              ) : (
+                <span aria-hidden="true" />
+              )}
               <button
                 type="button"
                 className="dhw-reportbtn"
@@ -341,7 +369,6 @@ export function BattleExperience({ locale, t, initialPair, initialProgress, refP
               </div>
               {participation && (
                 <div className="dhw-global" aria-label={t.battle.globalLabel}>
-                  <span className="dhw-global-lbl">{t.battle.globalLabel}</span>
                   {participation.top.map((c) => (
                     <span className="dhw-global-item" key={c.country} title={`${c.country} · ${c.count}`}>
                       <img className="dhw-fi" src={flagSrc(c.country)} alt={c.country} width={16} height={12} loading="lazy" />
@@ -362,33 +389,21 @@ export function BattleExperience({ locale, t, initialPair, initialProgress, refP
         </div>
       )}
 
-      {/* Screen 03 — UNLOCKED modal */}
+      {/* Screen 03 — unlock modal */}
       {unlockOpen && (
         <div
           className="dhw-mask dhw-mask--center"
           role="dialog"
           aria-modal="true"
-          aria-label={t.battle.unlockEyebrow}
+          aria-label={t.battle.unlockTitle}
           onClick={() => setUnlockOpen(false)}
         >
           <div className="dhw-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="dhw-modal-eyebrow">{t.battle.unlockEyebrow}</div>
-            <div className="dhw-ring" role="img" aria-label={progressText}>
-              <svg viewBox="0 0 104 104" aria-hidden="true">
-                <circle className="track" cx="52" cy="52" r={RING_R} />
-                <circle
-                  className={`bar ${ringPlayed ? 'drawn' : ''}`}
-                  cx="52"
-                  cy="52"
-                  r={RING_R}
-                  strokeDasharray={RING_C}
-                  strokeDashoffset={ringPlayed ? RING_C * (1 - ringFrac) : RING_C}
-                />
-              </svg>
-              <span className="dhw-ring-txt">{progressText}</span>
+            <span className="dhw-modal-state">{progressText}</span>
+            <div className="dhw-modal-ic" aria-hidden="true">
+              <CheckIcon size={28} />
             </div>
             <h2 className="dhw-modal-h">{t.battle.unlockTitle}</h2>
-            <p className="dhw-modal-b">{t.battle.unlockBody}</p>
             <ul className="dhw-modal-rows">
               <li className="dhw-modal-row">
                 <CameraIcon size={18} />
@@ -399,7 +414,7 @@ export function BattleExperience({ locale, t, initialPair, initialProgress, refP
                 <span>{t.battle.unlockRow2}</span>
               </li>
             </ul>
-            <Link href="/upload" className="dhw-pill-dark dhw-modal-cta">
+            <Link href="/upload" className="dhw-btn-blue dhw-modal-cta">
               {t.battle.unlockCta}
             </Link>
             <button type="button" className="dhw-modal-later" onClick={() => setUnlockOpen(false)}>

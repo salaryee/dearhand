@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { BattleExperience } from '@/components/gallery/BattleExperience';
-import { COOKIE_VID } from '@/lib/gallery/config';
+import { COOKIE_VID, GALLERY } from '@/lib/gallery/config';
 import { getDict } from '@/lib/gallery/i18n';
 import { getServerLocale } from '@/lib/gallery/server-locale';
 import { isValidVid } from '@/lib/gallery/server-cookies';
@@ -33,6 +33,7 @@ export default async function BattlePage({ searchParams }: { searchParams?: { re
       initialProgress={progress}
       refParam={refParam}
       participation={participation}
+      minPicks={GALLERY.minOppVotesForPick}
     />
   );
 }

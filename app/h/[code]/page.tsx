@@ -5,12 +5,14 @@ import { notFound } from 'next/navigation';
 import { BoostCard } from '@/components/gallery/BoostCard';
 import { CountUpValue } from '@/components/gallery/CountUpValue';
 import { LanguageSwitcher } from '@/components/gallery/LanguageSwitcher';
+import { Wordmark } from '@/components/gallery/icons';
 import { ResultActions, type ResultMetric } from '@/components/gallery/ResultActions';
 import { COOKIE_VID, GALLERY } from '@/lib/gallery/config';
 import { fmt, getDict } from '@/lib/gallery/i18n';
 import { getServerLocale } from '@/lib/gallery/server-locale';
 import { isValidVid } from '@/lib/gallery/server-cookies';
 import { getArchive, getProgress } from '@/lib/gallery/service';
+import { tenOfTen } from '@/lib/gallery/util';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +45,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-/** Screen 06 — shareable archive result card (/h/[code]). Deleted codes are answered with 410 by middleware.ts. */
+/** Screen 06 — shareable result card (/h/[code]). Deleted codes are answered with 410 by middleware.ts. */
 export default async function ArchivePage({
   params,
   searchParams,
@@ -67,19 +69,20 @@ export default async function ArchivePage({
   const pickedLabel = stats.pickedBy === 'men' ? t.result.pickedByMen : t.result.pickedByWomen;
 
   // Minimum-sample guard: show a percentile only after MIN_MATCHES_FOR_RANK duels (N<20 → collecting),
-  // and a picked-by percentage only after MIN_OPP_VOTES_FOR_PICK opposite-gender votes (M<10 → collecting).
+  // and a `10명 중 n명` number only after MIN_OPP_VOTES_FOR_PICK opposite-gender votes (M<10 → collecting).
   const minMatches = GALLERY.minMatchesForRank;
   const minPicks = GALLERY.minOppVotesForPick;
   const collectingTop = stats.matches < minMatches || stats.topPercent === null;
   const collectingPick = stats.pickedTotal < minPicks || stats.pickedPct === null;
+  const tenN = tenOfTen(stats.pickedPct, stats.pickedTotal, minPicks);
 
   const metrics: [ResultMetric, ResultMetric, ResultMetric] = [
     collectingTop
       ? { value: null, label: `${amongLabel} ${stats.matches}/${minMatches}`, collecting: t.result.collectingEarly }
       : { value: fmt(t.result.top, { p: stats.topPercent ?? 0 }), label: amongLabel, collecting: null },
-    collectingPick
-      ? { value: null, label: `${pickedLabel} ${stats.pickedTotal}/${minPicks}`, collecting: t.result.collectingEarly }
-      : { value: `${stats.pickedPct ?? 0}%`, label: pickedLabel, collecting: null },
+    collectingPick || tenN === null
+      ? { value: null, label: `${pickedLabel} ${stats.pickedTotal}/${minPicks}`, collecting: t.result.collectingEarly, dense: true }
+      : { value: fmt(t.result.tenWord, { n: tenN }), label: pickedLabel, collecting: null, dense: true },
     { value: String(stats.matches), label: t.result.matches, collecting: null },
   ];
 
@@ -94,8 +97,8 @@ export default async function ArchivePage({
   return (
     <div className="dhw dhw-result">
       <header className="dhw-top">
-        <Link href="/" className="dhw-word">
-          {t.common.wordmark}
+        <Link href="/" aria-label={t.common.wordmark}>
+          <Wordmark className="dhw-word" />
         </Link>
         <div className="dhw-top-right">
           <span className="dhw-codepill">/h/{hand.code}</span>
@@ -108,11 +111,8 @@ export default async function ArchivePage({
 
         <article className="dhw-archive">
           <div className="dhw-arc-head">
-            <span className="dhw-arc-eyebrow">
-              {t.result.archiveEyebrow}
-              {hand.isDemo ? ` · ${t.result.demoTag}` : ''}
-            </span>
             <span className="dhw-arc-no">{noText}</span>
+            {hand.isDemo && <span className="dhw-arc-demo">{t.result.demoTag}</span>}
           </div>
 
           <div className="dhw-arc-photo">
@@ -122,22 +122,20 @@ export default async function ArchivePage({
 
           <h1 className="dhw-arc-title">{hand.note}</h1>
 
-          <div className="dhw-arc-rule" />
-
           <div className="dhw-metrics">
             {metrics.map((m, i) => (
               <div className="dhw-metric" key={i}>
                 {m.collecting ? (
                   <div className="dhw-metric-val collecting">{m.collecting}</div>
+                ) : m.dense ? (
+                  <div className="dhw-metric-val dense">{m.value ?? '—'}</div>
                 ) : (
-                  <CountUpValue className={`dhw-metric-val ${i === 0 ? 'accent' : ''}`} text={m.value ?? ''} />
+                  <CountUpValue className={`dhw-metric-val ${i === 0 ? 'accent' : ''}`} text={m.value ?? '—'} />
                 )}
                 <div className="dhw-metric-lbl">{m.label}</div>
               </div>
             ))}
           </div>
-
-          <div className="dhw-arc-rule" />
 
           <div className="dhw-visits">
             {visitsLabel ? (
@@ -171,7 +169,6 @@ export default async function ArchivePage({
           code={hand.code}
           imageUrl={hand.imageUrl}
           isDemo={hand.isDemo}
-          eyebrow={t.result.archiveEyebrow}
           noText={noText}
           title={hand.note}
           metrics={metrics}

@@ -1,10 +1,10 @@
 /**
- * 5-locale dictionary for the warm-gallery MVP (UI v1 — Kinfolk warm gallery).
+ * 5-locale dictionary for the hand gallery (UI v2 — Toss(TDS) style).
  * Default + fallback = `en`. UI copy on the gallery screens (`/`, `/upload`, `/h/[code]`)
- * never uses the words "dating" / "소개팅" (see plan constraint).
+ * never uses the words "dating" / "소개팅" / "정체" / "승률" (see plan constraint).
  *
- * Copy tone (Toss-style): plain, light, readable at a glance — like saying it out loud
- * in everyday polite speech. No poetic lines, no developer jargon.
+ * Copy tone: plain, warm, readable at a glance — like saying it out loud in everyday
+ * polite speech. No poetic lines, no developer jargon, no mechanical stats words.
  */
 import type { AgeBand, HandType, Locale } from './types';
 
@@ -75,19 +75,30 @@ export type Dict = {
     close: string;
   };
   battle: {
-    eyebrow: string;
-    headline: string;
-    revealEyebrow: string;
+    /** ① blind screen title / subtitle */
+    title: string;
+    sub: string;
+    /** ② reveal screen title / subtitle */
     revealTitle: string;
-    hint: string;
-    subReveal: string;
-    subUnlocked: string;
+    revealSub: string;
+    /** `?ref=` one-pick banner (blind screen) */
     refBanner: string;
-    win: string;
+    /** `10명 중 {n}명이 끌렸어요` — `{n}` is 1..10 */
+    tenWord: string;
+    /** shown instead of a number while the sample is too small */
     collecting: string;
+    /** selected-card badge */
     pickedBadge: string;
-    quoteLabel: string;
+    /** summary box label: `고른 손의 한 줄 인상 · {손 유형}` */
+    summaryLabel: string;
+    /** blue next CTA */
     next: string;
+    /** under the CTA: `내 손 결과 카드까지 {n}번 남았어요` */
+    remaining: string;
+    /** under the CTA once unlocked */
+    subUnlocked: string;
+    /** footer pill: `지금 {n}개국 참여 중` */
+    participating: string;
     report: string;
     votingAs: string;
     woman: string;
@@ -97,12 +108,11 @@ export type Dict = {
     coldTitle: string;
     coldBody: string;
     coldCta: string;
-    unlockCta: string;
-    unlockEyebrow: string;
+    /** ③ unlock modal */
     unlockTitle: string;
-    unlockBody: string;
     unlockRow1: string;
     unlockRow2: string;
+    unlockCta: string;
     unlockLater: string;
   };
   report: {
@@ -162,10 +172,8 @@ export type Dict = {
     ipLimit: string;
   };
   result: {
-    archiveEyebrow: string;
-    archiveLabel: string;
-    liveCamera: string;
-    quoteLabel: string;
+    /** `10명 중 {n}명이 끌렸어요` — `{n}` is 1..10 */
+    tenWord: string;
     top: string;
     amongF: string;
     amongM: string;
@@ -217,24 +225,24 @@ const EN: Dict = {
     langSwitch: 'Language',
     loading: 'Loading…',
     error: 'Something went wrong. Please try again.',
-    backHome: 'Back to the gallery',
+    backHome: 'Back to the hands',
     privacyLabel: 'Removal requests',
     close: 'Close',
   },
   battle: {
-    eyebrow: 'BLIND MATCH · NO LOGIN',
-    headline: 'Tap the hand that draws you in',
-    revealEyebrow: 'FIRST IMPRESSION REVEALED',
-    revealTitle: 'The hand you just picked',
-    hint: 'Tap a hand — its country and first impression are revealed.',
-    subReveal: '{n} more picks and you can add your hand too.',
-    subUnlocked: 'You can add your hand now',
+    title: 'Pick the hand you like',
+    sub: 'Pick 3 hands to see what impression yours gives',
+    revealTitle: 'Here’s the story of the hand you picked',
+    revealSub: 'See which country it’s from and what everyday life shaped it',
     refBanner: 'You came from a shared link. One pick and you can add your hand.',
-    win: '{p}% win',
-    collecting: 'Collecting samples',
-    pickedBadge: '{s} · Your pick',
-    quoteLabel: 'Warm one line',
-    next: 'See the next matchup →',
+    tenWord: '{n} in 10 chose this hand',
+    collecting: 'Gathering first impressions',
+    pickedBadge: 'Your pick',
+    summaryLabel: 'One-line impression',
+    next: 'See the next hand',
+    remaining: 'Only {n} more to go for your own result card',
+    subUnlocked: 'You can add your hand now',
+    participating: '{n} countries joined so far',
     report: 'Report',
     votingAs: 'Your gender',
     woman: 'Woman',
@@ -244,13 +252,11 @@ const EN: Dict = {
     coldTitle: 'No hands to show right now',
     coldBody: 'Check back in a bit. New hands come in every day.',
     coldCta: 'Refresh',
+    unlockTitle: 'Shall we add your hand too?',
+    unlockRow1: 'Live camera only · no album uploads',
+    unlockRow2: 'AI safety check · hand back and clean photo',
     unlockCta: 'Photograph my hand',
-    unlockEyebrow: 'UNLOCKED',
-    unlockTitle: 'Ready to leave your own first impression?',
-    unlockBody: 'Photos are taken with the camera, right here, right now.\nNo face needed — just your hand today.',
-    unlockRow1: 'Live camera only · Album upload blocked',
-    unlockRow2: '3-step AI check · hand back · safety · re-photo',
-    unlockLater: "I'll just keep voting",
+    unlockLater: 'I’ll keep looking around',
   },
   report: {
     title: 'Report this photo',
@@ -310,21 +316,18 @@ const EN: Dict = {
     ipLimit: "You've reached 3 checks today. Try again tomorrow.",
   },
   result: {
-    archiveEyebrow: 'DEARHAND ARCHIVE',
-    archiveLabel: 'Hand Card',
-    liveCamera: 'Taken live',
-    quoteLabel: 'First-impression line',
+    tenWord: '{n} in 10 chose this hand',
     top: 'Top {p}%',
     amongF: 'Among women',
     amongM: 'Among men',
-    pickedByMen: 'Picked by men',
-    pickedByWomen: 'Picked by women',
-    matches: 'Matchups',
-    collectingEarly: 'Collecting early samples',
+    pickedByMen: 'Chosen by men',
+    pickedByWomen: 'Chosen by women',
+    matches: 'Times compared',
+    collectingEarly: 'Gathering first impressions',
     visitedCountries: '{n} countries visited',
     moreCountries: '+{n} more',
     resonantEmpty: 'No votes from other countries yet',
-    boostTitle: 'Pick 5 more and your hand shows up 10 more times',
+    boostTitle: 'Pick 5 times → +10 guaranteed showings',
     boostSub: 'Make 5 picks and your hand gets priority in the next matchup',
     boostPill: '{n} / 5 picks',
     boostActive: 'Guaranteed showings: +{r} left',
@@ -384,25 +387,25 @@ const KO: Dict = {
     langSwitch: '언어',
     loading: '불러오는 중…',
     error: '문제가 생겼어요. 다시 시도해 주세요.',
-    backHome: '갤러리로 돌아가기',
+    backHome: '손 모아보기로 돌아가기',
     privacyLabel: '삭제 요청',
     close: '닫기',
   },
   battle: {
-    eyebrow: 'BLIND MATCH · NO LOGIN',
-    headline: '끌리는 손에 탭해 보세요',
-    revealEyebrow: 'FIRST IMPRESSION REVEALED',
-    revealTitle: '방금 고른 손의 첫인상',
-    hint: '탭하면 국가와 첫인상이 공개돼요',
-    subReveal: '{n}번 더 고르면 내 손도 올릴 수 있어요.',
+    title: '호감 가는 손을 골라보세요',
+    sub: '3번 고르면 내 손이 주는 인상을 알 수 있어요',
+    revealTitle: '방금 고른 손의 이야기예요',
+    revealSub: '어느 나라, 어떤 일상의 손인지 확인해 보세요',
+    refBanner: '공유 링크로 오셨어요. 한 번 고르면 내 손을 올릴 수 있어요.',
+    tenWord: '10명 중 {n}명이 끌렸어요',
+    collecting: '첫인상 쌓이는 중',
+    pickedBadge: '내 선택',
+    summaryLabel: '고른 손의 한 줄 인상',
+    next: '다음 손 보기',
+    remaining: '내 손 결과 카드까지 {n}번 남았어요',
     subUnlocked: '이제 내 손도 올릴 수 있어요',
-    refBanner: '공유 링크로 오셨어요. 한 번 골라 주시면 내 손을 올릴 수 있어요.',
-    win: '승률 {p}%',
-    collecting: '표본 수집 중',
-    pickedBadge: '{s} · 선택됨',
-    quoteLabel: '따뜻한 한 줄',
-    next: '다음 대결 보기 →',
-    report: '신고',
+    participating: '지금 {n}개국 참여 중',
+    report: '신고하기',
     votingAs: '내 성별',
     woman: '여성',
     man: '남성',
@@ -411,13 +414,11 @@ const KO: Dict = {
     coldTitle: '지금은 보여줄 손이 없어요',
     coldBody: '잠시 뒤 다시 들러 주세요. 새 손이 매일 올라와요.',
     coldCta: '다시 불러오기',
-    unlockCta: '내 손등 촬영하기',
-    unlockEyebrow: 'UNLOCKED',
-    unlockTitle: '이제 내 손의 첫인상을 남겨볼까요?',
-    unlockBody: '사진은 지금 이 순간 카메라로만 찍어요.\n얼굴 없이도 오늘의 내 손을 기록할 수 있어요.',
-    unlockRow1: '실시간 촬영 전용 · 갤러리 업로드 차단',
-    unlockRow2: 'AI 3중 안심 확인 · 손등 · 유해 · 재촬영 검사',
-    unlockLater: '계속 대결만 볼게요',
+    unlockTitle: '내 손도 올려볼까요?',
+    unlockRow1: '실시간 촬영 전용 · 앨범에서는 고를 수 없어요',
+    unlockRow2: 'AI 안심 확인 · 손등인지, 문제없는 사진인지 봐요',
+    unlockCta: '내 손등 찍기',
+    unlockLater: '계속 둘러볼게요',
   },
   report: {
     title: '사진 신고하기',
@@ -476,21 +477,18 @@ const KO: Dict = {
     ipLimit: '오늘은 3번까지 확인할 수 있어요. 내일 다시 시도해 주세요.',
   },
   result: {
-    archiveEyebrow: 'DEARHAND ARCHIVE',
-    archiveLabel: '손등 카드',
-    liveCamera: '직접 촬영',
-    quoteLabel: '첫인상 한 줄',
+    tenWord: '10명 중 {n}명이 끌렸어요',
     top: '상위 {p}%',
     amongF: '여성 중',
     amongM: '남성 중',
     pickedByMen: '남성의 선택',
     pickedByWomen: '여성의 선택',
-    matches: '대결',
-    collectingEarly: '초기 표본 수집 중',
+    matches: '비교 횟수',
+    collectingEarly: '첫인상 쌓이는 중',
     visitedCountries: '{n}개국 방문',
     moreCountries: '외 {n}개국',
     resonantEmpty: '아직 다른 나라 투표는 없어요',
-    boostTitle: '5번 더 고르면 내 손이 10번 더 노출돼요',
+    boostTitle: '5번 고르면 확정 노출 +10회',
     boostSub: '5번 고르면 내 손이 다음 대결에 우선 올라가요',
     boostPill: '{n} / 5번',
     boostActive: '확정 노출 +{r}번 남음',
@@ -555,19 +553,19 @@ const JA: Dict = {
     close: '閉じる',
   },
   battle: {
-    eyebrow: 'BLIND MATCH · NO LOGIN',
-    headline: '気になる手をタップしてみてください',
-    revealEyebrow: 'FIRST IMPRESSION REVEALED',
-    revealTitle: 'いま選んだ手の第一印象',
-    hint: 'タップすると国と第一印象が見えます',
-    subReveal: 'あと {n} 回選ぶと、自分の手も載せられます。',
-    subUnlocked: '自分の手も載せられるようになりました',
-    refBanner: '共有リンクから来ました。1 回選ぶと自分の手を載せられます。',
-    win: '勝率 {p}%',
-    collecting: 'サンプル収集中',
-    pickedBadge: '{s} · 選択中',
-    quoteLabel: 'やさしいひと言',
-    next: '次の対戦を見る →',
+    title: '好みの手を選んでみてください',
+    sub: '3回選ぶと、あなたの手が与える印象がわかります',
+    revealTitle: 'いま選んだ手のおはなしです',
+    revealSub: 'どこの国で、どんな毎日を過ごす手なのか見てみましょう',
+    refBanner: '共有リンクから来ました。1回選ぶと自分の手を載せられます。',
+    tenWord: '10人中{n}人が選びました',
+    collecting: '第一印象を集めています',
+    pickedBadge: 'あなたの選択',
+    summaryLabel: '選んだ手のひとこと印象',
+    next: '次の手を見る',
+    remaining: 'あなたの結果カードまであと {n} 回',
+    subUnlocked: 'もう自分の手を載せられます',
+    participating: 'いま {n} か国が参加中',
     report: '通報',
     votingAs: 'あなたの性別',
     woman: '女性',
@@ -577,13 +575,11 @@ const JA: Dict = {
     coldTitle: 'いま見せられる手がありません',
     coldBody: 'しばらくしてからもう一度のぞいてみてください。新しい手が毎日増えています。',
     coldCta: '再読み込み',
-    unlockCta: '手の甲を撮影する',
-    unlockEyebrow: 'UNLOCKED',
-    unlockTitle: '自分の手の第一印象を残してみませんか？',
-    unlockBody: '写真はこの瞬間、カメラで撮るだけ。\n顔が写らなくても、今日の自分の手を残せます。',
-    unlockRow1: 'その場で撮影のみ · アルバムからのアップロード不可',
-    unlockRow2: 'AI 3 段階チェック · 手の甲 · 安全 · 撮り直し',
-    unlockLater: '対戦だけ見続ける',
+    unlockTitle: '自分の手も載せてみませんか？',
+    unlockRow1: 'その場で撮影のみ · アルバムからは選べません',
+    unlockRow2: 'AIが安心チェック · 手の甲か、危ない写真でないか',
+    unlockCta: '手の甲を撮る',
+    unlockLater: 'このまま見て回ります',
   },
   report: {
     title: 'この写真を報告',
@@ -643,21 +639,18 @@ const JA: Dict = {
     ipLimit: '今日の確認は 3 回までです。また明日お試しください。',
   },
   result: {
-    archiveEyebrow: 'DEARHAND ARCHIVE',
-    archiveLabel: '手の甲カード',
-    liveCamera: 'その場で撮影',
-    quoteLabel: '第一印象のひと言',
+    tenWord: '10人中{n}人が選びました',
     top: '上位 {p}%',
     amongF: '女性の中で',
     amongM: '男性の中で',
     pickedByMen: '男性の選択',
     pickedByWomen: '女性の選択',
-    matches: '対戦',
-    collectingEarly: '初期サンプルを収集中',
+    matches: '比較回数',
+    collectingEarly: '第一印象を集めています',
     visitedCountries: '{n} か国が訪問',
     moreCountries: '他 {n} か国',
     resonantEmpty: 'まだほかの国の投票はありません',
-    boostTitle: 'あと 5 回選ぶと、あなたの手が 10 回多く表示されます',
+    boostTitle: '5回選ぶと確定表示 +10回',
     boostSub: '5 回選ぶと、あなたの手が次の対戦に優先して出ます',
     boostPill: '{n} / 5 回',
     boostActive: '確定表示 あと {r} 回',
@@ -722,19 +715,19 @@ const ES: Dict = {
     close: 'Cerrar',
   },
   battle: {
-    eyebrow: 'BLIND MATCH · NO LOGIN',
-    headline: 'Toca la mano que te llame',
-    revealEyebrow: 'FIRST IMPRESSION REVEALED',
-    revealTitle: 'La primera impresión de tu elección',
-    hint: 'Toca una mano y verás su país y su primera impresión',
-    subReveal: 'Elige {n} veces más y también podrás subir tu mano.',
-    subUnlocked: 'Ya puedes subir tu mano',
+    title: 'Elige la mano que más te guste',
+    sub: 'Elige 3 manos y verás la impresión que da la tuya',
+    revealTitle: 'Esta es la historia de la mano que elegiste',
+    revealSub: 'Mira de qué país viene y cómo es su día a día',
     refBanner: 'Llegaste desde un enlace compartido. Con una elección ya puedes subir tu mano.',
-    win: '{p}% de victorias',
-    collecting: 'Recogiendo muestras',
-    pickedBadge: '{s} · Elegida',
-    quoteLabel: 'Una frase cálida',
-    next: 'Ver el siguiente duelo →',
+    tenWord: '{n} de cada 10 eligió esta mano',
+    collecting: 'Reuniendo primeras impresiones',
+    pickedBadge: 'Tu elección',
+    summaryLabel: 'Impresión en una frase',
+    next: 'Ver la siguiente mano',
+    remaining: 'Solo {n} más para tu tarjeta de resultado',
+    subUnlocked: 'Ya puedes subir tu mano',
+    participating: 'Ya participan {n} países',
     report: 'Denunciar',
     votingAs: 'Tu género',
     woman: 'Mujer',
@@ -744,13 +737,11 @@ const ES: Dict = {
     coldTitle: 'Ahora no hay manos para mostrar',
     coldBody: 'Vuelve en un rato. Cada día llegan manos nuevas.',
     coldCta: 'Actualizar',
+    unlockTitle: '¿Subimos también tu mano?',
+    unlockRow1: 'Solo cámara en vivo · nada desde la galería',
+    unlockRow2: 'Control de seguridad con IA · dorso de mano y foto limpia',
     unlockCta: 'Fotografiar mi mano',
-    unlockEyebrow: 'UNLOCKED',
-    unlockTitle: '¿Listo para dejar tu propia primera impresión?',
-    unlockBody: 'La foto se toma con la cámara, aquí y ahora.\nSin rostro: solo tu mano de hoy.',
-    unlockRow1: 'Solo cámara en vivo · Subida desde galería bloqueada',
-    unlockRow2: 'Control de IA en 3 pasos · mano · seguridad · re-foto',
-    unlockLater: 'Seguir solo con los duelos',
+    unlockLater: 'Seguir mirando',
   },
   report: {
     title: 'Denunciar esta foto',
@@ -810,21 +801,18 @@ const ES: Dict = {
     ipLimit: 'Hoy ya se comprobó 3 veces. Inténtalo de nuevo mañana.',
   },
   result: {
-    archiveEyebrow: 'DEARHAND ARCHIVE',
-    archiveLabel: 'Tarjeta de mano',
-    liveCamera: 'Tomada en vivo',
-    quoteLabel: 'Frase de primera impresión',
+    tenWord: '{n} de cada 10 eligió esta mano',
     top: 'Top {p}%',
     amongF: 'Entre mujeres',
     amongM: 'Entre hombres',
     pickedByMen: 'Elegida por hombres',
     pickedByWomen: 'Elegida por mujeres',
-    matches: 'Duelos',
-    collectingEarly: 'Recogiendo muestras iniciales',
+    matches: 'Veces comparada',
+    collectingEarly: 'Reuniendo primeras impresiones',
     visitedCountries: '{n} países visitaron',
     moreCountries: '+{n} países',
     resonantEmpty: 'Aún no hay votos de otros países',
-    boostTitle: 'Elige 5 veces más y tu mano aparece 10 veces más',
+    boostTitle: 'Elige 5 veces → +10 apariciones aseguradas',
     boostSub: 'Con 5 elecciones, tu mano pasa primero al siguiente duelo',
     boostPill: '{n} / 5',
     boostActive: '+{r} apariciones aseguradas',
@@ -889,19 +877,19 @@ const ZH_TW: Dict = {
     close: '關閉',
   },
   battle: {
-    eyebrow: 'BLIND MATCH · NO LOGIN',
-    headline: '點一下最吸引你的那隻手',
-    revealEyebrow: 'FIRST IMPRESSION REVEALED',
-    revealTitle: '你剛剛選的手，第一印象',
-    hint: '點一下就會公開國家和第一印象',
-    subReveal: '再選 {n} 次，也可以上傳你的手了。',
-    subUnlocked: '現在可以上傳你的手了',
+    title: '選一隻你看得順眼的手',
+    sub: '選 3 次，就能知道你的手給人的印象',
+    revealTitle: '這就是你剛剛選的手',
+    revealSub: '看看它來自哪個國家、過著怎樣的生活',
     refBanner: '你是從分享連結來的。選 1 次就能上傳你的手。',
-    win: '勝率 {p}%',
-    collecting: '樣本收集中',
-    pickedBadge: '{s} · 已選擇',
-    quoteLabel: '溫暖的一句話',
-    next: '看下一場 →',
+    tenWord: '10 人中有 {n} 人選了這隻手',
+    collecting: '第一印象累積中',
+    pickedBadge: '你的選擇',
+    summaryLabel: '所選手的印象一句話',
+    next: '看下一隻手',
+    remaining: '距離你的結果卡還剩 {n} 次',
+    subUnlocked: '現在可以上傳你的手了',
+    participating: '目前 {n} 個國家參與中',
     report: '檢舉',
     votingAs: '你的性別',
     woman: '女生',
@@ -911,13 +899,11 @@ const ZH_TW: Dict = {
     coldTitle: '現在沒有可看的手',
     coldBody: '等一下再回來看看。每天都有新的手上架。',
     coldCta: '重新整理',
+    unlockTitle: '也想上傳你的手嗎？',
+    unlockRow1: '只能現場拍攝 · 不能從相簿挑',
+    unlockRow2: 'AI 安心檢查 · 是不是手背、有沒有問題',
     unlockCta: '拍下我的手背',
-    unlockEyebrow: 'UNLOCKED',
-    unlockTitle: '想留下自己手的第一印象嗎？',
-    unlockBody: '照片只能在這一刻用相機拍下。\n不用露臉，也能記錄今天的手。',
-    unlockRow1: '只能現場拍攝 · 不能從相簿上傳',
-    unlockRow2: 'AI 三重安心檢查 · 手背 · 安全 · 翻拍',
-    unlockLater: '繼續只看對決',
+    unlockLater: '先繼續逛逛',
   },
   report: {
     title: '檢舉這張照片',
@@ -976,21 +962,18 @@ const ZH_TW: Dict = {
     ipLimit: '今天已確認 3 次，請明天再試。',
   },
   result: {
-    archiveEyebrow: 'DEARHAND ARCHIVE',
-    archiveLabel: '手背卡片',
-    liveCamera: '現場拍攝',
-    quoteLabel: '第一印象的一句話',
+    tenWord: '10 人中有 {n} 人選了這隻手',
     top: '前 {p}%',
     amongF: '女生之中',
     amongM: '男生之中',
     pickedByMen: '男生選擇',
     pickedByWomen: '女生選擇',
-    matches: '對決',
-    collectingEarly: '正在收集初始樣本',
+    matches: '比較次數',
+    collectingEarly: '第一印象累積中',
     visitedCountries: '{n} 個國家造訪',
     moreCountries: '其他 {n} 國',
     resonantEmpty: '還沒有其他國家的投票',
-    boostTitle: '再選 5 次，你的手會多曝光 10 次',
+    boostTitle: '選 5 次 → 保證曝光 +10 次',
     boostSub: '選滿 5 次，你的手會優先出現在下一場對決',
     boostPill: '{n} / 5 次',
     boostActive: '保證曝光還剩 +{r} 次',

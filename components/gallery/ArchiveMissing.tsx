@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { Wordmark } from './icons';
 import type { Dict } from '@/lib/gallery/i18n';
 import type { Locale } from '@/lib/gallery/types';
 
@@ -8,8 +9,8 @@ export function ArchiveMissing({ locale, t }: { locale: Locale; t: Dict }) {
   return (
     <div className="dhw dhw-result">
       <header className="dhw-top">
-        <Link href="/" className="dhw-word">
-          {t.common.wordmark}
+        <Link href="/" aria-label={t.common.wordmark}>
+          <Wordmark className="dhw-word" />
         </Link>
         <div className="dhw-top-right">
           <LanguageSwitcher locale={locale} label={t.common.langSwitch} />
@@ -18,7 +19,7 @@ export function ArchiveMissing({ locale, t }: { locale: Locale; t: Dict }) {
       <div className="dhw-main dhw-notfound">
         <h2>{t.result.notFoundTitle}</h2>
         <p>{t.result.notFoundBody}</p>
-        <Link href="/" className="dhw-pill-dark" style={{ maxWidth: 250, marginTop: 10 }}>
+        <Link href="/" className="dhw-btn-blue" style={{ maxWidth: 250, marginTop: 10 }}>
           {t.result.notFoundCta}
         </Link>
       </div>

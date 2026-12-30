@@ -30,28 +30,28 @@ function goneHtml(code: string, locale: Locale): string {
 <meta name="robots" content="noindex, follow">
 <title>${title} · DearHand</title>
 <style>
-  @font-face { font-family: 'Cormorant Garamond'; src: url('/fonts/gallery/cormorant-garamond-latin.woff2') format('woff2'); font-weight: 500 700; font-style: normal; font-display: swap; }
-  @font-face { font-family: 'Inter'; src: url('/fonts/gallery/inter-latin.woff2') format('woff2'); font-weight: 400 800; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Pretendard'; src: url('/fonts/PretendardVariable.woff2') format('woff2'); font-weight: 45 920; font-display: swap; }
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #F6F4EF; color: #1C1B18; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Hiragino Sans', 'PingFang TC', 'Noto Sans KR', sans-serif; -webkit-font-smoothing: antialiased; }
-  .wrap { max-width: 430px; margin: 0 auto; min-height: 100vh; padding: 26px 18px 40px; display: flex; flex-direction: column; }
-  .top { display: flex; align-items: center; justify-content: space-between; }
-  .word { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 22px; letter-spacing: -0.01em; color: #1C1B18; text-decoration: none; }
-  .edition { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: #8A8377; }
-  .card { margin: auto 0; padding: 44px 22px; text-align: center; }
-  .card h1 { font-family: 'Cormorant Garamond', Georgia, 'Noto Serif KR', 'Hiragino Mincho ProN', 'Songti TC', serif; font-size: 25px; font-weight: 600; line-height: 1.15; margin: 0 0 10px; }
-  .card p { font-size: 12.5px; line-height: 1.6; color: #6F6A60; margin: 0 auto 20px; max-width: 280px; }
-  .cta { display: inline-flex; align-items: center; justify-content: center; min-width: 220px; height: 46px; padding: 0 20px; border-radius: 12px; background: #1C1B18; color: #FFFDF9; font-size: 13px; font-weight: 700; text-decoration: none; }
-  .foot { text-align: center; font-size: 10px; color: #9A9387; margin-top: 24px; }
-  .foot a { color: #9A9387; }
-  .code { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #B4653E; font-weight: 700; margin-bottom: 10px; }
+  body { margin: 0; background: #FFFFFF; color: #191F28; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Hiragino Sans', 'PingFang TC', sans-serif; font-size: 15px; letter-spacing: -0.015em; -webkit-font-smoothing: antialiased; word-break: keep-all; }
+  .wrap { max-width: 430px; margin: 0 auto; min-height: 100vh; padding: 0 20px 32px; display: flex; flex-direction: column; }
+  .top { height: 54px; display: flex; align-items: center; justify-content: space-between; }
+  .word { font-weight: 800; font-size: 19px; letter-spacing: -0.03em; color: #191F28; text-decoration: none; }
+  .word span { color: #3182F6; }
+  .edition { font-size: 11px; font-weight: 700; letter-spacing: 0.03em; color: #8B95A1; }
+  .card { margin: auto 0; padding: 40px 8px; text-align: center; }
+  .code { display: inline-block; margin-bottom: 14px; padding: 6px 12px; border-radius: 999px; background: #E8F3FF; color: #1B64DA; font-size: 12px; font-weight: 700; }
+  .card h1 { font-size: 22px; font-weight: 800; line-height: 1.3; letter-spacing: -0.03em; margin: 0 0 10px; color: #191F28; }
+  .card p { font-size: 14px; line-height: 1.6; color: #6B7684; margin: 0 auto 22px; max-width: 280px; }
+  .cta { display: inline-flex; align-items: center; justify-content: center; min-width: 220px; height: 54px; padding: 0 22px; border-radius: 16px; background: #3182F6; color: #FFFFFF; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+  .foot { text-align: center; font-size: 10px; color: #B0B8C1; margin-top: 24px; }
+  .foot a { color: #B0B8C1; }
 </style>
 </head>
 <body>
   <div class="wrap">
     <div class="top">
-      <a class="word" href="/">DearHand</a>
+      <a class="word" href="/">Dear<span>Hand</span></a>
       <span class="edition">410 · ${esc(code.toUpperCase())}</span>
     </div>
     <div class="card">

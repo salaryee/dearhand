@@ -1,5 +1,14 @@
-/** Minimal SVG icons for the warm-gallery screens (no emoji, stroke 1.7). */
+/** Minimal SVG icons for the hand-gallery screens (no emoji, stroke 1.7). */
 type IconProps = { className?: string; size?: number };
+
+/** `DearHand` wordmark — only `Hand` carries the signature blue (#3182F6). */
+export function Wordmark({ className }: { className?: string }) {
+  return (
+    <span className={className}>
+      Dear<span className="dhw-word-hand">Hand</span>
+    </span>
+  );
+}
 
 export function ChevronDown({ className, size = 10 }: IconProps) {
   return (
