@@ -493,7 +493,7 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
             <i style={{ width: `${pct}%` }} />
           </span>
           <span className="dhw-lockcount">{fmt(t.upload.lockedProgress, { v: votedCount, n: threshold })}</span>
-          <Link href="/" className="dhw-btn-blue" style={{ maxWidth: 260, marginTop: 12 }}>
+          <Link href="/play" className="dhw-btn-blue" style={{ maxWidth: 260, marginTop: 12 }}>
             {t.upload.lockedCta}
           </Link>
         </div>
@@ -510,7 +510,7 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
             <Wordmark className="dhw-cam-word" />
           </Link>
           <span className="dhw-cam-mode">{t.upload.camBack}</span>
-          <button type="button" className="dhw-cam-close" aria-label={t.common.close} onClick={() => router.push('/')}>
+          <button type="button" className="dhw-cam-close" aria-label={t.common.close} onClick={() => router.push('/play')}>
             <CloseIcon size={18} />
           </button>
         </header>

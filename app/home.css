@@ -1,0 +1,282 @@
+/* ==========================================================================
+   DearHand — first-visit home (/). Scoped under `.dhh` (layers on `.dhw` base).
+   Matches `downloads/dearhand-home-tds-mockup.html` at 390×844: one screen, no scroll.
+   Palette: #FFFFFF · #F2F4F6 · #191F28 · #3182F6 · #E8F3FF · #1B64DA.
+   ========================================================================== */
+
+.dhh {
+  width: 100%;
+  min-height: 100dvh;
+  padding: 0 24px 32px;
+  background: #ffffff;
+  overflow-x: hidden;
+}
+
+.dhh-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+}
+
+.dhh-logo-link {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dhh-logo {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #191f28;
+  white-space: nowrap;
+}
+
+/* language switcher as the mockup's soft pill (`KO ⌄`) — same cookie/refresh mechanism */
+.dhh .dhw-langbtn {
+  height: 31px;
+  padding: 0 10px 0 12px;
+  gap: 3px;
+  border-radius: 999px;
+  background: #f2f4f6;
+  color: #4e5968;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.dhh .dhw-langbtn svg {
+  width: 12px;
+  height: 12px;
+  color: #4e5968;
+}
+
+.dhh-hero {
+  flex: none;
+  margin-top: 28px;
+}
+
+.dhh-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #e8f3ff;
+  color: #1b64da;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+
+.dhh-h1 {
+  margin: 0;
+  font-size: 29px;
+  line-height: 1.3;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: #191f28;
+  word-break: keep-all;
+}
+
+.dhh-sub {
+  margin: 12px 0 0;
+  font-size: 15.5px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: #6b7684;
+  letter-spacing: -0.015em;
+}
+
+/* ---------- overlapping sample cards + one-line quote ---------- */
+
+.dhh-visual {
+  position: relative;
+  flex: none;
+  height: 364px;
+  margin-top: 26px;
+}
+
+.dhh-card {
+  position: absolute;
+  width: 214px;
+  height: 274px;
+  margin: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #f2f4f6;
+  box-shadow: 0 18px 40px rgba(25, 31, 40, 0.14), 0 4px 10px rgba(25, 31, 40, 0.06);
+}
+
+.dhh-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dhh-card--back {
+  top: 4px;
+  left: 2px;
+  transform: rotate(-6deg);
+  opacity: 0.96;
+}
+
+.dhh-card--front {
+  top: 24px;
+  right: 2px;
+  transform: rotate(4deg);
+  border: 3px solid #ffffff;
+}
+
+.dhh-scrim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 92px;
+  background: linear-gradient(180deg, rgba(25, 31, 40, 0) 0%, rgba(25, 31, 40, 0.72) 100%);
+}
+
+.dhh-pill {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dhh-meta {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.dhh-stat {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #3182f6;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dhh-tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #191f28;
+  font-size: 11.5px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(25, 31, 40, 0.08);
+}
+
+.dhh-quote {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 10px 16px 10px 11px;
+  border: 1px solid #e5e8eb;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px rgba(25, 31, 40, 0.08);
+  white-space: nowrap;
+}
+
+.dhh-quote-dot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #e8f3ff;
+}
+
+.dhh-quote-text {
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 600;
+  color: #333d4b;
+  letter-spacing: -0.015em;
+}
+
+/* ---------- trust chips · CTA · footnote ---------- */
+
+.dhh-trust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: auto;
+  margin-bottom: 16px;
+  padding-top: 16px;
+}
+
+.dhh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #f2f4f6;
+  color: #4e5968;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.dhh-cta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 56px;
+  border-radius: 16px;
+  background: #3182f6;
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  box-shadow: 0 8px 20px rgba(49, 130, 246, 0.25);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.dhh-cta:active {
+  transform: scale(0.985);
+  background: #2b74e0;
+}
+
+.dhh-footnote {
+  flex: none;
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #8b95a1;
+  letter-spacing: -0.01em;
+}

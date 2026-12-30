@@ -74,6 +74,31 @@ export type Dict = {
     privacyLabel: string;
     close: string;
   };
+  /** first-visit home (`/`) — one-screen TDS landing */
+  home: {
+    eyebrow: string;
+    /** bold title line 1 (the mockup breaks the title on two lines) */
+    title1: string;
+    /** bold title line 2 */
+    title2: string;
+    sub: string;
+    /** aria-label of the sample-card visual */
+    sampleLabel: string;
+    /** `예시` badge on the back card */
+    sampleTag: string;
+    /** `스페인 · 30대` caption on the front card */
+    cardMeta: string;
+    /** one-line quote bubble (quotes included) */
+    quote: string;
+    /** first trust chip (`직접 찍은 사진만`) */
+    chipLive: string;
+    /** second trust chip `지금 {n}개국 참여 중` (compact home copy) */
+    countries: string;
+    /** blue CTA to `/play` */
+    cta: string;
+    /** footnote under the CTA */
+    footNote: string;
+  };
   battle: {
     /** ① blind screen title / subtitle */
     title: string;
@@ -91,6 +116,14 @@ export type Dict = {
     pickedBadge: string;
     /** summary box label: `고른 손의 한 줄 인상 · {손 유형}` */
     summaryLabel: string;
+    /** reveal v2 — light note card label (`한 줄 인상`) */
+    noteLabel: string;
+    /** reveal v2 — under the blue `10명 중 {n}명` number (`이 손에 끌렸어요`) */
+    pickedLabel: string;
+    /** reveal v2 — small label above the compared hand row (`함께 비교한 다른 손`) */
+    otherLabel: string;
+    /** reveal v2 — `{ym} 기록` sub line */
+    recorded: string;
     /** blue next CTA */
     next: string;
     /** under the CTA: `내 손 결과 카드까지 {n}번 남았어요` */
@@ -235,6 +268,20 @@ const EN: Dict = {
     privacyLabel: 'Removal requests',
     close: 'Close',
   },
+  home: {
+    eyebrow: 'Global hand-back first impressions',
+    title1: 'What first impression',
+    title2: 'do your hands give?',
+    sub: 'Pick 3 hands to see what the world chose',
+    sampleLabel: 'Sample hand photos',
+    sampleTag: 'Sample',
+    cardMeta: 'Spain · 30s',
+    quote: '“A calm, neatly put-together hand”',
+    chipLive: 'Only live photos',
+    countries: '{n} countries in now',
+    cta: 'Get started',
+    footNote: 'No sign-up — pick 3 hands right now',
+  },
   battle: {
     title: 'Pick the hand you like',
     sub: 'Pick 3 hands to see what impression yours gives',
@@ -245,6 +292,10 @@ const EN: Dict = {
     collecting: 'Gathering first impressions',
     pickedBadge: 'Your pick',
     summaryLabel: 'One-line impression',
+    noteLabel: 'One-line impression',
+    pickedLabel: 'chose this hand',
+    otherLabel: 'The other hand you compared',
+    recorded: '{ym}',
     next: 'See the next hand',
     remaining: 'Only {n} more to go for your own result card',
     subUnlocked: 'You can add your hand now',
@@ -400,6 +451,20 @@ const KO: Dict = {
     privacyLabel: '삭제 요청',
     close: '닫기',
   },
+  home: {
+    eyebrow: '글로벌 손등 첫인상',
+    title1: '손등이 주는 내 첫인상,',
+    title2: '궁금하지 않나요?',
+    sub: '3번만 고르면 전 세계 사람들의 선택을 볼 수 있어요',
+    sampleLabel: '예시 손등 사진',
+    sampleTag: '예시',
+    cardMeta: '스페인 · 30대',
+    quote: '“차분하고 단정한 느낌의 손이에요”',
+    chipLive: '직접 찍은 사진만',
+    countries: '지금 {n}개국 참여 중',
+    cta: '시작하기',
+    footNote: '가입 없이 바로 3번 골라볼 수 있어요',
+  },
   battle: {
     title: '호감 가는 손을 골라보세요',
     sub: '3번 고르면 내 손이 주는 인상을 알 수 있어요',
@@ -410,6 +475,10 @@ const KO: Dict = {
     collecting: '첫인상 쌓이는 중',
     pickedBadge: '내 선택',
     summaryLabel: '고른 손의 한 줄 인상',
+    noteLabel: '한 줄 인상',
+    pickedLabel: '이 손에 끌렸어요',
+    otherLabel: '함께 비교한 다른 손',
+    recorded: '{ym} 기록',
     next: '다음 손 보기',
     remaining: '내 손 결과 카드까지 {n}번 남았어요',
     subUnlocked: '이제 내 손도 올릴 수 있어요',
@@ -564,6 +633,20 @@ const JA: Dict = {
     privacyLabel: '削除のご依頼',
     close: '閉じる',
   },
+  home: {
+    eyebrow: '世界の手の甲の第一印象',
+    title1: '手の甲の第一印象、',
+    title2: '気になりませんか？',
+    sub: '3回選ぶと、世界中の人の選択が見られます',
+    sampleLabel: '手の甲のサンプル写真',
+    sampleTag: '例',
+    cardMeta: 'スペイン · 30代',
+    quote: '「落ち着いて、きちんとした手です」',
+    chipLive: 'その場で撮った写真だけ',
+    countries: 'いま {n} か国が参加中',
+    cta: 'はじめる',
+    footNote: '登録なしで、すぐに3回選べます',
+  },
   battle: {
     title: '好みの手を選んでみてください',
     sub: '3回選ぶと、あなたの手が与える印象がわかります',
@@ -574,6 +657,10 @@ const JA: Dict = {
     collecting: '第一印象を集めています',
     pickedBadge: 'あなたの選択',
     summaryLabel: '選んだ手のひとこと印象',
+    noteLabel: 'ひとこと印象',
+    pickedLabel: 'この手に惹かれました',
+    otherLabel: '一緒に比べたもう一方の手',
+    recorded: '{ym} 記録',
     next: '次の手を見る',
     remaining: 'あなたの結果カードまであと {n} 回',
     subUnlocked: 'もう自分の手を載せられます',
@@ -729,6 +816,20 @@ const ES: Dict = {
     privacyLabel: 'Solicitudes de eliminación',
     close: 'Cerrar',
   },
+  home: {
+    eyebrow: 'Primera impresión global',
+    title1: '¿Qué primera impresión',
+    title2: 'dan tus manos?',
+    sub: 'Elige 3 veces y verás lo que eligió el mundo',
+    sampleLabel: 'Fotos de manos de ejemplo',
+    sampleTag: 'Ejemplo',
+    cardMeta: 'España · 30s',
+    quote: '«Una mano serena y cuidada»',
+    chipLive: 'Solo fotos en vivo',
+    countries: 'Ya {n} países',
+    cta: 'Empezar',
+    footNote: 'Sin registro, elige 3 manos ahora mismo',
+  },
   battle: {
     title: 'Elige la mano que más te guste',
     sub: 'Elige 3 manos y verás la impresión que da la tuya',
@@ -739,6 +840,10 @@ const ES: Dict = {
     collecting: 'Reuniendo primeras impresiones',
     pickedBadge: 'Tu elección',
     summaryLabel: 'Impresión en una frase',
+    noteLabel: 'Impresión en una frase',
+    pickedLabel: 'eligieron esta mano',
+    otherLabel: 'La otra mano comparada',
+    recorded: '{ym}',
     next: 'Ver la siguiente mano',
     remaining: 'Solo {n} más para tu tarjeta de resultado',
     subUnlocked: 'Ya puedes subir tu mano',
@@ -894,6 +999,20 @@ const ZH_TW: Dict = {
     privacyLabel: '刪除申請',
     close: '關閉',
   },
+  home: {
+    eyebrow: '全球手背第一印象',
+    title1: '手背給人的第一印象，',
+    title2: '你不好奇嗎？',
+    sub: '選 3 次，就能看到全世界的選擇',
+    sampleLabel: '手背範例照片',
+    sampleTag: '範例',
+    cardMeta: '西班牙 · 30 多歲',
+    quote: '「沉穩、俐落的一雙手」',
+    chipLive: '只收現場拍的照片',
+    countries: '目前 {n} 個國家參與中',
+    cta: '開始',
+    footNote: '不用註冊，馬上就能選 3 次',
+  },
   battle: {
     title: '選一隻你看得順眼的手',
     sub: '選 3 次，就能知道你的手給人的印象',
@@ -904,6 +1023,10 @@ const ZH_TW: Dict = {
     collecting: '第一印象累積中',
     pickedBadge: '你的選擇',
     summaryLabel: '所選手的印象一句話',
+    noteLabel: '一句印象',
+    pickedLabel: '被這隻手吸引',
+    otherLabel: '一起比較的另一隻手',
+    recorded: '{ym} 記錄',
     next: '看下一隻手',
     remaining: '距離你的結果卡還剩 {n} 次',
     subUnlocked: '現在可以上傳你的手了',
