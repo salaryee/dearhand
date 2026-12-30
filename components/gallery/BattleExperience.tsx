@@ -27,6 +27,8 @@ type Prefetch = {
   result?: { pair: Pair | null } | null;
   /** resolves once both photos of the prefetched pair are downloaded AND decoded */
   images?: Promise<void>;
+  /** true once `images` resolved — lets `loadNext` swap synchronously inside the tap */
+  decoded?: boolean;
   /** strong refs so the decoded bitmaps stay in memory instead of being collected */
   keep?: HTMLImageElement[];
 };
@@ -200,7 +202,7 @@ export function BattleExperience({
         prefetchRef.current = null;
         if (pf.result) {
           // wait for the photos to finish decoding (normally already done) before swapping
-          if (pf.images) await pf.images;
+          if (!pf.decoded && pf.images) await pf.images;
           if (roundRef.current !== pf.round) return;
           applyPair(pf.result.pair);
           return;
@@ -211,7 +213,7 @@ export function BattleExperience({
         if (roundRef.current === pf.round) {
           prefetchRef.current = null;
           if (r) {
-            if (pf.images) await pf.images;
+            if (!pf.decoded && pf.images) await pf.images;
             if (roundRef.current !== pf.round) return;
             applyPair(r.pair);
             return;
@@ -269,7 +271,9 @@ export function BattleExperience({
       if (r?.pair) {
         // the moment the JSON lands, pull both photos into memory and decode them
         const pre = preloadPairImages(r.pair);
-        pf.images = pre.images;
+        pf.images = pre.images.then(() => {
+          pf.decoded = true;
+        });
         pf.keep = pre.keep;
         retainImages(pre.keep);
       }
