@@ -1,7 +1,8 @@
 /**
  * Image storage adapter.
- * - Mock: writes JPEG bytes under `.data/uploads/<key>` and serves them via /api/media/[key].
- * - Supabase Storage: POSTs the bytes to the `hands` bucket (public URL returned).
+ * - Mock: writes image bytes under `.data/uploads/<uuid>.<ext>` and serves them via /api/media/[key].
+ * - Supabase Storage: POSTs the bytes to the public `hands` bucket (UUID key, 1-year cache) and
+ *   returns the public URL. Bucket is `public = true`; keys are random UUIDs so URLs cannot be guessed.
  * Selected by the same env check as the DB adapter (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY).
  */
 import fs from 'node:fs';
@@ -13,19 +14,42 @@ export type SavedImage = { key: string; url: string };
 export interface ImageStorage {
   saveImage(dataUrl: string): Promise<SavedImage>;
   readImage(key: string): Promise<{ buffer: Buffer; contentType: string } | null>;
+  /** Delete the stored original for a key or URL (owner delete → real erasure). */
+  deleteImage(keyOrUrl: string): Promise<boolean>;
 }
 
 const DATA_URL_RE = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
+
+export class ImageTooLargeError extends Error {
+  readonly code = 'image_too_large';
+  constructor() {
+    super('image_too_large');
+  }
+}
 
 export function parseImageDataUrl(dataUrl: string): { buffer: Buffer; contentType: string; ext: string } {
   const m = DATA_URL_RE.exec(dataUrl);
   if (!m) throw new Error('invalid_image_data');
   const contentType = m[1] === 'image/jpg' ? 'image/jpeg' : m[1];
   const ext = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
-  return { buffer: Buffer.from(m[2], 'base64'), contentType, ext };
+  const buffer = Buffer.from(m[2], 'base64');
+  if (buffer.length > GALLERY.maxImageBytes) throw new ImageTooLargeError();
+  return { buffer, contentType, ext };
 }
 
-const KEY_RE = /^[a-z0-9]{8,32}\.(jpg|png|webp)$/;
+/** UUID key + extension (e.g. `3f1c...-....webp`) */
+const KEY_RE = /^[a-zA-Z0-9-]{8,64}\.(jpg|png|webp)$/;
+
+/** Pull the storage key out of a raw key, a `/api/media/<key>` URL, or a Supabase public object URL. */
+export function keyFromKeyOrUrl(keyOrUrl: string): string | null {
+  if (KEY_RE.test(keyOrUrl)) return keyOrUrl;
+  const m = keyOrUrl.match(/(?:\/api\/media\/|\/storage\/v1\/object\/(?:public\/)?[^/]+\/)([a-zA-Z0-9-]{8,64}\.(?:jpg|png|webp))(?:\?.*)?$/);
+  return m ? m[1] : null;
+}
+
+function newKey(ext: string): string {
+  return `${globalThis.crypto.randomUUID()}.${ext}`;
+}
 
 function mockUploadsDir(): string {
   const dir = path.isAbsolute(GALLERY.dataDir) ? GALLERY.dataDir : path.join(process.cwd(), GALLERY.dataDir);
@@ -37,9 +61,7 @@ function mockUploadsDir(): string {
 class MockStorage implements ImageStorage {
   async saveImage(dataUrl: string): Promise<SavedImage> {
     const { buffer, ext } = parseImageDataUrl(dataUrl);
-    const bytes = new Uint8Array(8);
-    globalThis.crypto.getRandomValues(bytes);
-    const key = `${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}.${ext}`;
+    const key = newKey(ext);
     fs.writeFileSync(path.join(mockUploadsDir(), key), buffer);
     return { key, url: `/api/media/${key}` };
   }
@@ -52,14 +74,21 @@ class MockStorage implements ImageStorage {
     const contentType = key.endsWith('.png') ? 'image/png' : key.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
     return { buffer, contentType };
   }
+
+  async deleteImage(keyOrUrl: string): Promise<boolean> {
+    const key = keyFromKeyOrUrl(keyOrUrl);
+    if (!key) return false;
+    const file = path.join(mockUploadsDir(), key);
+    if (!fs.existsSync(file)) return false;
+    fs.unlinkSync(file);
+    return true;
+  }
 }
 
 class SupabaseStorage implements ImageStorage {
   async saveImage(dataUrl: string): Promise<SavedImage> {
     const { buffer, contentType, ext } = parseImageDataUrl(dataUrl);
-    const bytes = new Uint8Array(8);
-    globalThis.crypto.getRandomValues(bytes);
-    const key = `${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}.${ext}`;
+    const key = newKey(ext);
     const url = (process.env.SUPABASE_URL as string).replace(/\/$/, '');
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string;
     const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'hands';
@@ -84,6 +113,23 @@ class SupabaseStorage implements ImageStorage {
   async readImage(): Promise<{ buffer: Buffer; contentType: string } | null> {
     // remote public URLs are handed to the browser directly; nothing to proxy
     return null;
+  }
+
+  async deleteImage(keyOrUrl: string): Promise<boolean> {
+    const key = keyFromKeyOrUrl(keyOrUrl);
+    if (!key) return false;
+    const url = (process.env.SUPABASE_URL as string).replace(/\/$/, '');
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY as string;
+    const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'hands';
+    const res = await fetch(`${url}/storage/v1/object/${bucket}/${key}`, {
+      method: 'DELETE',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+      },
+    });
+    // 404 means the object is already gone — that is the state we want
+    return res.ok || res.status === 404;
   }
 }
 

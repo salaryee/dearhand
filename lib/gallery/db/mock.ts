@@ -40,11 +40,11 @@ export class MockStore implements GalleryStore {
         const parsed = JSON.parse(fs.readFileSync(this.file, 'utf8')) as Partial<DbShape>;
         return {
           version: 1,
-          hands: parsed.hands ?? [],
+          hands: (parsed.hands ?? []).map((h) => ({ ...h, guaranteedBoostRemaining: h.guaranteedBoostRemaining ?? 0 })),
           votes: parsed.votes ?? [],
-          reports: parsed.reports ?? [],
-          sessions: parsed.sessions ?? [],
-          pending: parsed.pending ?? [],
+          reports: (parsed.reports ?? []).map((r) => ({ ...r, reporterIpHash: r.reporterIpHash ?? null })),
+          sessions: (parsed.sessions ?? []).map((s) => ({ ...s, ref: s.ref ?? null })),
+          pending: (parsed.pending ?? []).map((p) => ({ ...p, imageBytes: p.imageBytes ?? 0 })),
         };
       }
     } catch {
@@ -127,6 +127,16 @@ export class MockStore implements GalleryStore {
     return report;
   }
 
+  async deleteReports(handCode: string): Promise<void> {
+    this.db.reports = this.db.reports.filter((r) => r.handCode !== handCode);
+    this.persist();
+  }
+
+  async deleteVotesForHand(code: string): Promise<void> {
+    this.db.votes = this.db.votes.filter((v) => v.handA !== code && v.handB !== code);
+    this.persist();
+  }
+
   async getSession(voterId: string): Promise<Session | null> {
     return this.db.sessions.find((s) => s.voterId === voterId) ?? null;
   }
@@ -137,6 +147,17 @@ export class MockStore implements GalleryStore {
     else this.db.sessions.push(session);
     this.persist();
     return session;
+  }
+
+  async clearOwnHandReferences(code: string): Promise<void> {
+    let changed = false;
+    for (const s of this.db.sessions) {
+      if (s.ownHandCode === code) {
+        s.ownHandCode = null;
+        changed = true;
+      }
+    }
+    if (changed) this.persist();
   }
 
   async savePending(pending: PendingVerification): Promise<void> {

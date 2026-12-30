@@ -51,6 +51,7 @@ export function handFromRow(r: Row): Hand {
     status: r.status as Hand['status'],
     reportCount: Number(r.report_count ?? 0),
     boostUntil: s(r.boost_until),
+    guaranteedBoostRemaining: Number(r.guaranteed_boost_remaining ?? 0),
     verifyProvider: s(r.verify_provider),
     deleteTokenHash: String(r.delete_token_hash),
     createdAt: String(r.created_at),
@@ -72,6 +73,7 @@ function handToRow(h: Hand): Row {
     status: h.status,
     report_count: h.reportCount,
     boost_until: h.boostUntil,
+    guaranteed_boost_remaining: h.guaranteedBoostRemaining,
     verify_provider: h.verifyProvider,
     delete_token_hash: h.deleteTokenHash,
     created_at: h.createdAt,
@@ -84,6 +86,7 @@ const HAND_PATCH_COLUMNS: Record<string, string> = {
   status: 'status',
   reportCount: 'report_count',
   boostUntil: 'boost_until',
+  guaranteedBoostRemaining: 'guaranteed_boost_remaining',
   note: 'note',
   ageBand: 'age_band',
   gender: 'gender',
@@ -109,6 +112,7 @@ function reportFromRow(r: Row): Report {
     id: String(r.id),
     handCode: String(r.hand_code),
     reporterId: String(r.reporter_id),
+    reporterIpHash: s(r.reporter_ip_hash),
     reason: s(r.reason),
     createdAt: String(r.created_at),
   };
@@ -220,6 +224,7 @@ export class SupabaseStore implements GalleryStore {
         id: report.id,
         hand_code: report.handCode,
         reporter_id: report.reporterId,
+        reporter_ip_hash: report.reporterIpHash,
         reason: report.reason,
         created_at: report.createdAt,
       }),
@@ -227,10 +232,21 @@ export class SupabaseStore implements GalleryStore {
     return rows?.[0] ? reportFromRow(rows[0]) : report;
   }
 
+  async deleteReports(handCode: string): Promise<void> {
+    await rest<Row[]>(`reports?hand_code=eq.${encodeURIComponent(handCode)}`, { method: 'DELETE' });
+  }
+
+  async deleteVotesForHand(code: string): Promise<void> {
+    const enc = encodeURIComponent(code);
+    await rest<Row[]>(`votes?or=(hand_a.eq.${enc},hand_b.eq.${enc})`, { method: 'DELETE' });
+  }
+
   async getSession(voterId: string): Promise<Session | null> {
     const rows = await rest<Row[]>(`sessions?voter_id=eq.${encodeURIComponent(voterId)}&select=*&limit=1`);
     const r = rows?.[0];
-    return r ? { voterId: String(r.voter_id), ownHandCode: s(r.own_hand_code), createdAt: String(r.created_at) } : null;
+    return r
+      ? { voterId: String(r.voter_id), ownHandCode: s(r.own_hand_code), ref: s(r.ref), createdAt: String(r.created_at) }
+      : null;
   }
 
   async upsertSession(session: Session): Promise<Session> {
@@ -240,10 +256,18 @@ export class SupabaseStore implements GalleryStore {
       body: JSON.stringify({
         voter_id: session.voterId,
         own_hand_code: session.ownHandCode,
+        ref: session.ref,
         created_at: session.createdAt,
       }),
     });
     return session;
+  }
+
+  async clearOwnHandReferences(code: string): Promise<void> {
+    await rest<Row[]>(`sessions?own_hand_code=eq.${encodeURIComponent(code)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ own_hand_code: null }),
+    });
   }
 
   async savePending(pending: PendingVerification): Promise<void> {

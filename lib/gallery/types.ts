@@ -45,8 +45,10 @@ export type Hand = {
   isDemo: boolean;
   status: HandStatus;
   reportCount: number;
-  /** ISO string — 2x visibility boost while in the future */
+  /** legacy ISO string — kept for compatibility; the boost is now a concrete match guarantee */
   boostUntil: string | null;
+  /** remaining priority-match exposures granted by the daily 5-vote reward (+10 per day) */
+  guaranteedBoostRemaining: number;
   verifyProvider: string | null;
   /** sha256 hex of the delete token (the token itself is never stored) */
   deleteTokenHash: string;
@@ -69,6 +71,8 @@ export type Report = {
   id: string;
   handCode: string;
   reporterId: string;
+  /** sha256 of the first x-forwarded-for IP with a date + salt (never the raw IP) */
+  reporterIpHash: string | null;
   reason: string | null;
   createdAt: string;
 };
@@ -76,6 +80,8 @@ export type Report = {
 export type Session = {
   voterId: string;
   ownHandCode: string | null;
+  /** `?ref=<code>` share-link source this visitor arrived from (unlocks upload after 1 vote) */
+  ref: string | null;
   createdAt: string;
 };
 
@@ -100,6 +106,8 @@ export type PendingVerification = {
   noteLocale: Locale;
   provider: string;
   checks: VerifyChecks;
+  /** decoded image size in bytes (enforced <= 500 KB on commit too) */
+  imageBytes: number;
   expiresAt: string;
 };
 
@@ -129,13 +137,18 @@ export type RevealHand = {
 export type Progress = {
   /** total votes cast by this visitor */
   votedCount: number;
-  /** votes cast today (Asia/Seoul) — drives the 2x boost loop */
+  /** votes cast today (Asia/Seoul) — drives the daily guaranteed-match reward */
   dailyVotes: number;
+  /** effective votes needed to unlock upload (1 for ?ref= visitors, otherwise INITIAL_VOTES_TO_UNLOCK) */
   unlockThreshold: number;
   unlocked: boolean;
+  /** true when this session arrived through a shared link (?ref=...) */
+  referred: boolean;
   ownHandCode: string | null;
   boostUntil: string | null;
   boostDailyVotes: number;
+  /** own hand's remaining guaranteed priority-match exposures */
+  guaranteedBoostRemaining: number;
 };
 
 export type TopCountry = { country: string; rate: number };

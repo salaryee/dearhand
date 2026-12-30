@@ -13,19 +13,36 @@ function intEnv(name: string, fallback: number): number {
 export const GALLERY = {
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL || 'https://dearhand.com',
   /** votes needed before /upload opens (set 0 for a cold-start launch with no gate) */
-  unlockThreshold: intEnv('INITIAL_VOTES_TO_UNLOCK', 10),
-  /** votes on the same day (Asia/Seoul) that keep the 2x boost active */
+  unlockThreshold: intEnv('INITIAL_VOTES_TO_UNLOCK', 3),
+  /** votes needed when the visitor arrived through a shared link (?ref=...) */
+  referralUnlockThreshold: intEnv('REF_UNLOCK_VOTES', 1),
+  /** votes on the same day (Asia/Seoul) that earn the daily guaranteed-match reward */
   boostDailyVotes: intEnv('BOOST_DAILY_VOTES', 5),
+  /** priority-match exposures granted each day the voter reaches BOOST_DAILY_VOTES (+10) */
+  boostGuaranteeMatches: intEnv('BOOST_GUARANTEE_MATCHES', 10),
+  /** legacy boost window (hours) — unused by the concrete guarantee, kept for compatibility */
   boostHours: intEnv('BOOST_HOURS', 24),
   /** distinct reporters needed to auto-hide a hand */
   reportsToHide: intEnv('REPORTS_TO_HIDE', 3),
+  /** minimum samples before /h/[code] shows a percentile / picked-by percentage */
+  minMatchesForRank: intEnv('MIN_MATCHES_FOR_RANK', 20),
+  minOppVotesForPick: intEnv('MIN_OPP_VOTES_FOR_PICK', 10),
   /** explicit demo placeholder hands + votes — never loaded unless DEMO_SEED=true */
   demoSeed: process.env.DEMO_SEED === 'true',
   /** where the mock store keeps its JSON + uploaded images */
   dataDir: process.env.GALLERY_DATA_DIR || '.data',
-  /** max accepted upload size (base64 data URL characters) */
-  maxImageDataUrlChars: intEnv('MAX_IMAGE_DATA_URL_CHARS', 6_000_000),
+  /** max accepted upload size after base64 decoding (bytes) — 500 KB */
+  maxImageBytes: intEnv('MAX_IMAGE_BYTES', 500 * 1024),
+  /** hard ceiling on the raw data-URL string before we even decode it */
+  maxImageDataUrlChars: intEnv('MAX_IMAGE_DATA_URL_CHARS', 1_500_000),
   pendingTtlMinutes: intEnv('VERIFY_PENDING_TTL_MINUTES', 15),
+  /** Vision AI cost guards: per-IP and global daily verify calls (Asia/Seoul day) */
+  visionDailyIpLimit: intEnv('VISION_DAILY_IP_LIMIT', 3),
+  visionDailyGlobalLimit: intEnv('VISION_DAILY_GLOBAL_LIMIT', 200),
+  /** simple in-memory report rate limit per IP hash per hour */
+  reportRateLimitPerHour: intEnv('REPORT_RATE_LIMIT_PER_HOUR', 10),
+  /** salt mixed into every IP hash (set IP_HASH_SALT in production) */
+  ipHashSalt: process.env.IP_HASH_SALT || 'dearhand-gallery-ip-salt-v1',
 } as const;
 
 export const COOKIE_VID = 'dh_vid';

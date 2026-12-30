@@ -5,7 +5,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { GALLERY } from './config';
 import { getStore, storeMode } from './db';
-import { getStorage } from './storage';
+import { getStorage, ImageTooLargeError, parseImageDataUrl } from './storage';
 import { getVision, rejectionReasons, visionMode, type RejectReason, type VerifyInput } from './vision';
 import { computeArchiveStats, revealFromHand } from './stats';
 import { isAgeBand, isGender, isHandType, type AgeBand, type Archive, type Gender, type Hand, type HandType, type Locale, type Pair, type PendingVerification, type Progress, type PublicHand, type Session, type VoteResult } from './types';
@@ -29,36 +29,44 @@ function toPublic(h: Hand): PublicHand {
   return { code: h.code, imageUrl: h.imageUrl, isDemo: h.isDemo };
 }
 
-function weightedPick(pool: Hand[], nowMs: number): Hand {
-  const weights = pool.map((h) => (h.boostUntil && new Date(h.boostUntil).getTime() > nowMs ? 2 : 1));
-  const total = weights.reduce((a, b) => a + b, 0);
-  let r = Math.random() * total;
-  for (let i = 0; i < pool.length; i += 1) {
-    r -= weights[i];
-    if (r < 0) return pool[i];
-  }
-  return pool[pool.length - 1];
+function weightedPick(pool: Hand[], _nowMs: number): Hand {
+  // plain uniform pick; boosted hands are guaranteed exposure in getPair below
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 export async function ensureSession(voterId: string): Promise<Session> {
   const store = getStore();
   const existing = await store.getSession(voterId);
-  if (existing) return existing;
-  const created: Session = { voterId, ownHandCode: null, createdAt: nowIso() };
+  if (existing) return { ...existing, ref: existing.ref ?? null };
+  const created: Session = { voterId, ownHandCode: null, ref: null, createdAt: nowIso() };
   await store.upsertSession(created);
   return created;
 }
 
+/** Remember that this session arrived through a shared link (`?ref=<code>`). Keeps the first source. */
+export async function markSessionRef(voterId: string, ref: string | null | undefined): Promise<boolean> {
+  if (!ref) return false;
+  const clean = ref.trim().toLowerCase().slice(0, 40);
+  if (!/^[a-z0-9_-]{2,40}$/.test(clean)) return false;
+  const store = getStore();
+  const session = await ensureSession(voterId);
+  if (session.ref) return true;
+  await store.upsertSession({ ...session, ref: clean });
+  return true;
+}
+
 export async function getProgress(voterId: string | null): Promise<Progress> {
-  const threshold = GALLERY.unlockThreshold;
+  const defaultThreshold = GALLERY.unlockThreshold;
   const empty: Progress = {
     votedCount: 0,
     dailyVotes: 0,
-    unlockThreshold: threshold,
-    unlocked: threshold <= 0,
+    unlockThreshold: defaultThreshold,
+    unlocked: defaultThreshold <= 0,
+    referred: false,
     ownHandCode: null,
     boostUntil: null,
     boostDailyVotes: GALLERY.boostDailyVotes,
+    guaranteedBoostRemaining: 0,
   };
   if (!voterId) return empty;
 
@@ -67,27 +75,38 @@ export async function getProgress(voterId: string | null): Promise<Progress> {
   const since = startOfTodayKstIso();
   const dailyVotes = votes.filter((v) => v.createdAt >= since).length;
   const session = await store.getSession(voterId);
+  const referred = Boolean(session?.ref);
+  // Share-link visitors only need 1 vote to unlock upload.
+  const threshold = referred ? GALLERY.referralUnlockThreshold : defaultThreshold;
   let ownHandCode: string | null = null;
   let boostUntil: string | null = null;
+  let guaranteedBoostRemaining = 0;
   if (session?.ownHandCode) {
     const own = await store.getHand(session.ownHandCode);
     if (own && own.status === 'active') {
       ownHandCode = own.code;
       boostUntil = own.boostUntil;
+      guaranteedBoostRemaining = own.guaranteedBoostRemaining ?? 0;
     }
   }
   return {
     votedCount: votes.length,
     dailyVotes,
     unlockThreshold: threshold,
-    unlocked: votes.length >= threshold,
+    unlocked: threshold <= 0 || votes.length >= threshold,
+    referred,
     ownHandCode,
     boostUntil,
     boostDailyVotes: GALLERY.boostDailyVotes,
+    guaranteedBoostRemaining,
   };
 }
 
-/** Two active hands of the same gender (F vs F / M vs M). Never includes the voter's own hand. */
+/**
+ * Two active hands of the same gender (F vs F / M vs M). Never includes the voter's own hand.
+ * Hands holding a guaranteed boost (`guaranteedBoostRemaining > 0`) are placed first, and one
+ * exposure is consumed from their balance the moment the duel is shown.
+ */
 export async function getPair(voterId: string | null, exclude: string[] = []): Promise<Pair | null> {
   const store = getStore();
   const session = voterId ? await store.getSession(voterId) : null;
@@ -95,23 +114,46 @@ export async function getPair(voterId: string | null, exclude: string[] = []): P
   const active = (await store.listHands({ status: 'active' })).filter((h) => h.code !== own);
   const now = Date.now();
 
-  const tryPick = (ex: Set<string>): Pair | null => {
+  const tryPick = (ex: Set<string>): { pair: Pair; hands: [Hand, Hand] } | null => {
     const pools = (['F', 'M'] as const)
       .map((g) => active.filter((h) => h.gender === g && !ex.has(h.code)))
       .filter((p) => p.length >= 2);
     if (pools.length === 0) return null;
-    const pool = pools[Math.floor(Math.random() * pools.length)];
-    const first = weightedPick(pool, now);
-    const second = weightedPick(
-      pool.filter((h) => h.code !== first.code),
-      now,
-    );
-    return { a: toPublic(first), b: toPublic(second) };
+    // A gender pool holding a guaranteed-boost hand wins the duel slot so that hand is
+    // actually shown (priority placement) before any ordinary pool is chosen.
+    const guaranteedPools = pools.filter((p) => p.some((h) => (h.guaranteedBoostRemaining ?? 0) > 0));
+    const candidates = guaranteedPools.length > 0 ? guaranteedPools : pools;
+    const pool = candidates[Math.floor(Math.random() * candidates.length)];
+    const guaranteed = pool
+      .filter((h) => (h.guaranteedBoostRemaining ?? 0) > 0)
+      .sort((a, b) => (b.guaranteedBoostRemaining ?? 0) - (a.guaranteedBoostRemaining ?? 0) || a.code.localeCompare(b.code));
+    let first: Hand;
+    let second: Hand;
+    if (guaranteed.length >= 2) {
+      first = guaranteed[0];
+      second = guaranteed[1];
+    } else if (guaranteed.length === 1) {
+      first = guaranteed[0];
+      second = weightedPick(pool.filter((h) => h.code !== first.code), now);
+    } else {
+      first = weightedPick(pool, now);
+      second = weightedPick(pool.filter((h) => h.code !== first.code), now);
+    }
+    return { pair: { a: toPublic(first), b: toPublic(second) }, hands: [first, second] };
   };
 
-  let pair = tryPick(new Set(exclude));
-  if (!pair) pair = tryPick(new Set()); // exclusions drained the pool → start a fresh cycle
-  return pair;
+  let picked = tryPick(new Set(exclude));
+  if (!picked) picked = tryPick(new Set()); // exclusions drained the pool → start a fresh cycle
+  if (!picked) return null;
+
+  for (const h of picked.hands) {
+    const remaining = h.guaranteedBoostRemaining ?? 0;
+    if (remaining > 0) {
+      // eslint-disable-next-line no-await-in-loop
+      await store.updateHand(h.code, { guaranteedBoostRemaining: remaining - 1 });
+    }
+  }
+  return picked.pair;
 }
 
 export async function castVote(input: {
@@ -142,19 +184,19 @@ export async function castVote(input: {
     createdAt: nowIso(),
   });
 
-  // 24h "2x visibility boost": voting BOOST_DAILY_VOTES times today keeps the voter's own hand boosted
+  // Daily guaranteed-match reward: the vote that reaches BOOST_DAILY_VOTES today adds
+  // +BOOST_GUARANTEE_MATCHES (10) priority exposures to the voter's own hand (once per day).
   let boostActivated = false;
-  if (input.voterId) {
+  if (input.voterId && GALLERY.boostGuaranteeMatches > 0) {
     const session = await ensureSession(input.voterId);
     if (session.ownHandCode) {
       const own = await store.getHand(session.ownHandCode);
       if (own && own.status === 'active') {
         const today = await store.listVotes({ voterId: input.voterId, sinceIso: startOfTodayKstIso() });
-        if (today.length >= GALLERY.boostDailyVotes) {
-          const prev = own.boostUntil ? new Date(own.boostUntil).getTime() : 0;
-          const next = Math.max(prev, Date.now() + GALLERY.boostHours * 3600 * 1000);
-          await store.updateHand(own.code, { boostUntil: new Date(next).toISOString() });
-          boostActivated = next > prev;
+        if (GALLERY.boostDailyVotes > 0 && today.length === GALLERY.boostDailyVotes) {
+          const next = (own.guaranteedBoostRemaining ?? 0) + GALLERY.boostGuaranteeMatches;
+          await store.updateHand(own.code, { guaranteedBoostRemaining: next });
+          boostActivated = true;
         }
       }
     }
@@ -169,17 +211,22 @@ export async function reportHand(input: {
   reporterId: string;
   handCode: string;
   reason?: string | null;
-}): Promise<{ reportCount: number; hidden: boolean }> {
+  reporterIpHash?: string | null;
+}): Promise<{ reportCount: number; hidden: boolean; deduped: boolean }> {
   const store = getStore();
   const hand = await store.getHand(input.handCode);
   if (!hand) throw new ServiceError('not_found', 404);
 
   const before = await store.listReports(hand.code);
-  if (!before.some((r) => r.reporterId === input.reporterId)) {
+  const ipHash = input.reporterIpHash ?? null;
+  // Same visitor OR same IP hash → one report per hand.
+  const dup = before.some((r) => r.reporterId === input.reporterId || (ipHash !== null && r.reporterIpHash === ipHash));
+  if (!dup) {
     await store.insertReport({
       id: randomId(),
       handCode: hand.code,
       reporterId: input.reporterId,
+      reporterIpHash: ipHash,
       reason: (input.reason ?? '').slice(0, 200) || null,
       createdAt: nowIso(),
     });
@@ -191,7 +238,7 @@ export async function reportHand(input: {
     reportCount: distinct,
     ...(hidden ? { status: 'hidden' as const } : {}),
   });
-  return { reportCount: distinct, hidden };
+  return { reportCount: distinct, hidden, deduped: dup };
 }
 
 export type VerifyResponse =
@@ -206,12 +253,22 @@ export async function verifyHand(input: {
   gender: string;
   handType: string;
   locale: string;
+  adultConfirmed?: boolean;
   mockScenario?: string | null;
 }): Promise<VerifyResponse> {
+  if (input.adultConfirmed !== true) throw new ServiceError('adult_required', 400);
   if (typeof input.imageDataUrl !== 'string' || !input.imageDataUrl.startsWith('data:image/')) {
     throw new ServiceError('image_required', 400);
   }
   if (input.imageDataUrl.length > GALLERY.maxImageDataUrlChars) throw new ServiceError('image_too_large', 413);
+  let imageBytes: number;
+  try {
+    imageBytes = parseImageDataUrl(input.imageDataUrl).buffer.length;
+  } catch (e) {
+    if (e instanceof ImageTooLargeError) throw new ServiceError('image_too_large', 413);
+    throw new ServiceError('image_invalid', 400);
+  }
+  if (imageBytes > GALLERY.maxImageBytes) throw new ServiceError('image_too_large', 413);
   if (!isAgeBand(input.ageBand) || !isGender(input.gender) || !isHandType(input.handType)) {
     throw new ServiceError('invalid_fields', 400);
   }
@@ -256,6 +313,7 @@ export async function verifyHand(input: {
     noteLocale: locale,
     provider: out.provider,
     checks: out.checks,
+    imageBytes,
     expiresAt: addMinutesIso(nowIso(), GALLERY.pendingTtlMinutes),
   };
   await getStore().savePending(pending);
@@ -271,6 +329,8 @@ export async function commitVerifiedHand(
   const store = getStore();
   const pending = await store.takePending(verifyId);
   if (!pending) throw new ServiceError('verify_expired', 410);
+  // The 500 KB ceiling is enforced again at commit so an oversized pending row can never become public.
+  if ((pending.imageBytes ?? 0) > GALLERY.maxImageBytes) throw new ServiceError('image_too_large', 413);
 
   let code = makeCode(5);
   for (let i = 0; i < 8; i += 1) {
@@ -296,6 +356,7 @@ export async function commitVerifiedHand(
     status: 'active',
     reportCount: 0,
     boostUntil: null,
+    guaranteedBoostRemaining: 0,
     verifyProvider: pending.provider,
     deleteTokenHash: sha256Hex(deleteToken),
     createdAt: nowIso(),
@@ -325,8 +386,65 @@ export async function deleteHand(code: string, token: string): Promise<boolean> 
   const a = Buffer.from(sha256Hex(token));
   const b = Buffer.from(hand.deleteTokenHash);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
-  await store.updateHand(code, { status: 'deleted' });
+
+  // Real erasure: scrub the row into a content-free tombstone (kept only so /h/[code] can answer 410),
+  // delete reports/votes/session links, then remove the original image from storage.
+  const imageUrl = hand.imageUrl;
+  await store.updateHand(code, {
+    status: 'deleted',
+    imageUrl: '',
+    note: '',
+    deleteTokenHash: '',
+    reportCount: 0,
+    boostUntil: null,
+    guaranteedBoostRemaining: 0,
+  });
+  await store.deleteReports(code);
+  await store.deleteVotesForHand(code);
+  await store.clearOwnHandReferences(code);
+  try {
+    await getStorage().deleteImage(imageUrl);
+  } catch (e) {
+    console.error('[gallery] image delete failed', code, e);
+  }
   return true;
+}
+
+/** Public state used by the /h/[code] status API (and the 410 middleware). */
+export async function getHandPublicState(code: string): Promise<'active' | 'hidden' | 'deleted' | 'missing'> {
+  if (!code || !/^[a-z0-9_-]{2,40}$/i.test(code)) return 'missing';
+  const hand = await getStore().getHand(code);
+  if (!hand) return 'missing';
+  if (hand.status === 'deleted') return 'deleted';
+  if (hand.status === 'hidden') return 'hidden';
+  return 'active';
+}
+
+export type Participation = {
+  /** top 3 active countries by registered active hands */
+  top: { country: string; count: number }[];
+  totalCountries: number;
+  totalHands: number;
+};
+
+/**
+ * Global participation strip data — real aggregate of active hands only.
+ * Returns null unless at least 3 distinct active countries exist (safety guard so a
+ * nearly-empty gallery never displays a thin/embarrassing counter).
+ */
+export async function getGlobalParticipation(): Promise<Participation | null> {
+  const hands = await getStore().listHands({ status: 'active' });
+  const by = new Map<string, number>();
+  for (const h of hands) {
+    const c = (h.country || '').toUpperCase();
+    if (!/^[A-Z]{2}$/.test(c)) continue;
+    by.set(c, (by.get(c) ?? 0) + 1);
+  }
+  if (by.size < 3) return null;
+  const rows = Array.from(by.entries())
+    .map(([country, count]) => ({ country, count }))
+    .sort((a, b) => b.count - a.count || a.country.localeCompare(b.country));
+  return { top: rows.slice(0, 3), totalCountries: rows.length, totalHands: hands.length };
 }
 
 export function adapterInfo() {

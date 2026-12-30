@@ -12,7 +12,10 @@ const T = '2026-12-30T00:00:00.000Z';
 
 const NO_TOKEN = 'demo-seed-no-delete-token';
 
-type DemoHand = Omit<Hand, 'isDemo' | 'status' | 'reportCount' | 'boostUntil' | 'verifyProvider' | 'deleteTokenHash' | 'createdAt'>;
+type DemoHand = Omit<
+  Hand,
+  'isDemo' | 'status' | 'reportCount' | 'boostUntil' | 'guaranteedBoostRemaining' | 'verifyProvider' | 'deleteTokenHash' | 'createdAt'
+>;
 
 const DEMO_HANDS: DemoHand[] = [
   // ---- Female ----
@@ -169,6 +172,7 @@ export function buildDemoHands(): Hand[] {
     status: 'active' as const,
     reportCount: 0,
     boostUntil: null,
+    guaranteedBoostRemaining: 0,
     verifyProvider: 'demo-seed',
     deleteTokenHash: NO_TOKEN,
     createdAt: T,

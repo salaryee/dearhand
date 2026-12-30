@@ -293,7 +293,13 @@ body:has(.dhw) {
   overflow: hidden;
   background: #ddd6c8;
   border: 2px solid transparent;
-  transition: border-color 0.28s ease, box-shadow 0.28s ease, transform 0.18s ease;
+  opacity: 1;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s cubic-bezier(0.2, 0.7, 0.25, 1), opacity 0.25s ease;
+  animation: dhw-card-in 0.32s cubic-bezier(0.2, 0.7, 0.25, 1) backwards;
+}
+
+.dhw-card + .dhw-card {
+  animation-delay: 0.06s;
 }
 
 .dhw-card:active:not([disabled]) {
@@ -316,9 +322,15 @@ body:has(.dhw) {
   filter: contrast(1.02) saturate(0.78);
 }
 
+.dhw-card.dim {
+  opacity: 0.65;
+}
+
 .dhw-card.selected {
   border-color: var(--w-accent);
   box-shadow: 0 12px 24px rgba(180, 101, 62, 0.22);
+  transform: scale(1.015);
+  z-index: 2;
 }
 
 .dhw-card[disabled] {
@@ -344,6 +356,7 @@ body:has(.dhw) {
   justify-content: center;
   border: 3px solid var(--w-bg);
   pointer-events: none;
+  animation: dhw-breathe 2.4s ease-in-out infinite;
 }
 
 .dhw-datetag {
@@ -405,7 +418,7 @@ body:has(.dhw) {
   -webkit-backdrop-filter: blur(6px);
   border-radius: 12px;
   padding: 9px 11px;
-  animation: dhw-rise 0.4s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+  animation: dhw-reveal-in 0.25s cubic-bezier(0.2, 0.7, 0.25, 1) both;
 }
 
 .dhw-card.selected .dhw-reveal {
@@ -1320,6 +1333,7 @@ body:has(.dhw) {
 .dhw-metric {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 3px;
   min-width: 0;
 }
@@ -1556,6 +1570,38 @@ body:has(.dhw) {
   }
 }
 
+@keyframes dhw-breathe {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+@keyframes dhw-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dhw-reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes dhw-spin {
   to {
     transform: rotate(360deg);
@@ -1567,4 +1613,116 @@ body:has(.dhw) {
     animation-duration: 0.001s !important;
     transition-duration: 0.001s !important;
   }
+  .dhw-vs,
+  .dhw-card,
+  .dhw-reveal {
+    animation: none !important;
+  }
+}
+
+/* ---- P0/P1 additions: 18+ confirm, referral banner, collecting metrics, privacy line ---- */
+.dhw-adult {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--w-line);
+  background: var(--w-card);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--w-ink2);
+  cursor: pointer;
+}
+
+.dhw-adult.on {
+  border-color: var(--w-accent);
+  background: var(--w-accent-soft);
+}
+
+.dhw-adult input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: var(--w-accent);
+}
+
+.dhw-refbanner {
+  margin: 6px 0 0;
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--w-accent-soft);
+  color: var(--w-accent);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.dhw-metric-val.collecting {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.dhw-privacy {
+  margin: 16px 0 0;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--w-faint);
+}
+
+.dhw-privacy a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---- global participation strip (real active-hand counts by country, SVG flags only) ---- */
+.dhw-global {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--w-line);
+  font-size: 10px;
+  color: var(--w-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.dhw-global-lbl {
+  letter-spacing: 0.02em;
+  color: #8a8377;
+  font-weight: 600;
+}
+
+.dhw-global-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: var(--w-ink2);
+}
+
+.dhw-global-item .dhw-fi {
+  display: block;
+  width: 18px;
+  height: 13px;
+  border-radius: 2.5px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(28, 27, 24, 0.08);
+}
+
+.dhw-global-more {
+  font-weight: 700;
+  color: #8a8377;
 }

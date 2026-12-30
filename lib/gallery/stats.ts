@@ -1,3 +1,4 @@
+import { GALLERY } from './config';
 import type { ArchiveStats, Hand, RevealHand, Vote } from './types';
 
 export function tally(handCode: string, votes: Vote[]): { matches: number; wins: number; winPct: number | null } {
@@ -46,8 +47,12 @@ export function computeArchiveStats(hand: Hand, sameGenderHands: Hand[], votes: 
 
   const own = rows.find((r) => r.code === hand.code) ?? null;
   const rank = own ? rows.findIndex((r) => r.code === hand.code) + 1 : 0;
+  // Minimum-sample guard: a percentile is only shown once the hand has enough duels,
+  // so a low sample can't put someone at the bottom (or the top) unfairly.
   const topPercent =
-    own && own.matches > 0 && rank > 0 ? Math.max(1, Math.round((rank / rows.length) * 100)) : null;
+    own && own.matches >= GALLERY.minMatchesForRank && rank > 0
+      ? Math.max(1, Math.round((rank / rows.length) * 100))
+      : null;
 
   const opposite: 'F' | 'M' = hand.gender === 'F' ? 'M' : 'F';
   let pickedTotal = 0;
@@ -68,7 +73,7 @@ export function computeArchiveStats(hand: Hand, sameGenderHands: Hand[], votes: 
       byCountry.set(c, cur);
     }
   }
-  const pickedPct = pickedTotal > 0 ? Math.round((pickedWins / pickedTotal) * 100) : null;
+  const pickedPct = pickedTotal >= GALLERY.minOppVotesForPick ? Math.round((pickedWins / pickedTotal) * 100) : null;
 
   const countryRows = Array.from(byCountry.entries())
     .map(([country, v]) => ({ country, n: v.n, rate: Math.round((v.wins / v.n) * 100) }))

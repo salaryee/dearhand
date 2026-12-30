@@ -15,6 +15,8 @@ export const metadata: Metadata = {
     title: '디어핸드 — 얼굴 없이 손등과 손글씨로 먼저 만나는 직장인 소개팅',
     description: SITE.description,
   },
+  // v4.1 workplace-matching landing is preserved as-is but kept out of search indexes.
+  robots: { index: false, follow: false },
 };
 
 const TRUST = [

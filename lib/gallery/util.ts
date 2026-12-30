@@ -14,6 +14,15 @@ export function todayYm(now: Date = new Date()): string {
   return `${y}.${m}`;
 }
 
+/** YYYY-MM-DD in Asia/Seoul (used for daily limits and IP-hash salting) */
+export function kstDate(now: Date = new Date()): string {
+  const kst = new Date(now.getTime() + KST_OFFSET_MS);
+  const y = kst.getUTCFullYear();
+  const m = String(kst.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(kst.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 /** ISO instant of the most recent Asia/Seoul midnight (start of "today") */
 export function startOfTodayKstIso(now: Date = new Date()): string {
   const kst = new Date(now.getTime() + KST_OFFSET_MS);

@@ -23,9 +23,15 @@ export interface GalleryStore {
 
   listReports(handCode: string): Promise<Report[]>;
   insertReport(report: Report): Promise<Report>;
+  deleteReports(handCode: string): Promise<void>;
+
+  /** erase every vote involving the given hand (owner delete → real erasure) */
+  deleteVotesForHand(code: string): Promise<void>;
 
   getSession(voterId: string): Promise<Session | null>;
   upsertSession(session: Session): Promise<Session>;
+  /** drop own_hand_code links pointing at a deleted hand */
+  clearOwnHandReferences(code: string): Promise<void>;
 
   savePending(pending: PendingVerification): Promise<void>;
   takePending(id: string): Promise<PendingVerification | null>;

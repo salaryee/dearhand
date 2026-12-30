@@ -68,12 +68,15 @@ export type Dict = {
     loading: string;
     error: string;
     backHome: string;
+    privacyLabel: string;
   };
   battle: {
     headline: string;
     subBlind: string;
     subReveal: string;
     subUnlocked: string;
+    refBanner: string;
+    globalLabel: string;
     win: string;
     newHand: string;
     picked: string;
@@ -136,6 +139,10 @@ export type Dict = {
     noteHint: string;
     fillHint: string;
     retakeAfterReject: string;
+    adultLabel: string;
+    adultHint: string;
+    circuitOpen: string;
+    ipLimit: string;
   };
   result: {
     archiveLabel: string;
@@ -174,6 +181,10 @@ export type Dict = {
     justAdded: string;
     deleteAnytime: string;
     emptyStat: string;
+    collectingTop: string;
+    collectingPick: string;
+    bookmarkHint: string;
+    resonantEmpty: string;
   };
   handTypes: Record<HandType, string>;
   ageBands: Record<AgeBand, string>;
@@ -195,6 +206,7 @@ const EN: Dict = {
     loading: 'Loading…',
     error: 'Something went wrong. Try again.',
     backHome: 'Back to the gallery',
+    privacyLabel: 'Removal requests',
   },
   battle: {
     headline: 'Which hand speaks to you?',
@@ -211,12 +223,14 @@ const EN: Dict = {
     woman: 'Woman',
     man: 'Man',
     unlockTitle: 'Upload unlocked',
-    unlockBody: "You've voted {n} times. Show the back of your hand and get your own archive card.",
+    unlockBody: 'Votes done. Show the back of your hand and get your own archive card.',
     unlockCta: 'Add my hand →',
     coldTitle: 'Hands are on their way',
     coldBody: 'No pair is open right now. Check back soon — the gallery grows every day.',
     coldCta: 'Refresh',
     demoTag: 'DEMO',
+    refBanner: 'You came from a shared link — one vote unlocks upload.',
+    globalLabel: 'Registered hands',
   },
   report: {
     title: 'Report this photo',
@@ -257,13 +271,17 @@ const EN: Dict = {
     submit: 'Submit & Generate Note',
     verifying: 'Running the 3 checks…',
     verifySteps: ["Checking it's a hand back", "Checking it's clean and safe", 'Checking for screens or re-photos'],
-    rejNotHand: "We couldn't see the back of a hand. Retake with your hand back inside the frame.",
-    rejUnsafe: 'Please keep it clean — only a plain hand back photo.',
-    rejSpoof: 'This looks like a photo of a screen or a print. Capture your real hand live.',
-    rejGeneric: "The check didn't pass. Please retake.",
+    rejNotHand: "We couldn't see your hand back clearly. Fit it inside the frame and give it one more try.",
+    rejUnsafe: 'Just a plain hand back photo, please — nothing else in the frame.',
+    rejSpoof: 'It looks like a photo of a screen or a print. Take a fresh photo of your real hand now.',
+    rejGeneric: "That didn't quite come through. Please take another photo.",
     noteHint: "A warm one-line note is written once from your hand's record.",
     fillHint: 'Add each field to continue',
     retakeAfterReject: 'Retake photo',
+    adultLabel: 'I confirm I am 18 or older, and this is my own hand.',
+    adultHint: 'Confirm your age to continue',
+    circuitOpen: "Today's new slots are full. Please come back tomorrow.",
+    ipLimit: 'Already checked 3 times today. Please try again tomorrow.',
   },
   result: {
     archiveLabel: 'Archive',
@@ -276,10 +294,10 @@ const EN: Dict = {
     pickedByWomen: 'Picked by Women',
     matches: 'Matches',
     resonant: 'Most resonant in',
-    boostTitle: '2x Global Visibility Boost',
-    boostSub: 'Vote 5 hands today to keep it active',
+    boostTitle: 'Vote 5 today = +10 guaranteed matches',
+    boostSub: 'Your hand gets priority in upcoming duels, one by one',
     boostPill: '{n} / 5 done',
-    boostActive: 'Active · {t} left',
+    boostActive: '+{r} guaranteed matches left',
     voteNow: 'Vote Now',
     saveStory: 'Save Story Card',
     copyLink: 'Copy link',
@@ -302,6 +320,10 @@ const EN: Dict = {
     justAdded: 'Your hand is live. Share your link and let the votes come in.',
     deleteAnytime: 'Delete anytime',
     emptyStat: '—',
+    collectingTop: 'Collecting samples ({n}/{need})',
+    collectingPick: 'Collecting ({m}/{need})',
+    bookmarkHint: 'Bookmark this page to come back anytime',
+    resonantEmpty: 'No country data yet',
   },
   handTypes: {
     keyboard_office: 'Keyboard & Office',
@@ -342,6 +364,7 @@ const KO: Dict = {
     loading: '불러오는 중…',
     error: '문제가 생겼어요. 다시 시도해 주세요.',
     backHome: '갤러리로 돌아가기',
+    privacyLabel: '긴급 삭제 문의',
   },
   battle: {
     headline: '어느 손이 눈에 들어오나요?',
@@ -364,6 +387,8 @@ const KO: Dict = {
     coldBody: '지금 열려 있는 대결이 없어요. 잠시 뒤 다시 와 주세요 — 갤러리는 매일 커지고 있어요.',
     coldCta: '새로고침',
     demoTag: '데모',
+    refBanner: '공유 링크로 오셨어요 — 1판만 투표하면 업로드가 열려요.',
+    globalLabel: '지금 등록된 손등',
   },
   report: {
     title: '사진 신고하기',
@@ -403,13 +428,17 @@ const KO: Dict = {
     submit: '제출하고 한 줄 받기',
     verifying: '3가지 확인 중…',
     verifySteps: ['손등이 맞는지', '불건전한 내용은 없는지', '화면 재촬영은 아닌지'],
-    rejNotHand: '손등이 잘 보이지 않아요. 틀 안에 손등을 맞춰 다시 찍어 주세요.',
-    rejUnsafe: '깔끔한 손등 사진만 올려 주세요.',
-    rejSpoof: '화면이나 인쇄물을 찍은 것 같아요. 진짜 손등을 지금 바로 촬영해 주세요.',
-    rejGeneric: '확인을 통과하지 못했어요. 다시 찍어 주세요.',
+    rejNotHand: '손등이 잘 안 담겼어요. 점선 안에 손등을 맞춰 한 번 더 찍어 주세요.',
+    rejUnsafe: '손등만 담긴 담백한 사진이면 충분해요. 다시 찍어 주세요.',
+    rejSpoof: '화면이나 사진을 찍은 것 같아요. 지금 손등을 바로 찍어 주세요.',
+    rejGeneric: '사진이 잘 확인되지 않았어요. 한 번 더 찍어 주세요.',
     noteHint: '따뜻한 한 줄은 내 손의 기록으로 한 번만 만들어 저장돼요.',
     fillHint: '항목을 모두 골라 주세요',
     retakeAfterReject: '다시 찍기',
+    adultLabel: '만 19세 이상이며, 본인 손등 사진이에요.',
+    adultHint: '연령 확인에 체크해 주세요',
+    circuitOpen: '오늘의 신규 전시 슬롯이 마감됐어요. 내일 다시 와 주세요.',
+    ipLimit: '오늘 확인은 3번까지예요. 내일 다시 시도해 주세요.',
   },
   result: {
     archiveLabel: '아카이브',
@@ -422,10 +451,10 @@ const KO: Dict = {
     pickedByWomen: '여성의 선택',
     matches: '대결',
     resonant: '가장 공감한 곳',
-    boostTitle: '글로벌 노출 2배 부스트',
-    boostSub: '오늘 5판 투표하면 계속 유지돼요',
+    boostTitle: '오늘 5판 투표 = 추가 매칭 +10회 보장',
+    boostSub: '5판을 채우면 내 손이 다음 대결에 하나씩 우선 노출돼요',
     boostPill: '{n} / 5판',
-    boostActive: '유지 중 · {t} 남음',
+    boostActive: '보장 +{r}회 남음',
     voteNow: '투표하러 가기',
     saveStory: '스토리 카드 저장',
     copyLink: '링크 복사',
@@ -448,6 +477,10 @@ const KO: Dict = {
     justAdded: '내 손이 공개됐어요. 링크를 공유하면 투표가 더 빨리 쌓여요.',
     deleteAnytime: '언제든 삭제',
     emptyStat: '—',
+    collectingTop: '표본 수집 중 ({n}/{need})',
+    collectingPick: '수집 중 ({m}/{need})',
+    bookmarkHint: '북마크해 두면 언제든 다시 볼 수 있어요',
+    resonantEmpty: '아직 국가별 데이터가 없어요',
   },
   handTypes: {
     keyboard_office: '키보드 & 사무',
@@ -488,6 +521,7 @@ const JA: Dict = {
     loading: '読み込み中…',
     error: '問題が発生しました。もう一度お試しください。',
     backHome: 'ギャラリーに戻る',
+    privacyLabel: '削除のご連絡',
   },
   battle: {
     headline: '心に響く手はどちら？',
@@ -510,6 +544,8 @@ const JA: Dict = {
     coldBody: 'ただいま対戦できるペアがありません。少ししてからもう一度どうぞ — ギャラリーは毎日ふえています。',
     coldCta: '更新',
     demoTag: 'デモ',
+    refBanner: '共有リンクから来ました — 1回投票するとアップロードが開きます。',
+    globalLabel: '登録された手',
   },
   report: {
     title: 'この写真を報告',
@@ -549,13 +585,17 @@ const JA: Dict = {
     submit: '送信してひと言を受け取る',
     verifying: '3つのチェック中…',
     verifySteps: ['手の甲かどうか', '不適切な内容がないか', '画面の撮り直しでないか'],
-    rejNotHand: '手の甲が見えません。枠に合わせて撮り直してください。',
-    rejUnsafe: '清潔な手の甲の写真だけをお願いします。',
-    rejSpoof: '画面や印刷物を撮したようです。本物の手の甲をその場で撮影してください。',
-    rejGeneric: 'チェックを通りませんでした。撮り直してください。',
+    rejNotHand: '手の甲がはっきり写っていません。枠に合わせてもう一度撮ってください。',
+    rejUnsafe: '手の甲だけの、シンプルな写真で大丈夫です。撮り直してください。',
+    rejSpoof: '画面や写真を撮したようです。いま手の甲をそのまま撮影してください。',
+    rejGeneric: '確認できませんでした。もう一度撮ってください。',
     noteHint: 'あたたかいひと言は、手の記録から一度だけ書いて保存されます。',
     fillHint: 'すべての項目を選んでください',
     retakeAfterReject: '撮り直す',
+    adultLabel: '18歳以上で、自分の手の甲の写真です。',
+    adultHint: '年齢の確認にチェックしてください',
+    circuitOpen: '本日の新規展示枠は埋まりました。また明日来てください。',
+    ipLimit: '本日の確認は3回までです。明日またお試しください。',
   },
   result: {
     archiveLabel: 'アーカイブ',
@@ -568,10 +608,10 @@ const JA: Dict = {
     pickedByWomen: '女性の選択',
     matches: '対戦',
     resonant: '最も共感された国',
-    boostTitle: 'グローバル露出2倍ブースト',
-    boostSub: '今日5回投票すると有効が続きます',
+    boostTitle: '今日5回投票 = 追加マッチング +10回保証',
+    boostSub: '5回を満たすと、あなたの手が次の対戦で優先的に登場します',
     boostPill: '{n} / 5 回',
-    boostActive: '有効 · 残り {t}',
+    boostActive: '保証 +{r}回 残り',
     voteNow: '投票する',
     saveStory: 'ストーリーカード保存',
     copyLink: 'リンクをコピー',
@@ -594,6 +634,10 @@ const JA: Dict = {
     justAdded: 'あなたの手が公開されました。リンクを共有すると投票が集まりやすくなります。',
     deleteAnytime: 'いつでも削除',
     emptyStat: '—',
+    collectingTop: 'サンプル収集中 ({n}/{need})',
+    collectingPick: '収集中 ({m}/{need})',
+    bookmarkHint: 'ブックマークしておくといつでも見られます',
+    resonantEmpty: 'まだ国ごとのデータはありません',
   },
   handTypes: {
     keyboard_office: 'キーボード・事務',
@@ -634,6 +678,7 @@ const ES: Dict = {
     loading: 'Cargando…',
     error: 'Algo salió mal. Inténtalo de nuevo.',
     backHome: 'Volver a la galería',
+    privacyLabel: 'Solicitudes de eliminación',
   },
   battle: {
     headline: '¿Qué mano te habla?',
@@ -650,12 +695,14 @@ const ES: Dict = {
     woman: 'Mujer',
     man: 'Hombre',
     unlockTitle: 'Subida desbloqueada',
-    unlockBody: 'Ya votaste {n} veces. Sube el dorso de tu mano y recibe tu tarjeta de archivo.',
+    unlockBody: 'Votos listos. Sube el dorso de tu mano y recibe tu tarjeta de archivo.',
     unlockCta: 'Subir mi mano →',
     coldTitle: 'Las manos están llegando',
     coldBody: 'Ahora mismo no hay parejas abiertas. Vuelve en un rato — la galería crece cada día.',
     coldCta: 'Actualizar',
     demoTag: 'DEMO',
+    refBanner: 'Llegaste desde un enlace compartido: con un voto se desbloquea la subida.',
+    globalLabel: 'Manos registradas',
   },
   report: {
     title: 'Reportar esta foto',
@@ -696,13 +743,17 @@ const ES: Dict = {
     submit: 'Enviar y generar nota',
     verifying: 'Haciendo los 3 controles…',
     verifySteps: ['Que sea el dorso de una mano', 'Que sea limpia y segura', 'Que no sea pantalla o re-foto'],
-    rejNotHand: 'No se ve el dorso de una mano. Vuelve a capturar con la mano dentro del marco.',
-    rejUnsafe: 'Mantén la foto limpia: solo el dorso de tu mano.',
-    rejSpoof: 'Parece la foto de una pantalla o una impresión. Captura tu mano real en vivo.',
-    rejGeneric: 'No pasó el control. Vuelve a capturar.',
+    rejNotHand: 'No se ve bien el dorso de tu mano. Colócala dentro del marco y prueba otra vez.',
+    rejUnsafe: 'Solo el dorso de tu mano, nada más en la foto. Vuelve a capturar.',
+    rejSpoof: 'Parece una foto de una pantalla o de un papel. Captura ahora tu mano real.',
+    rejGeneric: 'No se pudo confirmar. Haz otra foto, por favor.',
     noteHint: 'La nota cálida se escribe una sola vez a partir del registro de tu mano.',
     fillHint: 'Completa todos los campos para continuar',
     retakeAfterReject: 'Repetir foto',
+    adultLabel: 'Confirmo que tengo 18 años o más y que esta es mi propia mano.',
+    adultHint: 'Confirma tu edad para continuar',
+    circuitOpen: 'Hoy ya se llenaron los espacios nuevos. Vuelve mañana.',
+    ipLimit: 'Hoy ya se comprobó 3 veces. Inténtalo de nuevo mañana.',
   },
   result: {
     archiveLabel: 'Archivo',
@@ -715,10 +766,10 @@ const ES: Dict = {
     pickedByWomen: 'Elegida por mujeres',
     matches: 'Duelos',
     resonant: 'Donde más resuena',
-    boostTitle: 'Impulso global 2x',
-    boostSub: 'Vota 5 manos hoy para mantenerlo activo',
+    boostTitle: '5 votos hoy = +10 duelos garantizados',
+    boostSub: 'Tu mano aparece con prioridad en los próximos duelos, uno por uno',
     boostPill: '{n} / 5 hechos',
-    boostActive: 'Activo · {t}',
+    boostActive: 'Quedan +{r} duelos garantizados',
     voteNow: 'Votar ahora',
     saveStory: 'Guardar tarjeta',
     copyLink: 'Copiar enlace',
@@ -741,6 +792,10 @@ const ES: Dict = {
     justAdded: 'Tu mano ya está publicada. Comparte tu enlace para recibir votos más rápido.',
     deleteAnytime: 'Eliminar cuando quieras',
     emptyStat: '—',
+    collectingTop: 'Recopilando muestras ({n}/{need})',
+    collectingPick: 'Recopilando ({m}/{need})',
+    bookmarkHint: 'Guarda esta página en marcadores para volver',
+    resonantEmpty: 'Aún no hay datos por país',
   },
   handTypes: {
     keyboard_office: 'Teclado y oficina',
@@ -781,6 +836,7 @@ const ZH_TW: Dict = {
     loading: '載入中…',
     error: '出了點問題，請再試一次。',
     backHome: '回到集錦',
+    privacyLabel: '緊急刪除查詢',
   },
   battle: {
     headline: '哪一隻手在對你說話？',
@@ -803,6 +859,8 @@ const ZH_TW: Dict = {
     coldBody: '目前沒有可對決的配對。稍後再回來 — 集錦每天都會增加。',
     coldCta: '重新整理',
     demoTag: '示範',
+    refBanner: '你是從分享連結來的 — 投 1 場就能解鎖上傳。',
+    globalLabel: '目前登錄的手背',
   },
   report: {
     title: '檢舉這張照片',
@@ -842,13 +900,17 @@ const ZH_TW: Dict = {
     submit: '送出並取得一句話',
     verifying: '正在進行三重檢核…',
     verifySteps: ['確認是手背', '確認內容乾淨安全', '確認不是翻拍螢幕'],
-    rejNotHand: '看不到手背。請把手背放進框內重拍。',
-    rejUnsafe: '請上傳乾淨的手背照片。',
-    rejSpoof: '看起來像翻拍螢幕或印刷品。請當場拍攝真實的手背。',
-    rejGeneric: '檢核未通過，請重拍。',
+    rejNotHand: '手背沒有拍清楚。請把手背對準框內再拍一次。',
+    rejUnsafe: '只要手背的乾淨照片就好，請重拍。',
+    rejSpoof: '看起來像翻拍螢幕或照片。請當場拍下真實的手背。',
+    rejGeneric: '照片沒能確認，請再拍一次。',
     noteHint: '溫暖的一句話會依你的手部紀錄只生成一次並保存。',
     fillHint: '請選好每個欄位',
     retakeAfterReject: '重拍',
+    adultLabel: '我確認已滿 18 歲，且這是本人手背。',
+    adultHint: '請勾選年齡確認以繼續',
+    circuitOpen: '今天的新展示名額已滿，請明天再來。',
+    ipLimit: '今天已確認 3 次，請明天再試。',
   },
   result: {
     archiveLabel: '典藏',
@@ -861,10 +923,10 @@ const ZH_TW: Dict = {
     pickedByWomen: '女生選擇',
     matches: '對決',
     resonant: '最有共鳴的國家',
-    boostTitle: '全球曝光 2 倍加持',
-    boostSub: '今天投 5 場就能持續生效',
+    boostTitle: '今天投 5 場 = 保證額外配對 +10 次',
+    boostSub: '滿 5 場，你的手會在接下來的大對決中逐一優先登場',
     boostPill: '{n} / 5 場',
-    boostActive: '生效中 · 剩 {t}',
+    boostActive: '保證 +{r} 次剩餘',
     voteNow: '去投票',
     saveStory: '儲存故事卡',
     copyLink: '複製連結',
@@ -887,6 +949,10 @@ const ZH_TW: Dict = {
     justAdded: '你的手已公開。分享連結，投票會累積得更快。',
     deleteAnytime: '隨時可刪除',
     emptyStat: '—',
+    collectingTop: '樣本收集進行中 ({n}/{need})',
+    collectingPick: '收集中 ({m}/{need})',
+    bookmarkHint: '把這頁加入書籤，隨時都能回來看',
+    resonantEmpty: '還沒有各國資料',
   },
   handTypes: {
     keyboard_office: '鍵盤與辦公',

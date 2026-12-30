@@ -30,6 +30,8 @@ type Props = {
   stamp: string;
   metrics: MetricsData;
   countryLine: string | null;
+  /** `?ref=` source so a brand-new visitor from a shared link gets a session marked as referred */
+  refParam?: string | null;
 };
 
 function readOwnToken(code: string): string | null {
@@ -74,7 +76,7 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
   return lines;
 }
 
-export function ResultActions({ t, locale, code, imageUrl, isDemo, metaType, metaGender, quote, stamp, metrics, countryLine }: Props) {
+export function ResultActions({ t, locale, code, imageUrl, isDemo, metaType, metaGender, quote, stamp, metrics, countryLine, refParam = null }: Props) {
   const router = useRouter();
   const [toast, setToast] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -92,13 +94,19 @@ export function ResultActions({ t, locale, code, imageUrl, isDemo, metaType, met
     };
   }, [code]);
 
+  // Shared-link arrival: make sure this browser has a session flagged with ?ref= (1 vote unlocks upload).
+  useEffect(() => {
+    if (!refParam) return;
+    fetch(`/api/session?ref=${encodeURIComponent(refParam)}`, { cache: 'no-store' }).catch(() => undefined);
+  }, [refParam]);
+
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 2400);
   }, []);
 
-  const shareUrl = () => `${window.location.origin}/h/${code}`;
+  const shareUrl = () => `${window.location.origin}/h/${code}?ref=${encodeURIComponent(code)}`;
 
   const copyLink = async () => {
     try {
@@ -421,9 +429,12 @@ export function ResultActions({ t, locale, code, imageUrl, isDemo, metaType, met
         <span className="dhw-saveline-main" style={{ fontSize: 10.5 }}>
           {t.result.deleteAnytime}
         </span>
-        <button type="button" className="dhw-textlink muted" onClick={() => showToast(t.result.saveGoogleSoon)}>
-          {t.result.saveGoogle}
-        </button>
+        {/* FUTURE (Google Auth): when Google sign-in ships, restore a working “Save w/ Google” button
+            here. The dictionary keys result.saveGoogle / result.saveGoogleSoon are kept for that;
+            the placeholder toast was removed so the card never shows a dead button. */}
+        <span className="dhw-saveline-main" style={{ fontSize: 10.5 }}>
+          {t.result.bookmarkHint}
+        </span>
       </div>
 
       {/* delete confirmation */}

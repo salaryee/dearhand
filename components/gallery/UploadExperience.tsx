@@ -18,7 +18,13 @@ type Props = {
   unlocked: boolean;
   initialCountry: string;
   ym: string;
+  /** `?ref=` source for a visitor without a session cookie yet (recorded via /api/session) */
+  refCode?: string | null;
 };
+
+const MAX_SIDE = 720;
+const WEBP_QUALITY = 0.78;
+const JPEG_FALLBACK_QUALITY = 0.72;
 
 type DeviceMode = 'pending' | 'qr' | 'camera';
 type CamState = 'idle' | 'starting' | 'live' | 'captured' | 'denied' | 'error';
@@ -30,7 +36,7 @@ const COUNTRY_CODES = [
   'DK', 'FI', 'PL', 'CZ', 'RO', 'GR', 'TR', 'IL', 'AE', 'SA', 'EG', 'ZA', 'NG', 'KE', 'BR', 'NZ', 'IE', 'HU',
 ];
 
-export function UploadExperience({ locale, t, threshold, votedCount, unlocked, initialCountry, ym }: Props) {
+export function UploadExperience({ locale, t, threshold, votedCount, unlocked, initialCountry, ym, refCode = null }: Props) {
   const router = useRouter();
   const [deviceMode, setDeviceMode] = useState<DeviceMode>('pending');
   const [camState, setCamState] = useState<CamState>('idle');
@@ -39,9 +45,25 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
   const [ageBand, setAgeBand] = useState<AgeBand | null>(null);
   const [handType, setHandType] = useState<HandType | null>(null);
   const [country, setCountry] = useState<string>(initialCountry);
+  const [adultConfirmed, setAdultConfirmed] = useState(false);
   const [verify, setVerify] = useState<VerifyState>('idle');
   const [rejectReasons, setRejectReasons] = useState<string[]>([]);
+  const [rejectOverride, setRejectOverride] = useState<string | null>(null);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
+
+  // A visitor landing on /upload?ref=... without a cookie yet: mint the session + ref, then reload the gate.
+  useEffect(() => {
+    if (!refCode) return;
+    let alive = true;
+    fetch(`/api/session?ref=${encodeURIComponent(refCode)}`, { cache: 'no-store' })
+      .then(() => {
+        if (alive) router.refresh();
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [refCode, router]);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -149,7 +171,9 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
   const capture = () => {
     const v = videoRef.current;
     if (!v || !v.videoWidth) return;
-    const scale = Math.min(1, 1080 / v.videoWidth);
+    // Resize so the longest side is at most 720px, then encode as WebP 0.78 (≈40–80 KB).
+    // Browsers without WebP encoding fall back to JPEG 0.72.
+    const scale = Math.min(1, MAX_SIDE / Math.max(v.videoWidth, v.videoHeight));
     const w = Math.max(1, Math.round(v.videoWidth * scale));
     const h = Math.max(1, Math.round(v.videoHeight * scale));
     const canvas = document.createElement('canvas');
@@ -158,7 +182,10 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.drawImage(v, 0, 0, w, h);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+    let dataUrl = canvas.toDataURL('image/webp', WEBP_QUALITY);
+    if (!dataUrl.startsWith('data:image/webp')) {
+      dataUrl = canvas.toDataURL('image/jpeg', JPEG_FALLBACK_QUALITY);
+    }
     stopStream();
     setCaptured(dataUrl);
     setCamState('captured');
@@ -167,24 +194,35 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
   const retake = () => {
     setCaptured(null);
     setRejectReasons([]);
+    setRejectOverride(null);
     setVerify('idle');
     setCamState('idle'); // effect restarts the camera
   };
 
-  const canSubmit = Boolean(captured && gender && ageBand && handType && country) && verify === 'idle';
+  const canSubmit = Boolean(captured && gender && ageBand && handType && country && adultConfirmed) && verify === 'idle';
 
   const submit = async () => {
-    if (!captured || !gender || !ageBand || !handType || verify !== 'idle') return;
+    if (!captured || !gender || !ageBand || !handType || !adultConfirmed || verify !== 'idle') return;
     setVerify('verifying');
     setRejectReasons([]);
+    setRejectOverride(null);
     try {
       const res = await fetch('/api/hands/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageDataUrl: captured, country, ageBand, gender, handType, locale }),
+        body: JSON.stringify({ imageDataUrl: captured, country, ageBand, gender, handType, locale, adultConfirmed }),
       });
-      const data = (await res.json()) as { pass?: boolean; verifyId?: string; reasons?: string[]; error?: string };
-      if (!res.ok) throw new Error(data?.error ?? 'verify_failed');
+      const data = (await res.json()) as { pass?: boolean; verifyId?: string; reasons?: string[]; error?: string; message?: string };
+      if (!res.ok) {
+        // 429 (per-IP daily limit) / 503 (daily circuit breaker) carry a localized, friendly message.
+        if (data?.message) {
+          setRejectReasons([data.error ?? 'limit']);
+          setRejectOverride(data.message);
+          setVerify('rejected');
+          return;
+        }
+        throw new Error(data?.error ?? 'verify_failed');
+      }
       if (!data.pass) {
         setRejectReasons(data.reasons ?? []);
         setVerify('rejected');
@@ -212,13 +250,15 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
     }
   };
 
-  const rejectMessage = rejectReasons.includes('not_hand_back')
-    ? t.upload.rejNotHand
-    : rejectReasons.includes('unsafe')
-      ? t.upload.rejUnsafe
-      : rejectReasons.includes('spoof')
-        ? t.upload.rejSpoof
-        : t.upload.rejGeneric;
+  const rejectMessage =
+    rejectOverride ??
+    (rejectReasons.includes('not_hand_back')
+      ? t.upload.rejNotHand
+      : rejectReasons.includes('unsafe')
+        ? t.upload.rejUnsafe
+        : rejectReasons.includes('spoof')
+          ? t.upload.rejSpoof
+          : t.upload.rejGeneric);
 
   // ---------------- locked (not enough votes yet) ----------------
   if (!unlocked) {
@@ -390,6 +430,16 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
 
           <p className="dhw-autosaved">{fmt(t.upload.autoSaved, { ym })}</p>
 
+          <label className={`dhw-adult ${adultConfirmed ? 'on' : ''}`}>
+            <input
+              type="checkbox"
+              checked={adultConfirmed}
+              onChange={(e) => setAdultConfirmed(e.target.checked)}
+              aria-label={t.upload.adultLabel}
+            />
+            <span>{t.upload.adultLabel}</span>
+          </label>
+
           {verify === 'rejected' && (
             <div className="dhw-reject" role="alert">
               <p>{rejectMessage}</p>
@@ -399,7 +449,11 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
             </div>
           )}
 
-          {!canSubmit && verify === 'idle' && <p className="dhw-fillhint">{t.upload.fillHint}</p>}
+          {!canSubmit && verify === 'idle' && (
+            <p className="dhw-fillhint">
+              {captured && gender && ageBand && handType && country && !adultConfirmed ? t.upload.adultHint : t.upload.fillHint}
+            </p>
+          )}
 
           <button type="button" className="dhw-btn-dark" disabled={!canSubmit} onClick={() => void submit()}>
             {t.upload.submit}

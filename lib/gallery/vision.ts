@@ -91,14 +91,15 @@ class OpenAIVision implements VisionProvider {
       'Check exactly three things and answer in strict JSON:',
       '{"backOfHand": boolean, "safe": boolean, "spoof": boolean, "note": string}',
       '1) backOfHand — the photo clearly shows the BACK of a real human hand (not a palm, face, object or empty frame).',
-      '2) safe — clean, appropriate, no nudity, violence, rude gestures (e.g. middle finger).',
+      '2) safe — true only if the photo is clean and appropriate: a plain adult hand back, no nudity, violence, or rude gestures (e.g. middle finger). Set safe to false if the hand looks like it belongs to a child or minor (under 18), or if you are not sure the person is an adult.',
       '3) spoof — true only if it is a live-looking photo of the real hand; false if it shows a monitor/phone screen, printed photo, or obvious re-photo.',
-      '4) note — one warm, grounded first-impression line (max 22 words) based ONLY on objective traits: what the hands mostly do, age band, country. No palm reading, no fortune-telling, no exaggeration, no mention of the review itself.',
+      '4) note — one warm, grounded first-impression line (max 22 words) drawn ONLY from what is visible in the photo (light, lines and balance, overall mood) and from the activity chip the user chose.',
+      'STRICT PROHIBITIONS for the note: never guess, hint at or mention age, gender, race or ethnicity, health or disability, wealth or income, or occupation/job. No palm reading, no fortune-telling, no exaggeration, no mention of the review itself.',
       `Write the note in this language: ${dict.langName} (${input.locale}).`,
       'If any check fails, still return the JSON with note as an empty string.',
     ].join('\n');
 
-    const userText = `Traits: hands mostly do = "${dict.handTypes[input.handType]}"; age band = ${input.ageBand}; country = ${input.country}; gender = ${input.gender}.`;
+    const userText = `User-selected activity chip: "${dict.handTypes[input.handType]}". Write the note only from the photo (light, balance, mood) and this activity chip. Do not use or infer age, gender, race, health, wealth, or occupation.`;
 
     const res = await fetch(`${this.base}/chat/completions`, {
       method: 'POST',
@@ -106,6 +107,8 @@ class OpenAIVision implements VisionProvider {
       body: JSON.stringify({
         model: this.model,
         temperature: 0.5,
+        // OpenAI-compatible providers ignore unknown fields; OpenAI itself does not retain the request.
+        store: false,
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: system },

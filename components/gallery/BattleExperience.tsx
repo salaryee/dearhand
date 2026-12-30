@@ -5,7 +5,9 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fmt, type Dict } from '@/lib/gallery/i18n';
+import { flagSrc } from '@/lib/gallery/flags';
 import type { Gender, Locale, Pair, Progress, PublicHand, RevealHand, VoteResult } from '@/lib/gallery/types';
+import type { Participation } from '@/lib/gallery/service';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { FlagIcon, RefreshIcon } from './icons';
 
@@ -19,9 +21,12 @@ type Props = {
   t: Dict;
   initialPair: Pair | null;
   initialProgress: Progress;
+  refParam?: string | null;
+  /** real aggregate of active hands by country — null when fewer than 3 countries are live */
+  participation?: Participation | null;
 };
 
-export function BattleExperience({ locale, t, initialPair, initialProgress }: Props) {
+export function BattleExperience({ locale, t, initialPair, initialProgress, refParam = null, participation = null }: Props) {
   const [progress, setProgress] = useState<Progress>(initialProgress);
   const [pair, setPair] = useState<Pair | null>(initialPair);
   const [phase, setPhase] = useState<Phase>(initialPair ? 'blind' : 'cold');
@@ -53,7 +58,7 @@ export function BattleExperience({ locale, t, initialPair, initialProgress }: Pr
     } catch {
       /* private mode */
     }
-    fetch('/api/session', { cache: 'no-store' })
+    fetch(`/api/session${refParam ? `?ref=${encodeURIComponent(refParam)}` : ''}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (aliveRef.current && data?.progress) setProgress(data.progress as Progress);
@@ -116,6 +121,12 @@ export function BattleExperience({ locale, t, initialPair, initialProgress }: Pr
       setChosen(side);
       setProgress(data.progress);
       setPhase('revealed');
+      // short haptic on supported devices (Android Chrome) — ignored elsewhere
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(12);
+      } catch {
+        /* unsupported */
+      }
     } catch {
       setPhase('blind');
       showToast(t.common.error);
@@ -179,6 +190,8 @@ export function BattleExperience({ locale, t, initialPair, initialProgress }: Pr
     return (
       <button
         type="button"
+        // key changes only when the duel pair changes → replays the card enter motion on Next Match
+        key={`${side}-${pair.a.code}-${pair.b.code}`}
         className={cls}
         onClick={() => vote(side)}
         disabled={phase !== 'blind'}
@@ -239,12 +252,16 @@ export function BattleExperience({ locale, t, initialPair, initialProgress }: Pr
               {t.battle.unlockCta}
             </Link>
           )}
+          <p className="dhw-privacy">
+            {t.common.privacyLabel}: <a href="mailto:privacy@dearhand.com">privacy@dearhand.com</a>
+          </p>
         </div>
       ) : (
         <>
           <div className="dhw-head">
             <h1 className="dhw-h1">{t.battle.headline}</h1>
             <p className={`dhw-sub ${reveal ? 'accent' : ''}`}>{subText}</p>
+            {progress.referred && <p className="dhw-refbanner">{t.battle.refBanner}</p>}
           </div>
 
           <div className="dhw-stack">
@@ -311,6 +328,25 @@ export function BattleExperience({ locale, t, initialPair, initialProgress }: Pr
                 {t.battle.report}
               </button>
             </div>
+            {participation && (
+              <div className="dhw-global" aria-label={t.battle.globalLabel}>
+                <span className="dhw-global-lbl">{t.battle.globalLabel}</span>
+                {participation.top.map((c) => (
+                  <span className="dhw-global-item" key={c.country} title={`${c.country} · ${c.count}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="dhw-fi" src={flagSrc(c.country)} alt={c.country} width={18} height={13} loading="lazy" />
+                    <b>{c.count}</b>
+                  </span>
+                ))}
+                {participation.totalCountries > participation.top.length && (
+                  <span className="dhw-global-more">+{participation.totalCountries - participation.top.length}</span>
+                )}
+              </div>
+            )}
+            <p className="dhw-privacy">
+              {t.common.privacyLabel}:{' '}
+              <a href="mailto:privacy@dearhand.com">privacy@dearhand.com</a>
+            </p>
           </div>
         </>
       )}
