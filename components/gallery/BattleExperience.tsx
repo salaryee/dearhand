@@ -16,7 +16,16 @@ import { CameraIcon, CheckIcon, RefreshIcon, ShieldIcon, Wordmark } from './icon
 const VG_KEY = 'dh_vg';
 const SEEN_MAX = 10;
 
-type Phase = 'blind' | 'voting' | 'revealed' | 'loading' | 'cold';
+type Phase = 'blind' | 'revealed' | 'loading' | 'cold';
+
+/** Next-duel prefetch started the moment a vote is tapped (so `다음 손 보기` answers at 0ms). */
+type Prefetch = {
+  /** round the fetch was started for — a result from an older round is never consumed */
+  round: number;
+  promise: Promise<{ pair: Pair | null } | null>;
+  /** set when the promise settles; stays `undefined` while in flight */
+  result?: { pair: Pair | null } | null;
+};
 
 type Props = {
   locale: Locale;
@@ -59,6 +68,9 @@ export function BattleExperience({
   const seenRef = useRef<string[]>([]);
   const toastTimer = useRef<number | null>(null);
   const aliveRef = useRef(true);
+  /** increments every time the shown duel changes — stale vote responses compare against it */
+  const roundRef = useRef(0);
+  const prefetchRef = useRef<Prefetch | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -108,56 +120,118 @@ export function BattleExperience({
     });
   };
 
-  const loadNext = useCallback(async () => {
-    setPhase('loading');
-    const exclude = seenRef.current.slice(-SEEN_MAX).join(',');
+  /** Next blind pair; `null` when the request failed (`{ pair: null }` means the pool is drained). */
+  const fetchPair = useCallback(async (exclude: string): Promise<{ pair: Pair | null } | null> => {
     try {
       const res = await fetch(`/api/pair?exclude=${encodeURIComponent(exclude)}`, { cache: 'no-store' });
+      if (!res.ok) return null;
       const data = (await res.json()) as { pair?: Pair | null };
-      if (data?.pair) {
-        setPair(data.pair);
-        setReveal(null);
-        setChosen(null);
-        setPhase('blind');
-      } else {
-        setPair(null);
-        setReveal(null);
-        setPhase('cold');
-      }
+      return { pair: data?.pair ?? null };
     } catch {
-      setPhase('blind');
-      showToast(t.common.error);
+      return null;
     }
-  }, [showToast, t.common.error]);
+  }, []);
+
+  /** Show a new duel (or the cold screen when the pool is drained) and close the current round. */
+  const applyPair = useCallback((p: Pair | null) => {
+    roundRef.current += 1;
+    prefetchRef.current = null;
+    setPair(p);
+    setReveal(null);
+    setChosen(null);
+    setPhase(p ? 'blind' : 'cold');
+  }, []);
+
+  const loadNext = useCallback(async () => {
+    const pf = prefetchRef.current;
+    if (pf && pf.round === roundRef.current) {
+      if (pf.result !== undefined) {
+        // prefetched while the reveal was on screen → switch in the same frame, no loading state
+        prefetchRef.current = null;
+        if (pf.result) {
+          applyPair(pf.result.pair);
+          return;
+        }
+      } else {
+        // prefetch still in flight (tapped within a few hundred ms of voting) — keep the reveal on screen
+        const r = await pf.promise;
+        if (roundRef.current === pf.round) {
+          prefetchRef.current = null;
+          if (r) {
+            applyPair(r.pair);
+            return;
+          }
+        } else {
+          return;
+        }
+      }
+    }
+    setPhase('loading');
+    const exclude = seenRef.current.slice(-SEEN_MAX).join(',');
+    const r = await fetchPair(exclude);
+    if (r) {
+      applyPair(r.pair);
+      return;
+    }
+    // both the prefetch and the direct request failed — go back to the reveal (or cold) and tell the visitor
+    setPhase(phase === 'cold' ? 'cold' : 'revealed');
+    showToast(t.common.error);
+  }, [applyPair, fetchPair, phase, showToast, t.common.error]);
 
   const vote = async (side: 'A' | 'B') => {
     if (!pair || phase !== 'blind') return;
-    setPhase('voting');
+    const curPair = pair;
+    const round = roundRef.current;
+    const wasUnlocked = progress.unlocked;
+    const prevSeen = seenRef.current;
+
+    // Optimistic reveal: the photo is already on the device, so the reveal v2 layout renders at 0ms
+    // and only its data slots (meta · note · stat numbers) pulse until POST /api/votes answers.
+    setChosen(side);
+    setReveal(null);
+    setPhase('revealed');
+    // short haptic on supported devices (Android Chrome) — ignored elsewhere
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(12);
+    } catch {
+      /* unsupported */
+    }
+
+    // Prefetch the next duel in the background right now → `다음 손 보기` also responds at 0ms.
+    const nextSeen = [...prevSeen, curPair.a.code, curPair.b.code].slice(-SEEN_MAX);
+    seenRef.current = nextSeen;
+    const pf: Prefetch = { round, promise: fetchPair(nextSeen.join(',')) };
+    pf.promise.then((r) => {
+      pf.result = r;
+    });
+    prefetchRef.current = pf;
+
     try {
       const res = await fetch('/api/votes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ handA: pair.a.code, handB: pair.b.code, chosen: side, voterGender }),
+        body: JSON.stringify({ handA: curPair.a.code, handB: curPair.b.code, chosen: side, voterGender }),
       });
       if (!res.ok) throw new Error('vote_failed');
       const data = (await res.json()) as VoteResult;
-      seenRef.current = [...seenRef.current, pair.a.code, pair.b.code].slice(-SEEN_MAX);
-      const wasUnlocked = progress.unlocked;
+      if (roundRef.current !== round) {
+        // the visitor already moved on to another duel — the reveal is stale, progress is not
+        setProgress(data.progress);
+        return;
+      }
       setReveal({ a: data.a, b: data.b });
-      setChosen(side);
       setProgress(data.progress);
-      setPhase('revealed');
       if (data.progress.unlocked && !wasUnlocked) {
-        // Screen 03 — unlock moment: the modal takes over the blind screen before the reveal.
+        // Screen 03 — unlock moment.
         setUnlockOpen(true);
       }
-      // short haptic on supported devices (Android Chrome) — ignored elsewhere
-      try {
-        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(12);
-      } catch {
-        /* unsupported */
-      }
     } catch {
+      if (roundRef.current !== round) return;
+      // roll back the optimistic reveal: back to the blind cards + toast
+      seenRef.current = prevSeen;
+      prefetchRef.current = null;
+      setReveal(null);
+      setChosen(null);
       setPhase('blind');
       showToast(t.common.error);
     }
@@ -199,12 +273,16 @@ export function BattleExperience({
 
   // While the unlock modal (03) is up, the dimmed background stays on the blind duel like the mockup.
   const revealVisible = phase === 'revealed' && !unlockOpen;
+  /** optimistic reveal: the reveal layout is on screen but POST /api/votes hasn't answered yet */
+  const revPending = phase === 'revealed' && reveal === null;
   const chosenHand = reveal && chosen ? (chosen === 'A' ? reveal.a : reveal.b) : null;
 
   // Screen 02 (TDS reveal v2) — picked hand on top at 4:3, the compared hand as one small row below.
   const otherHand = reveal && chosen ? (chosen === 'A' ? reveal.b : reveal.a) : null;
-  const chosenImage = pair && chosen ? (chosen === 'A' ? pair.a.imageUrl : pair.b.imageUrl) : '';
+  const chosenPub = pair && chosen ? (chosen === 'A' ? pair.a : pair.b) : null;
+  const chosenImage = chosenPub ? chosenPub.imageUrl : '';
   const otherImage = pair && chosen ? (chosen === 'A' ? pair.b.imageUrl : pair.a.imageUrl) : '';
+  const chosenIsDemo = chosenHand ? chosenHand.isDemo : Boolean(chosenPub?.isDemo);
   const chosenTen = chosenHand ? tenOfTen(chosenHand.winPct, chosenHand.matches, minPicks) : null;
   const otherTen = otherHand ? tenOfTen(otherHand.winPct, otherHand.matches, minPicks) : null;
   const genderText = (g: Gender) => (g === 'F' ? t.upload.female : t.upload.male);
@@ -312,8 +390,8 @@ export function BattleExperience({
             {t.common.privacyLabel}: <a href="mailto:privacy@dearhand.com">privacy@dearhand.com</a>
           </p>
         </div>
-      ) : revealVisible && chosenHand && otherHand ? (
-        <div className="dhw-main dhw-rev2">
+      ) : revealVisible && chosen ? (
+        <div className="dhw-main dhw-rev2" aria-busy={revPending}>
           <div className="rev2-title">
             <h1 className="dhw-h1">{t.battle.revealTitle}</h1>
           </div>
@@ -321,10 +399,10 @@ export function BattleExperience({
           <div className="rev2-photo">
             <img
               src={chosenImage}
-              alt={`${countryName(locale, chosenHand.country)} · ${t.handTypes[chosenHand.handType]}`}
+              alt={chosenHand ? `${countryName(locale, chosenHand.country)} · ${t.handTypes[chosenHand.handType]}` : ''}
               draggable={false}
             />
-            {chosenHand.isDemo && <span className="dhw-demotag rev2-demo">{t.battle.demoTag}</span>}
+            {chosenIsDemo && <span className="dhw-demotag rev2-demo">{t.battle.demoTag}</span>}
             <span className="rev2-check" aria-hidden="true">
               <CheckIcon size={16} />
             </span>
@@ -332,28 +410,51 @@ export function BattleExperience({
 
           <div className="rev2-meta">
             <div className="rev2-meta-l">
-              <div className="rev2-country">
-                {countryName(locale, chosenHand.country)} · {genderText(chosenHand.gender)} · {t.ageBands[chosenHand.ageBand]}
-              </div>
-              <div className="rev2-sub">
-                {t.handTypes[chosenHand.handType]} · {fmt(t.battle.recorded, { ym: chosenHand.registeredYm })}
-              </div>
+              {chosenHand ? (
+                <>
+                  <div className="rev2-country">
+                    {countryName(locale, chosenHand.country)} · {genderText(chosenHand.gender)} · {t.ageBands[chosenHand.ageBand]}
+                  </div>
+                  <div className="rev2-sub">
+                    {t.handTypes[chosenHand.handType]} · {fmt(t.battle.recorded, { ym: chosenHand.registeredYm })}
+                  </div>
+                </>
+              ) : (
+                <span className="rev2-sk" aria-hidden="true">
+                  <span className="sk sk-meta1" />
+                  <span className="sk sk-meta2" />
+                </span>
+              )}
             </div>
-            {chosenTen !== null ? (
-              <div className="rev2-stat">
-                <div className="rev2-num">{fmt(t.result.tenShort, { n: chosenTen })}</div>
-                <div className="rev2-stat-lbl">{t.battle.pickedLabel}</div>
-              </div>
+            {chosenHand ? (
+              chosenTen !== null ? (
+                <div className="rev2-stat">
+                  <div className="rev2-num">{fmt(t.result.tenShort, { n: chosenTen })}</div>
+                  <div className="rev2-stat-lbl">{t.battle.pickedLabel}</div>
+                </div>
+              ) : (
+                <div className="rev2-stat">
+                  <div className="rev2-num collecting">{t.battle.collecting}</div>
+                </div>
+              )
             ) : (
-              <div className="rev2-stat">
-                <div className="rev2-num collecting">{t.battle.collecting}</div>
+              <div className="rev2-stat" aria-hidden="true">
+                <span className="sk sk-num" />
+                <span className="sk sk-lbl" />
               </div>
             )}
           </div>
 
           <div className="rev2-note">
             <div className="rev2-note-lbl">{t.battle.noteLabel}</div>
-            <p className="rev2-note-txt">{chosenHand.note}</p>
+            {chosenHand ? (
+              <p className="rev2-note-txt">{chosenHand.note}</p>
+            ) : (
+              <div aria-hidden="true">
+                <span className="sk sk-note" />
+                <span className="sk sk-note sk-note2" />
+              </div>
+            )}
           </div>
 
           <div className="rev2-divider" aria-hidden="true" />
@@ -362,24 +463,42 @@ export function BattleExperience({
             <div className="rev2-thumb">
               <img src={otherImage} alt="" draggable={false} />
             </div>
-            <div className="rev2-other-info">
-              <div className="rev2-other-country">
-                {countryName(locale, otherHand.country)} · {genderText(otherHand.gender)} · {t.ageBands[otherHand.ageBand]}
-              </div>
-              <div className="rev2-other-sub">
-                {t.handTypes[otherHand.handType]} · {fmt(t.battle.recorded, { ym: otherHand.registeredYm })}
-              </div>
-            </div>
-            <div className={`rev2-other-stat ${otherTen === null ? 'collecting' : ''}`}>
-              {otherTen !== null ? fmt(t.result.tenShort, { n: otherTen }) : t.battle.collecting}
-            </div>
+            {otherHand ? (
+              <>
+                <div className="rev2-other-info">
+                  <div className="rev2-other-country">
+                    {countryName(locale, otherHand.country)} · {genderText(otherHand.gender)} · {t.ageBands[otherHand.ageBand]}
+                  </div>
+                  <div className="rev2-other-sub">
+                    {t.handTypes[otherHand.handType]} · {fmt(t.battle.recorded, { ym: otherHand.registeredYm })}
+                  </div>
+                </div>
+                <div className={`rev2-other-stat ${otherTen === null ? 'collecting' : ''}`}>
+                  {otherTen !== null ? fmt(t.result.tenShort, { n: otherTen }) : t.battle.collecting}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="rev2-other-info" aria-hidden="true">
+                  <span className="sk sk-other1" />
+                  <span className="sk sk-other2" />
+                </div>
+                <span className="sk sk-ostat" aria-hidden="true" />
+              </>
+            )}
           </div>
 
           <div className="rev2-foot">
             <button type="button" className="dhw-btn-blue rev2-cta" onClick={next}>
               {t.battle.next}
             </button>
-            {submeta && <p className="rev2-hint">{submeta}</p>}
+            {chosenHand ? (
+              submeta && <p className="rev2-hint">{submeta}</p>
+            ) : (
+              <p className="rev2-hint" aria-hidden="true">
+                <span className="sk sk-hint" />
+              </p>
+            )}
           </div>
         </div>
       ) : (

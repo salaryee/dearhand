@@ -41,7 +41,8 @@ export function HomeExperience({ locale, t, countryCount }: { locale: Locale; t:
         <p className="dhh-sub">{h.sub}</p>
       </section>
 
-      <section className="dhh-visual" aria-label={h.sampleLabel}>
+      {/* the whole sample-card zone is a tap target to `/play` — same box as the old <section>, so nothing moves */}
+      <Link href="/play" className="dhh-visual" aria-label={h.sampleLabel}>
         <div className="dhh-card dhh-card--back">
           <img src="/demo/hand-03.webp" alt="" draggable={false} />
           <span className="dhh-tag">{h.sampleTag}</span>
@@ -64,7 +65,7 @@ export function HomeExperience({ locale, t, countryCount }: { locale: Locale; t:
           </span>
           <span className="dhh-quote-text">{h.quote}</span>
         </div>
-      </section>
+      </Link>
 
       <div className="dhh-trust">
         <span className="dhh-chip">

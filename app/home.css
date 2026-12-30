@@ -93,9 +93,10 @@
   letter-spacing: -0.015em;
 }
 
-/* ---------- overlapping sample cards + one-line quote ---------- */
+/* ---------- overlapping sample cards + one-line quote (the whole zone links to /play) ---------- */
 
 .dhh-visual {
+  display: block;
   position: relative;
   flex: none;
   height: 364px;

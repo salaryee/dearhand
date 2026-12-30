@@ -8,7 +8,7 @@ import { getStore, storeMode } from './db';
 import { getStorage, ImageTooLargeError, parseImageDataUrl } from './storage';
 import { getVision, rejectionReasons, visionMode, type RejectReason, type VerifyInput } from './vision';
 import { computeArchiveStats, revealFromHand } from './stats';
-import { isAgeBand, isGender, isHandType, type AgeBand, type Archive, type Gender, type Hand, type HandType, type Locale, type Pair, type PendingVerification, type Progress, type PublicHand, type Session, type VoteResult } from './types';
+import { isAgeBand, isGender, isHandType, type AgeBand, type Archive, type Gender, type Hand, type HandType, type Locale, type Pair, type PendingVerification, type Progress, type PublicHand, type Session, type Vote, type VoteResult } from './types';
 import { addMinutesIso, makeCode, nowIso, randomId, randomToken, startOfTodayKstIso, todayYm } from './util';
 
 export class ServiceError extends Error {
@@ -76,38 +76,29 @@ export async function markSessionRef(voterId: string, ref: string | null | undef
 }
 
 export async function getProgress(voterId: string | null): Promise<Progress> {
-  const defaultThreshold = GALLERY.unlockThreshold;
-  const empty: Progress = {
-    votedCount: 0,
-    dailyVotes: 0,
-    unlockThreshold: defaultThreshold,
-    unlocked: defaultThreshold <= 0,
-    referred: false,
-    ownHandCode: null,
-    boostUntil: null,
-    boostDailyVotes: GALLERY.boostDailyVotes,
-    guaranteedBoostRemaining: 0,
-  };
-  if (!voterId) return empty;
-
+  if (!voterId) return buildProgress([], null, null);
   const store = getStore();
-  const votes = await store.listVotes({ voterId });
+  // independent reads run together — one round trip to the DB instead of two
+  const [votes, session] = await Promise.all([store.listVotes({ voterId }), store.getSession(voterId)]);
+  const own = session?.ownHandCode ? await store.getHand(session.ownHandCode) : null;
+  return buildProgress(votes, session, own);
+}
+
+/** Pure progress derivation from already-loaded rows (shared by getProgress and castVote). */
+function buildProgress(votes: Vote[], session: Session | null, own: Hand | null): Progress {
+  const defaultThreshold = GALLERY.unlockThreshold;
   const since = startOfTodayKstIso();
   const dailyVotes = votes.filter((v) => v.createdAt >= since).length;
-  const session = await store.getSession(voterId);
   const referred = Boolean(session?.ref);
   // Share-link visitors only need 1 vote to unlock upload.
   const threshold = referred ? GALLERY.referralUnlockThreshold : defaultThreshold;
   let ownHandCode: string | null = null;
   let boostUntil: string | null = null;
   let guaranteedBoostRemaining = 0;
-  if (session?.ownHandCode) {
-    const own = await store.getHand(session.ownHandCode);
-    if (own && own.status === 'active') {
-      ownHandCode = own.code;
-      boostUntil = own.boostUntil;
-      guaranteedBoostRemaining = own.guaranteedBoostRemaining ?? 0;
-    }
+  if (own && own.status === 'active') {
+    ownHandCode = own.code;
+    boostUntil = own.boostUntil;
+    guaranteedBoostRemaining = own.guaranteedBoostRemaining ?? 0;
   }
   return {
     votedCount: votes.length,
@@ -129,9 +120,13 @@ export async function getProgress(voterId: string | null): Promise<Progress> {
  */
 export async function getPair(voterId: string | null, exclude: string[] = []): Promise<Pair | null> {
   const store = getStore();
-  const session = voterId ? await store.getSession(voterId) : null;
+  // the session lookup and the active-hand list are independent → fetch together
+  const [session, activeHands] = await Promise.all([
+    voterId ? store.getSession(voterId) : Promise.resolve(null),
+    store.listHands({ status: 'active' }),
+  ]);
   const own = session?.ownHandCode ?? null;
-  const active = (await store.listHands({ status: 'active' })).filter((h) => h.code !== own);
+  const active = activeHands.filter((h) => h.code !== own);
   const now = Date.now();
 
   const tryPick = (ex: Set<string>): { pair: Pair; hands: [Hand, Hand] } | null => {
@@ -188,13 +183,13 @@ export async function castVote(input: {
 }): Promise<VoteResult> {
   const store = getStore();
   if (input.handA === input.handB) throw new ServiceError('pair_invalid', 400);
-  const a = await store.getHand(input.handA);
-  const b = await store.getHand(input.handB);
+  // the two hand lookups are independent — one round trip
+  const [a, b] = await Promise.all([store.getHand(input.handA), store.getHand(input.handB)]);
   if (!a || !b || a.status !== 'active' || b.status !== 'active') throw new ServiceError('pair_unavailable', 409);
   if (a.gender !== b.gender) throw new ServiceError('pair_invalid', 400);
 
   const chosenCode = input.chosen === 'A' ? a.code : b.code;
-  await store.insertVote({
+  const vote: Vote = {
     id: randomId(),
     handA: a.code,
     handB: b.code,
@@ -204,29 +199,45 @@ export async function castVote(input: {
     voterCountry: input.voterCountry ?? null,
     isDemo: false,
     createdAt: nowIso(),
-  });
+  };
+
+  // One parallel round trip: persist the vote while reading everything the reveal + progress need.
+  // Those reads may or may not observe the new row yet, so it is merged in locally (deduped by id).
+  const [inserted, handVotesRaw, voterVotesRaw, session] = await Promise.all([
+    store.insertVote(vote),
+    store.listVotesForHands([a.code, b.code]),
+    input.voterId ? store.listVotes({ voterId: input.voterId }) : Promise.resolve([] as Vote[]),
+    input.voterId ? store.getSession(input.voterId) : Promise.resolve(null),
+  ]);
+  const saved: Vote = inserted ?? vote;
+  const handVotes = handVotesRaw.some((v) => v.id === saved.id) ? handVotesRaw : [...handVotesRaw, saved];
+  const voterVotes = voterVotesRaw.some((v) => v.id === saved.id) ? voterVotesRaw : [...voterVotesRaw, saved];
+
+  // The visitor's first write also opens their anonymous session (unchanged behaviour).
+  let activeSession: Session | null = session;
+  if (input.voterId && !activeSession) {
+    activeSession = { voterId: input.voterId, ownHandCode: null, ref: null, createdAt: nowIso() };
+    await store.upsertSession(activeSession);
+  }
+
+  let own: Hand | null = activeSession?.ownHandCode ? await store.getHand(activeSession.ownHandCode) : null;
 
   // Daily guaranteed-match reward: the vote that reaches BOOST_DAILY_VOTES today adds
   // +BOOST_GUARANTEE_MATCHES (10) priority exposures to the voter's own hand (once per day).
   let boostActivated = false;
-  if (input.voterId && GALLERY.boostGuaranteeMatches > 0) {
-    const session = await ensureSession(input.voterId);
-    if (session.ownHandCode) {
-      const own = await store.getHand(session.ownHandCode);
-      if (own && own.status === 'active') {
-        const today = await store.listVotes({ voterId: input.voterId, sinceIso: startOfTodayKstIso() });
-        if (GALLERY.boostDailyVotes > 0 && today.length === GALLERY.boostDailyVotes) {
-          const next = (own.guaranteedBoostRemaining ?? 0) + GALLERY.boostGuaranteeMatches;
-          await store.updateHand(own.code, { guaranteedBoostRemaining: next });
-          boostActivated = true;
-        }
-      }
+  if (input.voterId && GALLERY.boostGuaranteeMatches > 0 && activeSession?.ownHandCode && own && own.status === 'active') {
+    const since = startOfTodayKstIso();
+    const todayCount = voterVotes.filter((v) => v.createdAt >= since).length;
+    if (GALLERY.boostDailyVotes > 0 && todayCount === GALLERY.boostDailyVotes) {
+      const next = (own.guaranteedBoostRemaining ?? 0) + GALLERY.boostGuaranteeMatches;
+      const updated = await store.updateHand(own.code, { guaranteedBoostRemaining: next });
+      own = updated ?? { ...own, guaranteedBoostRemaining: next };
+      boostActivated = true;
     }
   }
 
-  const votes = await store.listVotesForHands([a.code, b.code]);
-  const progress = await getProgress(input.voterId);
-  return { a: revealFromHand(a, votes, input.locale), b: revealFromHand(b, votes, input.locale), progress, boostActivated };
+  const progress = buildProgress(voterVotes, activeSession, own);
+  return { a: revealFromHand(a, handVotes, input.locale), b: revealFromHand(b, handVotes, input.locale), progress, boostActivated };
 }
 
 export async function reportHand(input: {
