@@ -4,6 +4,9 @@
  * Tables/columns are defined in lib/gallery/db/schema.sql (snake_case ↔ camelCase mapped here).
  * Server-only: the service role key must never reach the client bundle.
  */
+import { createHash } from 'node:crypto';
+import { GALLERY } from '../config';
+import { buildDemoHands, buildDemoVotes } from '../seed';
 import type { Hand, PendingVerification, Report, Session, Vote } from '../types';
 import type { GalleryStore, VoteFilter } from './types';
 
@@ -126,13 +129,72 @@ function pendingToRow(p: PendingVerification): Row {
   };
 }
 
+/** Deterministic UUID for a demo seed vote so seeding is idempotent (votes.id is a uuid column). */
+function seedVoteUuid(seedId: string): string {
+  const h = createHash('sha1').update(`dearhand-seed:${seedId}`).digest('hex');
+  const variant = ((Number.parseInt(h.slice(16, 18), 16) & 0x3f) | 0x80).toString(16).padStart(2, '0');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${variant}${h.slice(18, 20)}-${h.slice(20, 32)}`;
+}
+
 export class SupabaseStore implements GalleryStore {
+  private seedPromise: Promise<void> | null = null;
+
+  /**
+   * DEMO_SEED=true: ensure the demo hands + deterministic demo votes exist in Supabase,
+   * exactly like the mock store's local seed (first screen / blind duels stay populated
+   * until real hands arrive). Runs once per server process; failures never block requests.
+   */
+  private ready(): Promise<void> {
+    if (!GALLERY.demoSeed) return Promise.resolve();
+    if (!this.seedPromise) {
+      this.seedPromise = this.ensureDemoSeed().catch((e) => {
+        console.error('[gallery] supabase demo seed failed', e);
+        this.seedPromise = null;
+      });
+    }
+    return this.seedPromise;
+  }
+
+  private async ensureDemoSeed(): Promise<void> {
+    const seeded = await rest<Row[]>('votes?is_demo=eq.true&select=id&limit=1');
+    if (seeded && seeded.length > 0) return;
+    const hands = buildDemoHands();
+    const votes = buildDemoVotes(hands);
+    await rest<Row[]>('hands', {
+      method: 'POST',
+      prefer: 'resolution=merge-duplicates',
+      body: JSON.stringify(hands.map(handToRow)),
+    });
+    const voteRows = votes.map((v) => ({
+      id: seedVoteUuid(v.id),
+      hand_a: v.handA,
+      hand_b: v.handB,
+      chosen: v.chosen,
+      voter_id: v.voterId,
+      voter_gender: v.voterGender,
+      voter_country: v.voterCountry,
+      is_demo: true,
+      created_at: v.createdAt,
+    }));
+    // Chunked so a single PostgREST request stays small.
+    for (let i = 0; i < voteRows.length; i += 100) {
+      // eslint-disable-next-line no-await-in-loop
+      await rest<Row[]>('votes', {
+        method: 'POST',
+        prefer: 'resolution=merge-duplicates',
+        body: JSON.stringify(voteRows.slice(i, i + 100)),
+      });
+    }
+  }
+
   async getHand(code: string): Promise<Hand | null> {
+    await this.ready();
     const rows = await rest<Row[]>(`hands?code=eq.${encodeURIComponent(code)}&select=*&limit=1`);
     return rows?.[0] ? handFromRow(rows[0]) : null;
   }
 
   async listHands(filter?: { status?: Hand['status']; gender?: Hand['gender'] }): Promise<Hand[]> {
+    await this.ready();
     const q: string[] = ['select=*'];
     if (filter?.status) q.push(`status=eq.${filter.status}`);
     if (filter?.gender) q.push(`gender=eq.${filter.gender}`);
@@ -141,6 +203,7 @@ export class SupabaseStore implements GalleryStore {
   }
 
   async insertHand(hand: Hand): Promise<Hand> {
+    await this.ready();
     const rows = await rest<Row[]>('hands', {
       method: 'POST',
       prefer: 'return=representation',
@@ -150,6 +213,7 @@ export class SupabaseStore implements GalleryStore {
   }
 
   async updateHand(code: string, patch: Partial<Hand>): Promise<Hand | null> {
+    await this.ready();
     const row: Row = {};
     for (const [k, v] of Object.entries(patch)) {
       const col = HAND_PATCH_COLUMNS[k];
@@ -165,6 +229,7 @@ export class SupabaseStore implements GalleryStore {
   }
 
   async listVotes(filter?: VoteFilter): Promise<Vote[]> {
+    await this.ready();
     const q: string[] = ['select=*', 'order=created_at.asc'];
     if (filter?.voterId) q.push(`voter_id=eq.${encodeURIComponent(filter.voterId)}`);
     if (filter?.sinceIso) q.push(`created_at=gte.${encodeURIComponent(filter.sinceIso)}`);
@@ -192,6 +257,7 @@ export class SupabaseStore implements GalleryStore {
   }
 
   async insertVote(vote: Vote): Promise<Vote> {
+    await this.ready();
     const id = vote.id || crypto.randomUUID();
     const rows = await rest<Row[]>('votes', {
       method: 'POST',
@@ -242,6 +308,7 @@ export class SupabaseStore implements GalleryStore {
   }
 
   async getSession(voterId: string): Promise<Session | null> {
+    await this.ready();
     const rows = await rest<Row[]>(`sessions?voter_id=eq.${encodeURIComponent(voterId)}&select=*&limit=1`);
     const r = rows?.[0];
     return r
@@ -250,6 +317,7 @@ export class SupabaseStore implements GalleryStore {
   }
 
   async upsertSession(session: Session): Promise<Session> {
+    await this.ready();
     await rest<Row[]>('sessions', {
       method: 'POST',
       prefer: 'resolution=merge-duplicates,return=representation',
