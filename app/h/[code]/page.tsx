@@ -8,21 +8,48 @@ import { LanguageSwitcher } from '@/components/gallery/LanguageSwitcher';
 import { Wordmark } from '@/components/gallery/icons';
 import { ResultActions, type ResultMetric } from '@/components/gallery/ResultActions';
 import { COOKIE_VID, GALLERY } from '@/lib/gallery/config';
+import { storeMode } from '@/lib/gallery/db';
 import { fmt, getDict } from '@/lib/gallery/i18n';
+import { fetchInternalJson } from '@/lib/gallery/server-api';
 import { getServerLocale } from '@/lib/gallery/server-locale';
 import { isValidVid } from '@/lib/gallery/server-cookies';
 import { displayNote } from '@/lib/gallery/seed';
 import { getArchive, getProgress } from '@/lib/gallery/service';
+import type { Archive, Progress } from '@/lib/gallery/types';
 import { tenOfTen } from '@/lib/gallery/util';
 
 export const dynamic = 'force-dynamic';
 
 type Params = { code: string };
 
+type CardData = { archive: Archive | null; progress: Progress | null };
+
+/**
+ * Archive card data for /h/[code].
+ * Mock store on serverless: new uploads and votes live in the API function only, so the page
+ * reads them through `GET /api/hands/[code]?view=card` (see lib/gallery/server-api.ts).
+ * Supabase mode shares one database → reads the store directly, as before.
+ */
+async function loadCard(code: string, vid: string | null): Promise<CardData> {
+  if (storeMode() === 'mock') {
+    const data = await fetchInternalJson<{ state?: string; archive?: Archive | null; progress?: Progress }>(
+      `/api/hands/${encodeURIComponent(code)}?view=card`,
+      vid,
+    );
+    if (data) {
+      return {
+        archive: data.state === 'active' ? data.archive ?? null : null,
+        progress: data.progress ?? null,
+      };
+    }
+  }
+  return { archive: await getArchive(code), progress: vid ? await getProgress(vid) : null };
+}
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const locale = getServerLocale();
   const t = getDict(locale);
-  const archive = await getArchive(params.code);
+  const { archive } = await loadCard(params.code, null);
   if (!archive) {
     return { title: 'DearHand', robots: { index: false, follow: false } };
   }
@@ -57,13 +84,13 @@ export default async function ArchivePage({
 }) {
   const locale = getServerLocale();
   const t = getDict(locale);
-  const archive = await getArchive(params.code);
+  const vidRaw = cookies().get(COOKIE_VID)?.value;
+  const vid = isValidVid(vidRaw) ? vidRaw : null;
+  const { archive, progress: cardProgress } = await loadCard(params.code, vid);
   // Hidden / deleted / unknown → 404 (deleted is intercepted earlier as 410 Gone in middleware).
   if (!archive) notFound();
 
-  const vidRaw = cookies().get(COOKIE_VID)?.value;
-  const vid = isValidVid(vidRaw) ? vidRaw : null;
-  const progress = await getProgress(vid);
+  const progress = cardProgress ?? (await getProgress(vid));
 
   const { hand, stats } = archive;
   const note = displayNote(hand, locale);

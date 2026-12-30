@@ -2,10 +2,13 @@ import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { UploadExperience } from '@/components/gallery/UploadExperience';
 import { COOKIE_VID, GALLERY } from '@/lib/gallery/config';
+import { storeMode } from '@/lib/gallery/db';
 import { getDict, type Locale } from '@/lib/gallery/i18n';
+import { fetchInternalJson } from '@/lib/gallery/server-api';
 import { getServerCountry, getServerLocale } from '@/lib/gallery/server-locale';
 import { isValidVid } from '@/lib/gallery/server-cookies';
 import { getProgress, markSessionRef } from '@/lib/gallery/service';
+import type { Progress } from '@/lib/gallery/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,8 +36,22 @@ export default async function UploadPage({ searchParams }: { searchParams?: { re
   const vidRaw = cookies().get(COOKIE_VID)?.value;
   const vid = isValidVid(vidRaw) ? vidRaw : null;
   const refParam = typeof searchParams?.ref === 'string' ? searchParams.ref.slice(0, 40) : null;
-  if (vid && refParam) await markSessionRef(vid, refParam);
-  const progress = await getProgress(vid);
+
+  // Mock store on serverless keeps the votes in the API function only — read the gate there.
+  // (Supabase mode shares one database, so the page keeps reading it directly.)
+  const api = storeMode() === 'mock' && vid
+    ? await fetchInternalJson<{ progress?: Progress }>(
+        refParam ? `/api/session?ref=${encodeURIComponent(refParam)}` : '/api/session',
+        vid,
+      )
+    : null;
+  let progress: Progress;
+  if (api?.progress) {
+    progress = api.progress;
+  } else {
+    if (vid && refParam) await markSessionRef(vid, refParam);
+    progress = await getProgress(vid);
+  }
   const initialCountry = getServerCountry(locale);
 
   return (
