@@ -201,6 +201,14 @@ export function BattleExperience({
   const revealVisible = phase === 'revealed' && !unlockOpen;
   const chosenHand = reveal && chosen ? (chosen === 'A' ? reveal.a : reveal.b) : null;
 
+  // Screen 02 (TDS reveal v2) — picked hand on top at 4:3, the compared hand as one small row below.
+  const otherHand = reveal && chosen ? (chosen === 'A' ? reveal.b : reveal.a) : null;
+  const chosenImage = pair && chosen ? (chosen === 'A' ? pair.a.imageUrl : pair.b.imageUrl) : '';
+  const otherImage = pair && chosen ? (chosen === 'A' ? pair.b.imageUrl : pair.a.imageUrl) : '';
+  const chosenTen = chosenHand ? tenOfTen(chosenHand.winPct, chosenHand.matches, minPicks) : null;
+  const otherTen = otherHand ? tenOfTen(otherHand.winPct, otherHand.matches, minPicks) : null;
+  const genderText = (g: Gender) => (g === 'F' ? t.upload.female : t.upload.male);
+
   // `내 손 결과 카드까지 {n}번 남았어요` — `{n}` gets the Toss-blue bold inline.
   let submeta: ReactNode = null;
   if (revealVisible) {
@@ -303,6 +311,76 @@ export function BattleExperience({
           <p className="dhw-privacy">
             {t.common.privacyLabel}: <a href="mailto:privacy@dearhand.com">privacy@dearhand.com</a>
           </p>
+        </div>
+      ) : revealVisible && chosenHand && otherHand ? (
+        <div className="dhw-main dhw-rev2">
+          <div className="rev2-title">
+            <h1 className="dhw-h1">{t.battle.revealTitle}</h1>
+          </div>
+
+          <div className="rev2-photo">
+            <img
+              src={chosenImage}
+              alt={`${countryName(locale, chosenHand.country)} · ${t.handTypes[chosenHand.handType]}`}
+              draggable={false}
+            />
+            {chosenHand.isDemo && <span className="dhw-demotag rev2-demo">{t.battle.demoTag}</span>}
+            <span className="rev2-check" aria-hidden="true">
+              <CheckIcon size={16} />
+            </span>
+          </div>
+
+          <div className="rev2-meta">
+            <div className="rev2-meta-l">
+              <div className="rev2-country">
+                {countryName(locale, chosenHand.country)} · {genderText(chosenHand.gender)} · {t.ageBands[chosenHand.ageBand]}
+              </div>
+              <div className="rev2-sub">
+                {t.handTypes[chosenHand.handType]} · {fmt(t.battle.recorded, { ym: chosenHand.registeredYm })}
+              </div>
+            </div>
+            {chosenTen !== null ? (
+              <div className="rev2-stat">
+                <div className="rev2-num">{fmt(t.result.tenShort, { n: chosenTen })}</div>
+                <div className="rev2-stat-lbl">{t.battle.pickedLabel}</div>
+              </div>
+            ) : (
+              <div className="rev2-stat">
+                <div className="rev2-num collecting">{t.battle.collecting}</div>
+              </div>
+            )}
+          </div>
+
+          <div className="rev2-note">
+            <div className="rev2-note-lbl">{t.battle.noteLabel}</div>
+            <p className="rev2-note-txt">{chosenHand.note}</p>
+          </div>
+
+          <div className="rev2-divider" aria-hidden="true" />
+          <div className="rev2-other-lbl">{t.battle.otherLabel}</div>
+          <div className="rev2-other">
+            <div className="rev2-thumb">
+              <img src={otherImage} alt="" draggable={false} />
+            </div>
+            <div className="rev2-other-info">
+              <div className="rev2-other-country">
+                {countryName(locale, otherHand.country)} · {genderText(otherHand.gender)} · {t.ageBands[otherHand.ageBand]}
+              </div>
+              <div className="rev2-other-sub">
+                {t.handTypes[otherHand.handType]} · {fmt(t.battle.recorded, { ym: otherHand.registeredYm })}
+              </div>
+            </div>
+            <div className={`rev2-other-stat ${otherTen === null ? 'collecting' : ''}`}>
+              {otherTen !== null ? fmt(t.result.tenShort, { n: otherTen }) : t.battle.collecting}
+            </div>
+          </div>
+
+          <div className="rev2-foot">
+            <button type="button" className="dhw-btn-blue rev2-cta" onClick={next}>
+              {t.battle.next}
+            </button>
+            {submeta && <p className="rev2-hint">{submeta}</p>}
+          </div>
         </div>
       ) : (
         <div className="dhw-main">

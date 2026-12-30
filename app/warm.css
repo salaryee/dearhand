@@ -2161,3 +2161,293 @@ body:has(.dhw) {
     padding-right: 16px;
   }
 }
+
+/* ==========================================================================
+   Screen 02 — TDS reveal v2
+   Picked hand at 4:3 on top (one blue check only), meta + note card below,
+   the compared hand as a single compact row, CTA anchored to the bottom.
+   ========================================================================== */
+
+.dhw-main.dhw-rev2 {
+  padding-bottom: 26px;
+}
+
+.dhw-rev2 .rev2-title {
+  flex: none;
+  margin: 20px 0 16px;
+}
+
+.dhw-rev2 .dhw-h1 {
+  font-size: 23px;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+
+.rev2-photo {
+  position: relative;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--w-surface);
+  box-shadow: 0 10px 28px rgba(25, 31, 40, 0.08);
+  animation: dhw-rise 0.35s ease both;
+}
+
+.rev2-photo > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rev2-check {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--w-blue);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(49, 130, 246, 0.35);
+  animation: dhw-pop 0.3s ease both;
+}
+
+.rev2-photo .rev2-demo {
+  top: 12px;
+  right: auto;
+  left: 12px;
+}
+
+.rev2-meta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.rev2-meta-l {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.rev2-country {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: var(--w-ink);
+  word-break: keep-all;
+}
+
+.rev2-sub {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--w-faint);
+  word-break: keep-all;
+}
+
+.rev2-stat {
+  flex: none;
+  text-align: right;
+}
+
+.rev2-num {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--w-blue);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rev2-num.collecting {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--w-faint);
+}
+
+.rev2-stat-lbl {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--w-mute);
+  white-space: nowrap;
+}
+
+.rev2-note {
+  flex: none;
+  margin-top: 14px;
+  padding: 15px 16px;
+  border-radius: 16px;
+  background: #f9fafb;
+  animation: dhw-rise 0.4s ease both;
+}
+
+.rev2-note-lbl {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--w-ink2);
+}
+
+.rev2-note-txt {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  color: var(--w-ink);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.rev2-divider {
+  flex: none;
+  height: 1px;
+  margin: 16px 0 14px;
+  background: var(--w-surface);
+}
+
+.rev2-other-lbl {
+  flex: none;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--w-faint);
+}
+
+.rev2-other {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--w-surface);
+}
+
+.rev2-thumb {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--w-line);
+}
+
+.rev2-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rev2-other-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rev2-other-country {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: #333d4b;
+  word-break: keep-all;
+}
+
+.rev2-other-sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--w-mute);
+  word-break: keep-all;
+}
+
+.rev2-other-stat {
+  flex: none;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--w-ink2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rev2-other-stat.collecting {
+  max-width: 96px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--w-faint);
+  white-space: normal;
+  text-align: right;
+}
+
+.rev2-foot {
+  flex: none;
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.rev2-cta {
+  height: 54px;
+  font-size: 16.5px;
+  box-shadow: 0 6px 18px rgba(49, 130, 246, 0.22);
+}
+
+.rev2-hint {
+  margin: 10px 0 0;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--w-mute);
+  word-break: keep-all;
+}
+
+.rev2-hint b {
+  color: var(--w-blue);
+  font-weight: 700;
+}
+
+@media (max-width: 360px) {
+  .dhw-main.dhw-rev2 {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .dhw-rev2 .dhw-h1 {
+    font-size: 21px;
+  }
+  .rev2-num {
+    font-size: 18px;
+  }
+}
+
+/* reveal v2 — EN / ES titles run to two lines: tighten the title block so 390×844 never scrolls */
+html:lang(en) .dhw-rev2 .rev2-title,
+html:lang(es) .dhw-rev2 .rev2-title {
+  margin: 14px 0 12px;
+}
