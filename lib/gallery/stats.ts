@@ -1,0 +1,93 @@
+import type { ArchiveStats, Hand, RevealHand, Vote } from './types';
+
+export function tally(handCode: string, votes: Vote[]): { matches: number; wins: number; winPct: number | null } {
+  let matches = 0;
+  let wins = 0;
+  for (const v of votes) {
+    if (v.handA !== handCode && v.handB !== handCode) continue;
+    matches += 1;
+    if (v.chosen === handCode) wins += 1;
+  }
+  return { matches, wins, winPct: matches > 0 ? Math.round((wins / matches) * 100) : null };
+}
+
+export function revealFromHand(hand: Hand, votes: Vote[]): RevealHand {
+  const t = tally(hand.code, votes);
+  return {
+    code: hand.code,
+    country: hand.country,
+    gender: hand.gender,
+    ageBand: hand.ageBand,
+    handType: hand.handType,
+    registeredYm: hand.registeredYm,
+    note: hand.note,
+    noteLocale: hand.noteLocale,
+    winPct: t.winPct,
+    matches: t.matches,
+    isDemo: hand.isDemo,
+  };
+}
+
+/**
+ * Archive-card metrics for one hand.
+ * `sameGenderHands` = all active hands of the same gender (the fair-matchup league),
+ * `votes` = every vote involving any of those hands.
+ */
+export function computeArchiveStats(hand: Hand, sameGenderHands: Hand[], votes: Vote[], now: number = Date.now()): ArchiveStats {
+  const league = sameGenderHands.some((h) => h.code === hand.code) ? sameGenderHands : [...sameGenderHands, hand];
+
+  const rows = league.map((h) => {
+    const t = tally(h.code, votes);
+    // Laplace-smoothed rate: a hand with 0 matches sits at the middle, not the top
+    const smoothed = (t.wins + 1) / (t.matches + 2);
+    return { code: h.code, matches: t.matches, wins: t.wins, winPct: t.winPct, smoothed };
+  });
+  rows.sort((a, b) => b.smoothed - a.smoothed || b.matches - a.matches || a.code.localeCompare(b.code));
+
+  const own = rows.find((r) => r.code === hand.code) ?? null;
+  const rank = own ? rows.findIndex((r) => r.code === hand.code) + 1 : 0;
+  const topPercent =
+    own && own.matches > 0 && rank > 0 ? Math.max(1, Math.round((rank / rows.length) * 100)) : null;
+
+  const opposite: 'F' | 'M' = hand.gender === 'F' ? 'M' : 'F';
+  let pickedTotal = 0;
+  let pickedWins = 0;
+  const byCountry = new Map<string, { n: number; wins: number }>();
+  for (const v of votes) {
+    if (v.handA !== hand.code && v.handB !== hand.code) continue;
+    const won = v.chosen === hand.code;
+    if (v.voterGender === opposite) {
+      pickedTotal += 1;
+      if (won) pickedWins += 1;
+    }
+    if (v.voterCountry) {
+      const c = v.voterCountry.toUpperCase();
+      const cur = byCountry.get(c) ?? { n: 0, wins: 0 };
+      cur.n += 1;
+      if (won) cur.wins += 1;
+      byCountry.set(c, cur);
+    }
+  }
+  const pickedPct = pickedTotal > 0 ? Math.round((pickedWins / pickedTotal) * 100) : null;
+
+  const countryRows = Array.from(byCountry.entries())
+    .map(([country, v]) => ({ country, n: v.n, rate: Math.round((v.wins / v.n) * 100) }))
+    .filter((c) => c.n >= 2)
+    .sort((a, b) => b.rate - a.rate || b.n - a.n || a.country.localeCompare(b.country))
+    .slice(0, 3)
+    .map(({ country, rate }) => ({ country, rate }));
+
+  const boostActive = Boolean(hand.boostUntil && new Date(hand.boostUntil).getTime() > now);
+
+  return {
+    matches: own?.matches ?? 0,
+    winPct: own?.winPct ?? null,
+    topPercent,
+    amongCount: rows.length,
+    pickedPct,
+    pickedBy: hand.gender === 'F' ? 'men' : 'women',
+    pickedTotal,
+    topCountries: countryRows,
+    boostActive,
+  };
+}

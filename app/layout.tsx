@@ -1,58 +1,50 @@
 import type { Metadata, Viewport } from 'next';
-import { SITE } from '@/lib/dearhand';
+import { getServerLocale } from '@/lib/gallery/server-locale';
 import './globals.css';
 import './v41.css';
+import './warm.css';
 
-const title = `${SITE.name} — 얼굴 없이 손등과 손글씨로 먼저 만나는 직장인 소개팅`;
-const description = SITE.description;
+const title = 'DearHand — Which hand speaks to you?';
+const description =
+  'Two hand backs, one tap. Vote blind, then see whose hand it is — country, age, what their hands mostly do, and a warm one-line note. Free, no sign-up.';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE.url),
+  metadataBase: new URL('https://dearhand.com'),
   title: {
     default: title,
-    template: `%s · ${SITE.name} ${SITE.englishName}`,
+    template: '%s · DearHand',
   },
   description,
-  applicationName: SITE.englishName,
+  applicationName: 'DearHand',
   generator: 'Next.js',
   keywords: [
-    '디어핸드',
     'DearHand',
-    '손등 소개팅',
-    '손글씨 소개팅',
-    '직장인 소개팅',
-    '블라인드 소개팅',
-    '회사 메일 숨김',
-    '법인 인증 소개팅',
+    'hand gallery',
+    'hand back photos',
+    'vote hands',
+    'blind hand battle',
+    'hand rank',
+    'warm gallery',
   ],
-  authors: [{ name: SITE.englishName, url: SITE.url }],
-  creator: SITE.englishName,
-  publisher: SITE.englishName,
+  authors: [{ name: 'DearHand', url: 'https://dearhand.com' }],
+  creator: 'DearHand',
+  publisher: 'DearHand',
   category: 'lifestyle',
   alternates: {
     canonical: '/',
   },
   openGraph: {
     type: 'website',
-    locale: 'ko_KR',
+    locale: 'en_US',
     url: '/',
-    siteName: `${SITE.name} ${SITE.englishName}`,
+    siteName: 'DearHand',
     title,
     description,
-    images: [
-      {
-        url: '/api/og',
-        width: 1200,
-        height: 630,
-        alt: '디어핸드 — 얼굴 없이 손등과 손글씨로 먼저 만나는 직장인 소개팅',
-      },
-    ],
   },
   twitter: {
     card: 'summary_large_image',
     title,
     description,
-    images: ['/api/og'],
   },
   robots: {
     index: true,
@@ -78,7 +70,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#FFFFFF',
+  themeColor: '#F6F4EF',
   colorScheme: 'light',
   width: 'device-width',
   initialScale: 1,
@@ -86,8 +78,9 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = getServerLocale();
   return (
-    <html lang="ko">
+    <html lang={locale}>
       <body>
         <div className="shell">{children}</div>
       </body>

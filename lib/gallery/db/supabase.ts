@@ -1,0 +1,266 @@
+/**
+ * Supabase (PostgREST) adapter for the gallery store.
+ * Selected automatically when SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are set.
+ * Tables/columns are defined in lib/gallery/db/schema.sql (snake_case ↔ camelCase mapped here).
+ * Server-only: the service role key must never reach the client bundle.
+ */
+import type { Hand, PendingVerification, Report, Session, Vote } from '../types';
+import type { GalleryStore, VoteFilter } from './types';
+
+type Row = Record<string, unknown>;
+
+function sbConfig() {
+  const url = process.env.SUPABASE_URL as string;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY as string;
+  return { url: url.replace(/\/$/, ''), key };
+}
+
+async function rest<T>(pathAndQuery: string, init?: RequestInit & { prefer?: string }): Promise<T> {
+  const { url, key } = sbConfig();
+  const headers: Record<string, string> = {
+    apikey: key,
+    Authorization: `Bearer ${key}`,
+    Accept: 'application/json',
+    ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+    ...(init?.prefer ? { Prefer: init.prefer } : {}),
+  };
+  const res = await fetch(`${url}/rest/v1/${pathAndQuery}`, { ...init, headers, cache: 'no-store' });
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`Supabase ${init?.method ?? 'GET'} ${pathAndQuery} → ${res.status} ${text.slice(0, 300)}`);
+  }
+  if (res.status === 204) return null as T;
+  const text = await res.text();
+  return (text ? JSON.parse(text) : null) as T;
+}
+
+const s = (v: unknown) => (v == null ? null : String(v));
+
+export function handFromRow(r: Row): Hand {
+  return {
+    code: String(r.code),
+    imageUrl: String(r.image_url),
+    country: String(r.country),
+    gender: r.gender as Hand['gender'],
+    ageBand: r.age_band as Hand['ageBand'],
+    handType: r.hand_type as Hand['handType'],
+    registeredYm: String(r.registered_ym),
+    note: String(r.note ?? ''),
+    noteLocale: r.note_locale as Hand['noteLocale'],
+    isDemo: Boolean(r.is_demo),
+    status: r.status as Hand['status'],
+    reportCount: Number(r.report_count ?? 0),
+    boostUntil: s(r.boost_until),
+    verifyProvider: s(r.verify_provider),
+    deleteTokenHash: String(r.delete_token_hash),
+    createdAt: String(r.created_at),
+  };
+}
+
+function handToRow(h: Hand): Row {
+  return {
+    code: h.code,
+    image_url: h.imageUrl,
+    country: h.country,
+    gender: h.gender,
+    age_band: h.ageBand,
+    hand_type: h.handType,
+    registered_ym: h.registeredYm,
+    note: h.note,
+    note_locale: h.noteLocale,
+    is_demo: h.isDemo,
+    status: h.status,
+    report_count: h.reportCount,
+    boost_until: h.boostUntil,
+    verify_provider: h.verifyProvider,
+    delete_token_hash: h.deleteTokenHash,
+    created_at: h.createdAt,
+  };
+}
+
+const HAND_PATCH_COLUMNS: Record<string, string> = {
+  imageUrl: 'image_url',
+  country: 'country',
+  status: 'status',
+  reportCount: 'report_count',
+  boostUntil: 'boost_until',
+  note: 'note',
+  ageBand: 'age_band',
+  gender: 'gender',
+  handType: 'hand_type',
+};
+
+function voteFromRow(r: Row): Vote {
+  return {
+    id: String(r.id),
+    handA: String(r.hand_a),
+    handB: String(r.hand_b),
+    chosen: String(r.chosen),
+    voterId: s(r.voter_id),
+    voterGender: (r.voter_gender as Vote['voterGender']) ?? null,
+    voterCountry: s(r.voter_country),
+    isDemo: Boolean(r.is_demo),
+    createdAt: String(r.created_at),
+  };
+}
+
+function reportFromRow(r: Row): Report {
+  return {
+    id: String(r.id),
+    handCode: String(r.hand_code),
+    reporterId: String(r.reporter_id),
+    reason: s(r.reason),
+    createdAt: String(r.created_at),
+  };
+}
+
+function pendingToRow(p: PendingVerification): Row {
+  return {
+    id: p.id,
+    payload: p,
+    expires_at: p.expiresAt,
+  };
+}
+
+export class SupabaseStore implements GalleryStore {
+  async getHand(code: string): Promise<Hand | null> {
+    const rows = await rest<Row[]>(`hands?code=eq.${encodeURIComponent(code)}&select=*&limit=1`);
+    return rows?.[0] ? handFromRow(rows[0]) : null;
+  }
+
+  async listHands(filter?: { status?: Hand['status']; gender?: Hand['gender'] }): Promise<Hand[]> {
+    const q: string[] = ['select=*'];
+    if (filter?.status) q.push(`status=eq.${filter.status}`);
+    if (filter?.gender) q.push(`gender=eq.${filter.gender}`);
+    const rows = await rest<Row[]>(`hands?${q.join('&')}`);
+    return (rows ?? []).map(handFromRow);
+  }
+
+  async insertHand(hand: Hand): Promise<Hand> {
+    const rows = await rest<Row[]>('hands', {
+      method: 'POST',
+      prefer: 'return=representation',
+      body: JSON.stringify(handToRow(hand)),
+    });
+    return rows?.[0] ? handFromRow(rows[0]) : hand;
+  }
+
+  async updateHand(code: string, patch: Partial<Hand>): Promise<Hand | null> {
+    const row: Row = {};
+    for (const [k, v] of Object.entries(patch)) {
+      const col = HAND_PATCH_COLUMNS[k];
+      if (col) row[col] = v;
+    }
+    if (Object.keys(row).length === 0) return this.getHand(code);
+    const rows = await rest<Row[]>(`hands?code=eq.${encodeURIComponent(code)}`, {
+      method: 'PATCH',
+      prefer: 'return=representation',
+      body: JSON.stringify(row),
+    });
+    return rows?.[0] ? handFromRow(rows[0]) : null;
+  }
+
+  async listVotes(filter?: VoteFilter): Promise<Vote[]> {
+    const q: string[] = ['select=*', 'order=created_at.asc'];
+    if (filter?.voterId) q.push(`voter_id=eq.${encodeURIComponent(filter.voterId)}`);
+    if (filter?.sinceIso) q.push(`created_at=gte.${encodeURIComponent(filter.sinceIso)}`);
+    const rows = await rest<Row[]>(`votes?${q.join('&')}`);
+    return (rows ?? []).map(voteFromRow);
+  }
+
+  async listVotesForHands(codes: string[]): Promise<Vote[]> {
+    if (codes.length === 0) return [];
+    const seen = new Map<string, Vote>();
+    const chunkSize = 40;
+    for (let i = 0; i < codes.length; i += chunkSize) {
+      const chunk = codes.slice(i, i + chunkSize).map(encodeURIComponent).join(',');
+      const inList = `in.(${chunk})`;
+      const [asA, asB] = await Promise.all([
+        rest<Row[]>(`votes?select=*&hand_a=${inList}`),
+        rest<Row[]>(`votes?select=*&hand_b=${inList}`),
+      ]);
+      for (const r of [...(asA ?? []), ...(asB ?? [])]) {
+        const v = voteFromRow(r);
+        seen.set(v.id, v);
+      }
+    }
+    return Array.from(seen.values());
+  }
+
+  async insertVote(vote: Vote): Promise<Vote> {
+    const id = vote.id || crypto.randomUUID();
+    const rows = await rest<Row[]>('votes', {
+      method: 'POST',
+      prefer: 'return=representation',
+      body: JSON.stringify({
+        id,
+        hand_a: vote.handA,
+        hand_b: vote.handB,
+        chosen: vote.chosen,
+        voter_id: vote.voterId,
+        voter_gender: vote.voterGender,
+        voter_country: vote.voterCountry,
+        is_demo: vote.isDemo,
+        created_at: vote.createdAt,
+      }),
+    });
+    return rows?.[0] ? voteFromRow(rows[0]) : vote;
+  }
+
+  async listReports(handCode: string): Promise<Report[]> {
+    const rows = await rest<Row[]>(`reports?select=*&hand_code=eq.${encodeURIComponent(handCode)}`);
+    return (rows ?? []).map(reportFromRow);
+  }
+
+  async insertReport(report: Report): Promise<Report> {
+    const rows = await rest<Row[]>('reports', {
+      method: 'POST',
+      prefer: 'return=representation',
+      body: JSON.stringify({
+        id: report.id,
+        hand_code: report.handCode,
+        reporter_id: report.reporterId,
+        reason: report.reason,
+        created_at: report.createdAt,
+      }),
+    });
+    return rows?.[0] ? reportFromRow(rows[0]) : report;
+  }
+
+  async getSession(voterId: string): Promise<Session | null> {
+    const rows = await rest<Row[]>(`sessions?voter_id=eq.${encodeURIComponent(voterId)}&select=*&limit=1`);
+    const r = rows?.[0];
+    return r ? { voterId: String(r.voter_id), ownHandCode: s(r.own_hand_code), createdAt: String(r.created_at) } : null;
+  }
+
+  async upsertSession(session: Session): Promise<Session> {
+    await rest<Row[]>('sessions', {
+      method: 'POST',
+      prefer: 'resolution=merge-duplicates,return=representation',
+      body: JSON.stringify({
+        voter_id: session.voterId,
+        own_hand_code: session.ownHandCode,
+        created_at: session.createdAt,
+      }),
+    });
+    return session;
+  }
+
+  async savePending(pending: PendingVerification): Promise<void> {
+    await rest<Row[]>('pending_verifications', {
+      method: 'POST',
+      prefer: 'resolution=merge-duplicates',
+      body: JSON.stringify(pendingToRow(pending)),
+    });
+  }
+
+  async takePending(id: string): Promise<PendingVerification | null> {
+    const rows = await rest<Row[]>(`pending_verifications?id=eq.${encodeURIComponent(id)}&select=*&limit=1`);
+    const r = rows?.[0];
+    if (!r) return null;
+    await rest<Row[]>(`pending_verifications?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const p = r.payload as PendingVerification;
+    if (!p || new Date(p.expiresAt).getTime() < Date.now()) return null;
+    return p;
+  }
+}
