@@ -2,20 +2,18 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Dict } from '@/lib/gallery/i18n';
 import type { Locale } from '@/lib/gallery/types';
 import { CloseIcon, CopyIcon, DownloadIcon } from './icons';
 
-type MetricsData = {
-  top: string;
-  topLabel: string;
-  picked: string;
-  pickedLabel: string;
-  matches: string;
-  matchesLabel: string;
+export type ResultMetric = {
+  /** formatted value (e.g. `Top 18%`, `72%`, `42`) — null while collecting */
+  value: string | null;
+  label: string;
+  /** collecting copy shown instead of a value when the sample is too small */
+  collecting: string | null;
 };
 
 type Props = {
@@ -24,12 +22,13 @@ type Props = {
   code: string;
   imageUrl: string;
   isDemo: boolean;
-  metaType: string;
-  metaGender: string;
-  quote: string;
-  stamp: string;
-  metrics: MetricsData;
-  countryLine: string | null;
+  eyebrow: string;
+  noText: string;
+  title: string;
+  metrics: [ResultMetric, ResultMetric, ResultMetric];
+  visits: { country: string; count: number }[];
+  visitsLabel: string | null;
+  moreLabel: string | null;
   /** `?ref=` source so a brand-new visitor from a shared link gets a session marked as referred */
   refParam?: string | null;
 };
@@ -76,7 +75,38 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
   return lines;
 }
 
-export function ResultActions({ t, locale, code, imageUrl, isDemo, metaType, metaGender, quote, stamp, metrics, countryLine, refParam = null }: Props) {
+function fitFont(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  weight: number,
+  size: number,
+  family: string,
+  maxWidth: number,
+  minSize: number,
+): number {
+  let s = size;
+  while (s > minSize) {
+    ctx.font = `${weight} ${s}px ${family}`;
+    if (ctx.measureText(text).width <= maxWidth) break;
+    s -= 2;
+  }
+  return s;
+}
+
+export function ResultActions({
+  t,
+  code,
+  imageUrl,
+  isDemo,
+  eyebrow,
+  noText,
+  title,
+  metrics,
+  visits,
+  visitsLabel,
+  moreLabel,
+  refParam = null,
+}: Props) {
   const router = useRouter();
   const [toast, setToast] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -167,17 +197,19 @@ export function ResultActions({ t, locale, code, imageUrl, isDemo, metaType, met
     }
   };
 
+  /** 1080×1350 story card PNG — mirrors the 06 archive card (serif title, 3 metrics, country pills). */
   const saveStory = async () => {
     if (saving) return;
     setSaving(true);
     try {
-      // make sure the web fonts are ready before drawing
+      // make sure every web font (incl. Korean serif + sans) is ready before drawing
+      const sample = `${title} ${eyebrow} ${t.result.collectingEarly} ${visitsLabel ?? ''} ${metrics.map((m) => `${m.label} ${m.collecting ?? ''}`).join(' ')}`;
       try {
         await Promise.all([
-          document.fonts.load('600 54px "Cormorant Garamond"'),
-          document.fonts.load('italic 500 46px "Cormorant Garamond"'),
-          document.fonts.load('600 22px "Inter"'),
-          document.fonts.load('700 58px "Inter"'),
+          document.fonts.load('600 54px "Cormorant Garamond"', 'DearHand 0123'),
+          document.fonts.load('600 22px "Inter"', 'DEARHAND ARCHIVE 0123'),
+          document.fonts.load('600 56px "Noto Serif KR"', sample),
+          document.fonts.load('500 28px "Pretendard"', sample),
           document.fonts.ready,
         ]);
       } catch {
@@ -193,190 +225,196 @@ export function ResultActions({ t, locale, code, imageUrl, isDemo, metaType, met
       if (!ctx) throw new Error('no_ctx');
 
       const serif = '"Cormorant Garamond", "Noto Serif KR", "Hiragino Mincho ProN", "Songti TC", Georgia, serif';
-      const sans = '"Inter", "NotoKR", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang TC", sans-serif';
+      const sans = '"Inter", "Pretendard", "NotoKR", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang TC", sans-serif';
       const INK = '#1C1B18';
       const MUTE = '#7D786E';
       const FAINT = '#9A9387';
       const ACCENT = '#B4653E';
-      const LINE = '#E9E4DA';
+      const LINE = '#E6E0D6';
+      const LINE2 = '#EFEBE2';
       const CARD = '#FFFDF9';
+      const BG = '#F6F4EF';
 
-      ctx.fillStyle = '#F6F4EF';
+      ctx.fillStyle = BG;
       ctx.fillRect(0, 0, W, H);
+      ctx.textBaseline = 'alphabetic';
 
-      // header
+      // brand row
       ctx.fillStyle = INK;
       ctx.font = `600 54px ${serif}`;
-      ctx.textBaseline = 'alphabetic';
       ctx.textAlign = 'left';
-      ctx.fillText('DearHand', 56, 104);
+      ctx.fillText('DearHand', 60, 106);
       ctx.fillStyle = MUTE;
-      ctx.font = `600 21px ${sans}`;
+      ctx.font = `600 22px ${sans}`;
       ctx.textAlign = 'right';
-      ctx.fillText(`${t.result.archiveLabel.toUpperCase()} · #${code.toUpperCase()}`, W - 56, 96);
+      ctx.fillText('dearhand.com', W - 60, 100);
 
-      // poster card
-      const px = 56;
-      const py = 126;
-      const pw = W - 112;
-      const ph = 1108;
+      // pre-measure the serif title so the card height follows the content
+      const cx = 48;
+      const cw = W - 96;
+      const ix = cx + 40;
+      const iw = cw - 80;
+      const headH = 88;
+      const ph = 470;
+      ctx.textBaseline = 'alphabetic';
+      let tSize = 56;
+      let tLine = 76;
+      ctx.font = `600 ${tSize}px ${serif}`;
+      let tLines = wrapLines(ctx, title, iw - 90);
+      if (tLines.length > 2) {
+        tSize = 46;
+        tLine = 64;
+        ctx.font = `600 ${tSize}px ${serif}`;
+        tLines = wrapLines(ctx, title, iw - 60).slice(0, 3);
+      }
+      const hasVisits = Boolean(visitsLabel && visits.length);
+      const visitsH = hasVisits ? 92 : 56;
+      // relative layout height from the card top (header · photo · title · rules · metrics · visits)
+      const ch = headH + ph + 82 + (tLines.length - 1) * tLine + 30 + 34 + 126 + 26 + visitsH;
+      const cy = 140 + Math.max(0, Math.round((1100 - ch) / 2));
+      const titleFirst = cy + headH + ph + 82;
+      const titleLast = titleFirst + (tLines.length - 1) * tLine;
+      const rule1Y = titleLast + 30;
+      const mTop = rule1Y + 34;
+      const rule2Y = mTop + 126;
+      const vY = rule2Y + 26;
+
+      // archive card
       ctx.save();
       ctx.shadowColor = 'rgba(28,27,24,0.10)';
-      ctx.shadowBlur = 36;
-      ctx.shadowOffsetY = 16;
+      ctx.shadowBlur = 34;
+      ctx.shadowOffsetY = 14;
       ctx.fillStyle = CARD;
-      roundRectPath(ctx, px, py, pw, ph, 40);
+      roundRectPath(ctx, cx, cy, cw, ch, 40);
       ctx.fill();
       ctx.restore();
       ctx.strokeStyle = LINE;
       ctx.lineWidth = 2;
-      roundRectPath(ctx, px, py, pw, ph, 40);
+      roundRectPath(ctx, cx, cy, cw, ch, 40);
       ctx.stroke();
 
+      // header row: DEARHAND ARCHIVE · NO. XXXX · YYYY.MM
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = MUTE;
+      ctx.font = `700 21px ${sans}`;
+      (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '3px';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${eyebrow}${isDemo ? ` · ${t.result.demoTag.toUpperCase()}` : ''}`, ix + 6, cy + 62);
+      (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '1px';
+      ctx.textAlign = 'right';
+      ctx.fillText(noText.toUpperCase(), ix + iw - 6, cy + 62);
+      (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
+
       // photo
-      const ix = 84;
-      const iy = 152;
-      const iw = W - 168;
-      const ih = 466;
+      const px = ix;
+      const py = cy + headH;
+      const pw = iw;
       let photoDrawn = false;
       try {
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.src = imageUrl;
         if (img.decode) await img.decode();
-        else await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('img')); });
+        else await new Promise<void>((res, rej) => {
+          img.onload = () => res();
+          img.onerror = () => rej(new Error('img'));
+        });
         ctx.save();
-        roundRectPath(ctx, ix, iy, iw, ih, 28);
+        roundRectPath(ctx, px, py, pw, ph, 26);
         ctx.clip();
-        const scale = Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
+        const scale = Math.max(pw / img.naturalWidth, ph / img.naturalHeight);
         const dw = img.naturalWidth * scale;
         const dh = img.naturalHeight * scale;
-        ctx.drawImage(img, ix + (iw - dw) / 2, iy + (ih - dh) / 2, dw, dh);
+        ctx.drawImage(img, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
         ctx.restore();
         photoDrawn = true;
       } catch {
         ctx.fillStyle = '#E7E0D5';
-        roundRectPath(ctx, ix, iy, iw, ih, 28);
+        roundRectPath(ctx, px, py, pw, ph, 26);
         ctx.fill();
       }
       if (!photoDrawn) {
         ctx.fillStyle = FAINT;
         ctx.font = `600 26px ${sans}`;
         ctx.textAlign = 'center';
-        ctx.fillText('—', ix + iw / 2, iy + ih / 2);
+        ctx.fillText('—', px + pw / 2, py + ph / 2);
       }
 
-      // stamp (bottom-left of photo) + live-camera chip (top-right)
-      ctx.font = `600 21px ${sans}`;
-      const stampText = stamp.toUpperCase();
-      const sw = ctx.measureText(stampText).width + 34;
-      ctx.fillStyle = 'rgba(255,253,249,0.92)';
-      roundRectPath(ctx, ix + 22, iy + ih - 62, sw, 42, 8);
-      ctx.fill();
+      // serif title (the one-line note), centered
+      ctx.textAlign = 'center';
       ctx.fillStyle = INK;
-      ctx.textAlign = 'left';
-      ctx.fillText(stampText, ix + 22 + 17, iy + ih - 33);
-
-      const chipText = t.result.liveCamera;
-      const cw = ctx.measureText(chipText).width + 34;
-      ctx.fillStyle = 'rgba(28,27,24,0.74)';
-      roundRectPath(ctx, ix + iw - cw - 22, iy + 22, cw, 42, 21);
-      ctx.fill();
-      ctx.fillStyle = CARD;
-      ctx.textAlign = 'left';
-      ctx.fillText(chipText, ix + iw - cw - 22 + 17, iy + 22 + 29);
-
-      // meta line
-      let y = iy + ih + 56;
-      ctx.textAlign = 'left';
-      ctx.font = `700 25px ${sans}`;
-      ctx.fillStyle = ACCENT;
-      const typeText = metaType.toUpperCase();
-      ctx.fillText(typeText, ix, y);
-      const typeW = ctx.measureText(typeText).width;
-      const genderText = `· ${metaGender.toUpperCase()}`;
-      ctx.fillStyle = FAINT;
-      ctx.font = `600 25px ${sans}`;
-      ctx.fillText(genderText, ix + typeW + 14, y);
-      if (isDemo) {
-        const genderW = ctx.measureText(genderText).width;
-        const label = t.result.demoTag.toUpperCase();
-        ctx.font = `700 20px ${sans}`;
-        const dw = ctx.measureText(label).width + 20;
-        const dx = ix + typeW + 14 + genderW + 16;
-        ctx.fillStyle = '#EFECE5';
-        roundRectPath(ctx, dx, y - 24, dw, 32, 7);
-        ctx.fill();
-        ctx.fillStyle = '#6B665D';
-        ctx.fillText(label, dx + 10, y);
-      }
-
-      // quote label
-      y += 52;
-      ctx.font = `700 19px ${sans}`;
-      ctx.fillStyle = ACCENT;
-      ctx.fillText(t.result.quoteLabel.toUpperCase(), ix, y);
-
-      // quote (shrink to 38px if it needs more than 3 lines)
-      let qFont = 46;
-      let qLineH = 58;
-      ctx.font = `italic 500 ${qFont}px ${serif}`;
-      let qLines = wrapLines(ctx, `“${quote}”`, iw);
-      if (qLines.length > 3) {
-        qFont = 38;
-        qLineH = 50;
-        ctx.font = `italic 500 ${qFont}px ${serif}`;
-        qLines = wrapLines(ctx, `“${quote}”`, iw);
-        qLines = qLines.slice(0, 5);
-      }
-      y += 44;
-      ctx.fillStyle = INK;
-      for (const ln of qLines) {
-        ctx.fillText(ln, ix, y + qFont * 0.8);
-        y += qLineH;
-      }
+      ctx.font = `600 ${tSize}px ${serif}`;
+      tLines.forEach((ln, i) => ctx.fillText(ln, W / 2, titleFirst + i * tLine));
 
       // divider
-      y += 4;
-      ctx.fillStyle = '#EFEBE2';
-      ctx.fillRect(ix, y, iw, 2);
-      y += 38;
+      ctx.fillStyle = LINE2;
+      ctx.fillRect(ix, rule1Y, iw, 2);
 
-      // metrics — three columns
-      const cols = [ix, ix + 304, ix + 608];
-      const vals = [metrics.top, metrics.picked, metrics.matches];
-      const lbls = [metrics.topLabel, metrics.pickedLabel, metrics.matchesLabel];
+      // metrics — three centered columns with hairline separators
+      const colW = iw / 3;
+      const centers = [ix + colW / 2, ix + colW * 1.5, ix + colW * 2.5];
+      ctx.fillStyle = LINE2;
+      ctx.fillRect(ix + colW, mTop - 4, 2, 108);
+      ctx.fillRect(ix + colW * 2, mTop - 4, 2, 108);
       for (let i = 0; i < 3; i += 1) {
-        ctx.textAlign = 'left';
-        ctx.font = `700 ${vals[i].length > 9 ? 44 : 56}px ${sans}`;
-        ctx.fillStyle = i === 0 ? ACCENT : INK;
-        ctx.fillText(vals[i], cols[i], y + 50);
-        ctx.font = `500 21px ${sans}`;
+        const m = metrics[i];
+        ctx.textAlign = 'center';
+        if (m.collecting) {
+          const sz = fitFont(ctx, m.collecting, 600, 30, serif, colW - 40, 20);
+          ctx.font = `600 ${sz}px ${serif}`;
+          ctx.fillStyle = i === 0 ? ACCENT : '#6F6A60';
+          ctx.fillText(m.collecting, centers[i], mTop + 40);
+        } else {
+          const val = m.value ?? '—';
+          const sz = fitFont(ctx, val, 600, 60, serif, colW - 36, 30);
+          ctx.font = `600 ${sz}px ${serif}`;
+          ctx.fillStyle = i === 0 ? ACCENT : INK;
+          ctx.fillText(val, centers[i], mTop + 56);
+        }
+        const lsz = fitFont(ctx, m.label, 500, 21, sans, colW - 28, 15);
+        ctx.font = `500 ${lsz}px ${sans}`;
         ctx.fillStyle = '#8A8377';
-        ctx.fillText(lbls[i], cols[i], y + 88);
-      }
-      y += 126;
-
-      // country strip
-      if (countryLine) {
-        ctx.fillStyle = '#F7F4EE';
-        roundRectPath(ctx, ix, y, iw, 60, 18);
-        ctx.fill();
-        ctx.font = `500 21px ${sans}`;
-        ctx.fillStyle = '#5C574E';
-        ctx.textAlign = 'left';
-        ctx.fillText(t.result.resonant, ix + 24, y + 38);
-        ctx.font = `700 21px ${sans}`;
-        ctx.fillStyle = INK;
-        ctx.textAlign = 'right';
-        ctx.fillText(countryLine, ix + iw - 24, y + 38);
+        ctx.fillText(m.label, centers[i], mTop + 92);
       }
 
-      // footer url
+      // second divider
+      ctx.fillStyle = LINE2;
+      ctx.fillRect(ix, rule2Y, iw, 2);
+
+      // visits row: label + country pills
+      ctx.textAlign = 'left';
+      if (hasVisits && visitsLabel) {
+        ctx.fillStyle = MUTE;
+        ctx.font = `600 22px ${sans}`;
+        ctx.fillText(visitsLabel, ix, vY + 30);
+        const startX = ix + ctx.measureText(visitsLabel).width + 20;
+        let pillX = startX;
+        const pillH = 42;
+        const pillY = vY + 2;
+        ctx.font = `600 20px ${sans}`;
+        const drawPill = (text: string, strong: boolean) => {
+          const tw = ctx.measureText(text).width + 26;
+          if (pillX + tw > ix + iw) return;
+          ctx.fillStyle = '#F1EDE5';
+          roundRectPath(ctx, pillX, pillY, tw, pillH, 21);
+          ctx.fill();
+          ctx.fillStyle = strong ? INK : '#6B665D';
+          ctx.fillText(text, pillX + 13, pillY + 28);
+          pillX += tw + 8;
+        };
+        for (const v of visits) drawPill(`${v.country} ${v.count}`, true);
+        if (moreLabel) drawPill(moreLabel, false);
+      } else {
+        ctx.fillStyle = FAINT;
+        ctx.font = `500 22px ${sans}`;
+        ctx.fillText(t.result.resonantEmpty, ix + 6, vY + 30);
+      }
+
+      // footer
       ctx.textAlign = 'center';
       ctx.font = `600 25px ${sans}`;
       ctx.fillStyle = MUTE;
-      ctx.fillText(`dearhand.com/h/${code}`, W / 2, 1298);
+      ctx.fillText(`dearhand.com/h/${code}`, W / 2, 1306);
 
       const dataUrl = canvas.toDataURL('image/png');
       setPreview(dataUrl);
@@ -401,40 +439,18 @@ export function ResultActions({ t, locale, code, imageUrl, isDemo, metaType, met
 
   return (
     <>
-      <div className="dhw-btnrow">
-        <Link href="/" className="dhw-btn-ghost">
-          {t.result.voteNow}
-        </Link>
-        <button type="button" className="dhw-btn-dark" onClick={() => void saveStory()} disabled={saving}>
-          <DownloadIcon />
-          <span style={{ marginLeft: 6 }}>{saving ? t.common.loading : t.result.saveStory}</span>
+      <div className="dhw-actions">
+        <button type="button" className="dhw-pill-dark dhw-story-btn" onClick={() => void saveStory()} disabled={saving}>
+          {saving ? <span className="dhw-step-spin dhw-step-spin--light" aria-hidden="true" /> : <DownloadIcon size={18} />}
+          <span>{saving ? t.common.loading : t.result.saveStory}</span>
         </button>
-      </div>
-
-      <div className="dhw-saveline">
-        <span className="dhw-saveline-main">
-          <strong>dearhand.com/h/{code}</strong>
-        </span>
-        <span className="dhw-saveline-right">
-          <button type="button" className="dhw-textlink" onClick={() => void copyLink()}>
-            <CopyIcon />
-            {copied ? t.result.copied : t.result.copyLink}
-          </button>
-          <button type="button" className={`dhw-textlink ${hasToken ? 'danger' : 'muted'}`} onClick={askDelete}>
-            {t.result.deleteLabel}
-          </button>
-        </span>
-      </div>
-      <div className="dhw-saveline" style={{ marginTop: 6, justifyContent: 'space-between' }}>
-        <span className="dhw-saveline-main" style={{ fontSize: 10.5 }}>
-          {t.result.deleteAnytime}
-        </span>
-        {/* FUTURE (Google Auth): when Google sign-in ships, restore a working “Save w/ Google” button
-            here. The dictionary keys result.saveGoogle / result.saveGoogleSoon are kept for that;
-            the placeholder toast was removed so the card never shows a dead button. */}
-        <span className="dhw-saveline-main" style={{ fontSize: 10.5 }}>
-          {t.result.bookmarkHint}
-        </span>
+        <button type="button" className="dhw-pill-outline" onClick={() => void copyLink()}>
+          <CopyIcon size={15} />
+          <span>{copied ? t.result.copied : t.result.copyLink}</span>
+        </button>
+        <button type="button" className={`dhw-dellink ${hasToken ? '' : 'muted'}`} onClick={askDelete}>
+          {t.result.deleteLabel}
+        </button>
       </div>
 
       {/* delete confirmation */}
@@ -444,7 +460,7 @@ export function ResultActions({ t, locale, code, imageUrl, isDemo, metaType, met
             <h3>{t.result.deleteTitle}</h3>
             <p>{t.result.deleteBody}</p>
             <div className="dhw-sheet-actions">
-              <button type="button" className="dhw-btn-ghost" onClick={() => setDeleteOpen(false)}>
+              <button type="button" className="dhw-pill-outline" onClick={() => setDeleteOpen(false)}>
                 {t.result.deleteCancel}
               </button>
               <button type="button" className="dhw-btn-accent" disabled={deleting} onClick={() => void confirmDelete()}>
@@ -470,10 +486,10 @@ export function ResultActions({ t, locale, code, imageUrl, isDemo, metaType, met
               <img src={preview} alt={t.result.saveStory} />
             </div>
             <div className="dhw-sheet-actions">
-              <a className="dhw-btn-ghost" href={preview} download={`dearhand-${code}.png`}>
+              <a className="dhw-pill-outline" href={preview} download={`dearhand-${code}.png`}>
                 {t.result.saveStory}
               </a>
-              <button type="button" className="dhw-btn-dark" onClick={() => setPreview(null)}>
+              <button type="button" className="dhw-pill-dark" onClick={() => setPreview(null)}>
                 {t.result.close}
               </button>
             </div>

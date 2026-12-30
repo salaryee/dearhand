@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { BoostCard } from '@/components/gallery/BoostCard';
 import { CountUpValue } from '@/components/gallery/CountUpValue';
 import { LanguageSwitcher } from '@/components/gallery/LanguageSwitcher';
-import { ResultActions } from '@/components/gallery/ResultActions';
+import { ResultActions, type ResultMetric } from '@/components/gallery/ResultActions';
 import { COOKIE_VID, GALLERY } from '@/lib/gallery/config';
 import { fmt, getDict } from '@/lib/gallery/i18n';
 import { getServerLocale } from '@/lib/gallery/server-locale';
@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-/** Screen 4 — shareable archive result card (/h/[code]). Deleted codes are answered with 410 by middleware.ts. */
+/** Screen 06 — shareable archive result card (/h/[code]). Deleted codes are answered with 410 by middleware.ts. */
 export default async function ArchivePage({
   params,
   searchParams,
@@ -66,27 +66,28 @@ export default async function ArchivePage({
   const amongLabel = hand.gender === 'F' ? t.result.amongF : t.result.amongM;
   const pickedLabel = stats.pickedBy === 'men' ? t.result.pickedByMen : t.result.pickedByWomen;
 
-  // Minimum-sample guard: show a percentile only after MIN_MATCHES_FOR_RANK duels,
-  // and a picked-by percentage only after MIN_OPP_VOTES_FOR_PICK opposite-gender votes.
+  // Minimum-sample guard: show a percentile only after MIN_MATCHES_FOR_RANK duels (N<20 → collecting),
+  // and a picked-by percentage only after MIN_OPP_VOTES_FOR_PICK opposite-gender votes (M<10 → collecting).
   const minMatches = GALLERY.minMatchesForRank;
   const minPicks = GALLERY.minOppVotesForPick;
-  const collectingTop = stats.matches < minMatches;
-  const collectingPick = stats.pickedTotal < minPicks;
-  const topText = collectingTop
-    ? fmt(t.result.collectingTop, { n: stats.matches, need: minMatches })
-    : stats.topPercent === null
-      ? t.result.emptyStat
-      : fmt(t.result.top, { p: stats.topPercent });
-  const pickedText = collectingPick
-    ? fmt(t.result.collectingPick, { m: stats.pickedTotal, need: minPicks })
-    : stats.pickedPct === null
-      ? t.result.emptyStat
-      : `${stats.pickedPct}%`;
-  const matchesText = String(stats.matches);
-  const countryLine = stats.topCountries.length
-    ? stats.topCountries.map((c) => `${c.country} ${c.rate}%`).join(' · ')
-    : null;
-  const stamp = `${hand.country} · ${hand.registeredYm} · ${t.ageBands[hand.ageBand]}`;
+  const collectingTop = stats.matches < minMatches || stats.topPercent === null;
+  const collectingPick = stats.pickedTotal < minPicks || stats.pickedPct === null;
+
+  const metrics: [ResultMetric, ResultMetric, ResultMetric] = [
+    collectingTop
+      ? { value: null, label: `${amongLabel} ${stats.matches}/${minMatches}`, collecting: t.result.collectingEarly }
+      : { value: fmt(t.result.top, { p: stats.topPercent ?? 0 }), label: amongLabel, collecting: null },
+    collectingPick
+      ? { value: null, label: `${pickedLabel} ${stats.pickedTotal}/${minPicks}`, collecting: t.result.collectingEarly }
+      : { value: `${stats.pickedPct ?? 0}%`, label: pickedLabel, collecting: null },
+    { value: String(stats.matches), label: t.result.matches, collecting: null },
+  ];
+
+  const visitsLabel = stats.visitorCountryCount > 0 ? fmt(t.result.visitedCountries, { n: stats.visitorCountryCount }) : null;
+  const moreCount = Math.max(0, stats.visitorCountryCount - stats.visitorCountries.length);
+  const moreLabel = moreCount > 0 ? fmt(t.result.moreCountries, { n: moreCount }) : null;
+
+  const noText = `NO. ${hand.code.toUpperCase()} · ${hand.registeredYm}`;
   const justAdded = searchParams?.new === '1';
   const refParam = typeof searchParams?.ref === 'string' ? searchParams.ref.slice(0, 40) : null;
 
@@ -97,104 +98,93 @@ export default async function ArchivePage({
           {t.common.wordmark}
         </Link>
         <div className="dhw-top-right">
-          <span className="dhw-edition">
-            {t.result.archiveLabel} · #{hand.code.toUpperCase()}
-          </span>
+          <span className="dhw-codepill">/h/{hand.code}</span>
           <LanguageSwitcher locale={locale} label={t.common.langSwitch} />
         </div>
       </header>
 
-      {justAdded && <p className="dhw-justadded">{t.result.justAdded}</p>}
+      <div className="dhw-main dhw-result-main">
+        {justAdded && <p className="dhw-justadded">{t.result.justAdded}</p>}
 
-      <article className="dhw-poster">
-        <div className="dhw-pframe">
-          <div className="dhw-pinner">
+        <article className="dhw-archive">
+          <div className="dhw-arc-head">
+            <span className="dhw-arc-eyebrow">
+              {t.result.archiveEyebrow}
+              {hand.isDemo ? ` · ${t.result.demoTag}` : ''}
+            </span>
+            <span className="dhw-arc-no">{noText}</span>
+          </div>
+
+          <div className="dhw-arc-photo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={hand.imageUrl} alt={`${t.handTypes[hand.handType]} · ${genderLabel}`} />
-            <span className="dhw-stamp">{stamp}</span>
-            <span className="dhw-verified">{t.result.liveCamera}</span>
           </div>
-        </div>
-        <div className="dhw-pbody">
-          <div className="dhw-metaline">
-            <strong>{t.handTypes[hand.handType]}</strong>
-            <span>· {genderLabel}</span>
-            {hand.isDemo && <span className="dhw-demochip">{t.result.demoTag}</span>}
-          </div>
-          <div className="dhw-quotelabel">{t.result.quoteLabel}</div>
-          <blockquote className="dhw-quote">“{hand.note}”</blockquote>
 
-          <div className="dhw-divider" />
+          <h1 className="dhw-arc-title">{hand.note}</h1>
+
+          <div className="dhw-arc-rule" />
 
           <div className="dhw-metrics">
-            <div className="dhw-metric">
-              {collectingTop ? (
-                <div className="dhw-metric-val pending collecting">{topText}</div>
-              ) : (
-                <CountUpValue className="dhw-metric-val accent" text={topText} />
-              )}
-              <div className="dhw-metric-lbl">{amongLabel}</div>
-            </div>
-            <div className="dhw-metric">
-              {collectingPick ? (
-                <div className="dhw-metric-val pending collecting">{pickedText}</div>
-              ) : (
-                <CountUpValue className="dhw-metric-val" text={pickedText} />
-              )}
-              <div className="dhw-metric-lbl">{pickedLabel}</div>
-            </div>
-            <div className="dhw-metric">
-              <CountUpValue className="dhw-metric-val" text={matchesText} />
-              <div className="dhw-metric-lbl">{t.result.matches}</div>
-            </div>
+            {metrics.map((m, i) => (
+              <div className="dhw-metric" key={i}>
+                {m.collecting ? (
+                  <div className="dhw-metric-val collecting">{m.collecting}</div>
+                ) : (
+                  <CountUpValue className={`dhw-metric-val ${i === 0 ? 'accent' : ''}`} text={m.value ?? ''} />
+                )}
+                <div className="dhw-metric-lbl">{m.label}</div>
+              </div>
+            ))}
           </div>
 
-          {countryLine ? (
-            <div className="dhw-cstrip">
-              <span>{t.result.resonant}</span>
-              <strong>{countryLine}</strong>
-            </div>
-          ) : (
-            <div className="dhw-cstrip empty">
-              <span>{t.result.resonantEmpty}</span>
-            </div>
-          )}
-        </div>
-      </article>
+          <div className="dhw-arc-rule" />
 
-      <BoostCard
-        t={t}
-        dailyVotes={progress.dailyVotes}
-        boostDailyVotes={progress.boostDailyVotes}
-        guaranteedRemaining={hand.guaranteedBoostRemaining ?? 0}
-      />
+          <div className="dhw-visits">
+            {visitsLabel ? (
+              <>
+                <span className="dhw-visits-lbl">{visitsLabel}</span>
+                <span className="dhw-visits-pills">
+                  {stats.visitorCountries.map((c) => (
+                    <span className="dhw-vpill" key={c.country}>
+                      <b>{c.country}</b> {c.count}
+                    </span>
+                  ))}
+                  {moreLabel && <span className="dhw-vpill more">{moreLabel}</span>}
+                </span>
+              </>
+            ) : (
+              <span className="dhw-visits-empty">{t.result.resonantEmpty}</span>
+            )}
+          </div>
+        </article>
 
-      <ResultActions
-        t={t}
-        locale={locale}
-        code={hand.code}
-        imageUrl={hand.imageUrl}
-        isDemo={hand.isDemo}
-        metaType={t.handTypes[hand.handType]}
-        metaGender={genderLabel}
-        quote={hand.note}
-        stamp={stamp}
-        metrics={{
-          top: topText,
-          topLabel: amongLabel,
-          picked: pickedText,
-          pickedLabel,
-          matches: matchesText,
-          matchesLabel: t.result.matches,
-        }}
-        countryLine={countryLine}
-        refParam={refParam}
-      />
+        <BoostCard
+          t={t}
+          dailyVotes={progress.dailyVotes}
+          boostDailyVotes={progress.boostDailyVotes}
+          guaranteedRemaining={hand.guaranteedBoostRemaining ?? 0}
+        />
 
-      <p className="dhw-privacy">
-        {t.common.privacyLabel}:{' '}
-        <a href="mailto:privacy@dearhand.com">privacy@dearhand.com</a>
-      </p>
+        <ResultActions
+          t={t}
+          locale={locale}
+          code={hand.code}
+          imageUrl={hand.imageUrl}
+          isDemo={hand.isDemo}
+          eyebrow={t.result.archiveEyebrow}
+          noText={noText}
+          title={hand.note}
+          metrics={metrics}
+          visits={stats.visitorCountries}
+          visitsLabel={visitsLabel}
+          moreLabel={moreLabel}
+          refParam={refParam}
+        />
+
+        <p className="dhw-privacy">
+          {t.common.privacyLabel}: <a href="mailto:privacy@dearhand.com">privacy@dearhand.com</a>
+        </p>
+      </div>
     </div>
   );
 }

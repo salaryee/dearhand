@@ -1,5 +1,5 @@
 /**
- * 5-locale dictionary for the warm-gallery MVP.
+ * 5-locale dictionary for the warm-gallery MVP (UI v1 — Kinfolk warm gallery).
  * Default + fallback = `en`. UI copy on the gallery screens (`/`, `/upload`, `/h/[code]`)
  * never uses the words "dating" / "소개팅" (see plan constraint).
  *
@@ -72,30 +72,38 @@ export type Dict = {
     error: string;
     backHome: string;
     privacyLabel: string;
+    close: string;
   };
   battle: {
+    eyebrow: string;
     headline: string;
-    subBlind: string;
+    revealEyebrow: string;
+    revealTitle: string;
+    hint: string;
     subReveal: string;
     subUnlocked: string;
     refBanner: string;
-    globalLabel: string;
     win: string;
-    newHand: string;
-    picked: string;
+    collecting: string;
+    pickedBadge: string;
+    quoteLabel: string;
     next: string;
-    hint: string;
     report: string;
     votingAs: string;
     woman: string;
     man: string;
-    unlockTitle: string;
-    unlockBody: string;
-    unlockCta: string;
+    globalLabel: string;
+    demoTag: string;
     coldTitle: string;
     coldBody: string;
     coldCta: string;
-    demoTag: string;
+    unlockCta: string;
+    unlockEyebrow: string;
+    unlockTitle: string;
+    unlockBody: string;
+    unlockRow1: string;
+    unlockRow2: string;
+    unlockLater: string;
   };
   report: {
     title: string;
@@ -109,7 +117,7 @@ export type Dict = {
     done: string;
   };
   upload: {
-    eyebrow: string;
+    step: string;
     lockedTitle: string;
     lockedBody: string;
     lockedCta: string;
@@ -117,37 +125,44 @@ export type Dict = {
     qrTitle: string;
     qrBody: string;
     qrUseDevice: string;
-    galleryBlocked: string;
-    threeCheck: string;
-    guide: string;
+    camBack: string;
+    camTip: string;
+    timer: string;
+    safariHint: string;
     capture: string;
     retake: string;
     camError: string;
     camDenied: string;
     camRetry: string;
+    stepHandPending: string;
+    stepSafePending: string;
+    stepNotePending: string;
+    stepHandDone: string;
+    stepSafeDone: string;
+    stepNoteDoing: string;
+    stepNoteDone: string;
+    stepChecking: string;
     gender: string;
     female: string;
     male: string;
+    femaleF: string;
+    maleM: string;
     age: string;
     country: string;
+    countryAuto: string;
     handWork: string;
-    autoSaved: string;
     submit: string;
-    verifying: string;
-    verifySteps: string[];
     rejNotHand: string;
     rejUnsafe: string;
     rejSpoof: string;
     rejGeneric: string;
-    noteHint: string;
-    fillHint: string;
     retakeAfterReject: string;
     adultLabel: string;
-    adultHint: string;
     circuitOpen: string;
     ipLimit: string;
   };
   result: {
+    archiveEyebrow: string;
     archiveLabel: string;
     liveCamera: string;
     quoteLabel: string;
@@ -157,12 +172,14 @@ export type Dict = {
     pickedByMen: string;
     pickedByWomen: string;
     matches: string;
-    resonant: string;
+    collectingEarly: string;
+    visitedCountries: string;
+    moreCountries: string;
+    resonantEmpty: string;
     boostTitle: string;
     boostSub: string;
     boostPill: string;
     boostActive: string;
-    voteNow: string;
     saveStory: string;
     copyLink: string;
     copied: string;
@@ -172,8 +189,6 @@ export type Dict = {
     deleteConfirm: string;
     deleteCancel: string;
     deleteOnlyOwner: string;
-    saveGoogle: string;
-    saveGoogleSoon: string;
     notFoundTitle: string;
     notFoundBody: string;
     notFoundCta: string;
@@ -182,12 +197,6 @@ export type Dict = {
     close: string;
     demoTag: string;
     justAdded: string;
-    deleteAnytime: string;
-    emptyStat: string;
-    collectingTop: string;
-    collectingPick: string;
-    bookmarkHint: string;
-    resonantEmpty: string;
   };
   handTypes: Record<HandType, string>;
   ageBands: Record<AgeBand, string>;
@@ -210,30 +219,38 @@ const EN: Dict = {
     error: 'Something went wrong. Please try again.',
     backHome: 'Back to the gallery',
     privacyLabel: 'Removal requests',
+    close: 'Close',
   },
   battle: {
-    headline: 'Which hand catches your eye?',
-    subBlind: 'Pick one to start. It reveals right away.',
+    eyebrow: 'BLIND MATCH · NO LOGIN',
+    headline: 'Tap the hand that draws you in',
+    revealEyebrow: 'FIRST IMPRESSION REVEALED',
+    revealTitle: 'The hand you just picked',
+    hint: 'Tap a hand — its country and first impression are revealed.',
     subReveal: '{n} more picks and you can add your hand too.',
     subUnlocked: 'You can add your hand now',
+    refBanner: 'You came from a shared link. One pick and you can add your hand.',
     win: '{p}% win',
-    newHand: 'New here',
-    picked: 'Your pick',
-    next: 'Next matchup →',
-    hint: 'Hands are matched by gender',
-    report: 'Report photo',
+    collecting: 'Collecting samples',
+    pickedBadge: '{s} · Your pick',
+    quoteLabel: 'Warm one line',
+    next: 'See the next matchup →',
+    report: 'Report',
     votingAs: 'Your gender',
     woman: 'Woman',
     man: 'Man',
-    unlockTitle: 'You can add your hand now',
-    unlockBody: "You've made {n} picks. Add your hand back and get your first-impression line.",
-    unlockCta: 'Add my hand →',
+    globalLabel: 'Countries taking part',
+    demoTag: 'DEMO',
     coldTitle: 'No hands to show right now',
     coldBody: 'Check back in a bit. New hands come in every day.',
     coldCta: 'Refresh',
-    demoTag: 'DEMO',
-    refBanner: 'You came from a shared link. One pick and you can add your hand.',
-    globalLabel: 'Countries taking part',
+    unlockCta: 'Photograph my hand',
+    unlockEyebrow: 'UNLOCKED',
+    unlockTitle: 'Ready to leave your own first impression?',
+    unlockBody: 'Photos are taken with the camera, right here, right now.\nNo face needed — just your hand today.',
+    unlockRow1: 'Live camera only · Album upload blocked',
+    unlockRow2: '3-step AI check · hand back · safety · re-photo',
+    unlockLater: "I'll just keep voting",
   },
   report: {
     title: 'Report this photo',
@@ -247,7 +264,7 @@ const EN: Dict = {
     done: "Thanks. We'll take a look.",
   },
   upload: {
-    eyebrow: 'Live photos only',
+    step: 'STEP 2 / 2',
     lockedTitle: 'Make {n} picks to add your hand',
     lockedBody: 'Every pick makes the rankings fairer. Your progress is saved on this device.',
     lockedCta: 'Start picking →',
@@ -256,37 +273,44 @@ const EN: Dict = {
     qrBody:
       "Scan the QR code with your phone camera. You can't pick from your album — hands are taken right here, live.",
     qrUseDevice: "Use this device's camera instead",
-    galleryBlocked: 'No album',
-    threeCheck: 'AI check',
-    guide: 'Fit the back of your hand inside the frame',
+    camBack: 'Rear camera',
+    camTip: 'Lay your hand on a desk and snap · A bright spot works best',
+    timer: '3s timer',
+    safariHint: "Camera won't open? Open in Safari",
     capture: 'Take photo',
     retake: 'Retake',
     camError: "Camera isn't available. Allow camera access and try again.",
     camDenied: 'Camera access is blocked. Allow it in your browser, then try again.',
     camRetry: 'Try again',
-    gender: 'Gender (required)',
+    stepHandPending: 'Hand photo check',
+    stepSafePending: 'Safety & spoof check',
+    stepNotePending: 'One-line note',
+    stepHandDone: 'Hand photo confirmed',
+    stepSafeDone: 'Safety & spoof check passed',
+    stepNoteDoing: 'Writing your one-line note…',
+    stepNoteDone: 'Your one-line note is ready',
+    stepChecking: 'Checking…',
+    gender: 'Gender',
     female: 'Female',
     male: 'Male',
+    femaleF: 'Female (F)',
+    maleM: 'Male (M)',
     age: 'Age group',
-    country: 'Country (auto)',
-    handWork: 'What your hands do most (10)',
-    autoSaved: 'Auto-saved: {ym} · Real hand back, confirmed',
-    submit: 'Post and get one line',
-    verifying: 'Checking your photo…',
-    verifySteps: ['Is it a hand back', 'Is it clean and safe', "Isn't it a screen or a re-photo"],
+    country: 'Country',
+    countryAuto: 'auto-detected',
+    handWork: 'What your hands mostly do',
+    submit: 'Create my result card',
     rejNotHand: "We couldn't see your hand back clearly. Fit it inside the frame and take it again.",
     rejUnsafe: 'Just your hand back, nothing else in the photo. Please take it again.',
     rejSpoof: 'That looks like a photo of a screen or a print. Take a photo of your real hand now.',
     rejGeneric: "We couldn't confirm the photo. Please take another one.",
-    noteHint: 'Your first-impression line is written once from your hand record.',
-    fillHint: 'Choose every field to continue',
     retakeAfterReject: 'Retake photo',
     adultLabel: 'I am 18 or older, and this is my own hand.',
-    adultHint: 'Confirm your age to continue',
     circuitOpen: 'No more new spots today. Come back tomorrow.',
     ipLimit: "You've reached 3 checks today. Try again tomorrow.",
   },
   result: {
+    archiveEyebrow: 'DEARHAND ARCHIVE',
     archiveLabel: 'Hand Card',
     liveCamera: 'Taken live',
     quoteLabel: 'First-impression line',
@@ -296,23 +320,23 @@ const EN: Dict = {
     pickedByMen: 'Picked by men',
     pickedByWomen: 'Picked by women',
     matches: 'Matchups',
-    resonant: 'Most picked in',
+    collectingEarly: 'Collecting early samples',
+    visitedCountries: '{n} countries visited',
+    moreCountries: '+{n} more',
+    resonantEmpty: 'No votes from other countries yet',
     boostTitle: 'Pick 5 more and your hand shows up 10 more times',
     boostSub: 'Make 5 picks and your hand gets priority in the next matchup',
     boostPill: '{n} / 5 picks',
     boostActive: 'Guaranteed showings: +{r} left',
-    voteNow: 'Start picking',
-    saveStory: 'Save story card',
-    copyLink: 'Copy link',
+    saveStory: 'Save story card PNG',
+    copyLink: 'Copy unique link',
     copied: 'Link copied',
-    deleteLabel: 'Delete',
+    deleteLabel: 'Delete now with delete token',
     deleteTitle: 'Delete this hand?',
     deleteBody: "Your hand and card are gone right away. You can't undo this.",
     deleteConfirm: 'Delete for good',
     deleteCancel: 'Keep it',
     deleteOnlyOwner: 'You can only delete this hand on the device where you uploaded it.',
-    saveGoogle: 'Save with Google',
-    saveGoogleSoon: 'Coming soon. For now, bookmark the link.',
     notFoundTitle: 'This hand is no longer public',
     notFoundBody: 'The owner removed it or it was hidden after reports. Plenty of other hands are waiting.',
     notFoundCta: 'See other hands →',
@@ -321,12 +345,6 @@ const EN: Dict = {
     close: 'Close',
     demoTag: 'Demo',
     justAdded: 'Your hand is up. Share your link to get votes faster.',
-    deleteAnytime: 'Delete anytime',
-    emptyStat: '—',
-    collectingTop: 'Still collecting votes ({n}/{need})',
-    collectingPick: 'Collecting votes ({m}/{need})',
-    bookmarkHint: 'Bookmark this page to come back anytime',
-    resonantEmpty: 'No votes from other countries yet',
   },
   handTypes: {
     keyboard_office: 'Keyboard & Office',
@@ -368,30 +386,38 @@ const KO: Dict = {
     error: '문제가 생겼어요. 다시 시도해 주세요.',
     backHome: '갤러리로 돌아가기',
     privacyLabel: '삭제 요청',
+    close: '닫기',
   },
   battle: {
-    headline: '어느 손이 더 끌리나요?',
-    subBlind: '먼저 하나 골라보세요. 정체는 바로 공개돼요.',
+    eyebrow: 'BLIND MATCH · NO LOGIN',
+    headline: '끌리는 손에 탭해 보세요',
+    revealEyebrow: 'FIRST IMPRESSION REVEALED',
+    revealTitle: '방금 고른 손의 첫인상',
+    hint: '탭하면 국가와 첫인상이 공개돼요',
     subReveal: '{n}번 더 고르면 내 손도 올릴 수 있어요.',
     subUnlocked: '이제 내 손도 올릴 수 있어요',
+    refBanner: '공유 링크로 오셨어요. 한 번 골라 주시면 내 손을 올릴 수 있어요.',
     win: '승률 {p}%',
-    newHand: '새로 올라옴',
-    picked: '내 선택',
-    next: '다음 대결 →',
-    hint: '같은 성별끼리 비교해요',
-    report: '사진 신고',
+    collecting: '표본 수집 중',
+    pickedBadge: '{s} · 선택됨',
+    quoteLabel: '따뜻한 한 줄',
+    next: '다음 대결 보기 →',
+    report: '신고',
     votingAs: '내 성별',
     woman: '여성',
     man: '남성',
-    unlockTitle: '이제 내 손도 올릴 수 있어요',
-    unlockBody: '{n}번 골라 주셨어요. 내 손등도 올리고 첫인상 한 줄 받아 보세요.',
-    unlockCta: '내 손 올리기 →',
+    globalLabel: '참여 중인 나라',
+    demoTag: '데모',
     coldTitle: '지금은 보여줄 손이 없어요',
     coldBody: '잠시 뒤 다시 들러 주세요. 새 손이 매일 올라와요.',
     coldCta: '다시 불러오기',
-    demoTag: '데모',
-    refBanner: '공유 링크로 오셨어요. 한 번 골라 주시면 내 손을 올릴 수 있어요.',
-    globalLabel: '참여 중인 나라',
+    unlockCta: '내 손등 촬영하기',
+    unlockEyebrow: 'UNLOCKED',
+    unlockTitle: '이제 내 손의 첫인상을 남겨볼까요?',
+    unlockBody: '사진은 지금 이 순간 카메라로만 찍어요.\n얼굴 없이도 오늘의 내 손을 기록할 수 있어요.',
+    unlockRow1: '실시간 촬영 전용 · 갤러리 업로드 차단',
+    unlockRow2: 'AI 3중 안심 확인 · 손등 · 유해 · 재촬영 검사',
+    unlockLater: '계속 대결만 볼게요',
   },
   report: {
     title: '사진 신고하기',
@@ -405,7 +431,7 @@ const KO: Dict = {
     done: '감사해요. 확인해 볼게요.',
   },
   upload: {
-    eyebrow: '직접 찍은 사진만',
+    step: 'STEP 2 / 2',
     lockedTitle: '{n}번 고르면 내 손을 올릴 수 있어요',
     lockedBody: '하나씩 고를 때마다 순위가 더 공정해져요. 지금까지 고른 기록은 이 기기에 저장돼요.',
     lockedCta: '지금 고르러 가기 →',
@@ -413,37 +439,44 @@ const KO: Dict = {
     qrTitle: '휴대폰으로 카메라를 열어 주세요',
     qrBody: '휴대폰 카메라로 QR을 찍어 주세요. 손등은 앨범에서 고를 수 없고, 지금 그 자리에서 직접 찍어야 해요.',
     qrUseDevice: '이 기기의 카메라로 계속하기',
-    galleryBlocked: '앨범 불가',
-    threeCheck: 'AI 확인',
-    guide: '점선 안에 손등을 맞춰 주세요',
+    camBack: '후면 카메라',
+    camTip: '손등은 책상에 내려놓고 찰칵 · 밝은 곳이 좋아요',
+    timer: '3s 타이머',
+    safariHint: '카메라가 안 열리면 Safari로 열기',
     capture: '손등 찍기',
     retake: '다시 찍기',
     camError: '카메라를 쓸 수 없어요. 카메라 권한을 허용하고 다시 시도해 주세요.',
     camDenied: '카메라 권한이 막혀 있어요. 브라우저에서 허용한 뒤 다시 시도해 주세요.',
     camRetry: '다시 시도',
-    gender: '성별 (필수)',
+    stepHandPending: '손등 사진 확인',
+    stepSafePending: '안심 · 도용 검사',
+    stepNotePending: '한 줄 인상 작성',
+    stepHandDone: '손등 사진 확인됨',
+    stepSafeDone: '안심 · 도용 검사 통과',
+    stepNoteDoing: '한 줄 인상 작성 중…',
+    stepNoteDone: '한 줄 인상 준비됨',
+    stepChecking: '확인 중…',
+    gender: '성별',
     female: '여성',
     male: '남성',
+    femaleF: '여성 (F)',
+    maleM: '남성 (M)',
     age: '연령대',
-    country: '국가 (자동)',
-    handWork: '내 손이 주로 하는 일 (10)',
-    autoSaved: '자동 기록: {ym} · 직접 찍은 손등이에요',
-    submit: '올리고 한 줄 평 받기',
-    verifying: '사진 확인 중…',
-    verifySteps: ['손등이 맞는지', '불건전한 내용은 없는지', '화면이나 사진을 다시 찍은 건 아닌지'],
+    country: '국가',
+    countryAuto: '자동 감지',
+    handWork: '손이 주로 하는 일',
+    submit: '내 결과 카드 만들기',
     rejNotHand: '손등이 잘 안 담겼어요. 점선 안에 손등을 맞춰 한 번 더 찍어 주세요.',
     rejUnsafe: '손등만 나온 사진이면 돼요. 다시 찍어 주세요.',
     rejSpoof: '화면이나 사진을 다시 찍은 것 같아요. 지금 손등을 바로 찍어 주세요.',
     rejGeneric: '사진을 확인하지 못했어요. 한 번 더 찍어 주세요.',
-    noteHint: '첫인상 한 줄은 내 손 기록으로 한 번만 만들어져요.',
-    fillHint: '항목을 모두 골라 주세요',
     retakeAfterReject: '다시 찍기',
-    adultLabel: '만 19세 이상이며, 본인 손등 사진이에요.',
-    adultHint: '연령 확인에 체크해 주세요',
+    adultLabel: '만 19세 이상 성인이며 본인 손입니다',
     circuitOpen: '오늘은 새로 올릴 수 있는 자리가 다 찼어요. 내일 다시 와 주세요.',
     ipLimit: '오늘은 3번까지 확인할 수 있어요. 내일 다시 시도해 주세요.',
   },
   result: {
+    archiveEyebrow: 'DEARHAND ARCHIVE',
     archiveLabel: '손등 카드',
     liveCamera: '직접 촬영',
     quoteLabel: '첫인상 한 줄',
@@ -453,23 +486,23 @@ const KO: Dict = {
     pickedByMen: '남성의 선택',
     pickedByWomen: '여성의 선택',
     matches: '대결',
-    resonant: '가장 많이 고른 나라',
+    collectingEarly: '초기 표본 수집 중',
+    visitedCountries: '{n}개국 방문',
+    moreCountries: '외 {n}개국',
+    resonantEmpty: '아직 다른 나라 투표는 없어요',
     boostTitle: '5번 더 고르면 내 손이 10번 더 노출돼요',
     boostSub: '5번 고르면 내 손이 다음 대결에 우선 올라가요',
     boostPill: '{n} / 5번',
     boostActive: '확정 노출 +{r}번 남음',
-    voteNow: '고르러 가기',
-    saveStory: '스토리 카드 저장',
-    copyLink: '링크 복사',
+    saveStory: '스토리 카드 PNG 저장',
+    copyLink: '고유 링크 복사',
     copied: '링크를 복사했어요',
-    deleteLabel: '삭제',
+    deleteLabel: '삭제 토큰으로 즉시 파기',
     deleteTitle: '이 손을 삭제할까요?',
     deleteBody: '손등과 카드가 바로 사라져요. 되돌릴 수 없어요.',
     deleteConfirm: '영구 삭제',
     deleteCancel: '그대로 두기',
     deleteOnlyOwner: '삭제는 등록한 기기에서만 할 수 있어요.',
-    saveGoogle: 'Google로 저장',
-    saveGoogleSoon: '준비 중이에요. 지금은 링크를 즐겨찾기로 저장해 두세요.',
     notFoundTitle: '이 손은 더 이상 공개되지 않아요',
     notFoundBody: '등록자가 삭제했거나 신고로 숨겨졌어요. 다른 손들이 기다리고 있어요.',
     notFoundCta: '다른 손 보러 가기 →',
@@ -478,12 +511,6 @@ const KO: Dict = {
     close: '닫기',
     demoTag: '데모',
     justAdded: '내 손이 올라갔어요. 링크를 공유하면 투표가 더 빨리 쌓여요.',
-    deleteAnytime: '언제든 삭제',
-    emptyStat: '—',
-    collectingTop: '아직 투표가 쌓이는 중이에요 ({n}/{need})',
-    collectingPick: '투표 쌓이는 중 ({m}/{need})',
-    bookmarkHint: '즐겨찾기해 두면 언제든 다시 볼 수 있어요',
-    resonantEmpty: '아직 다른 나라 투표는 없어요',
   },
   handTypes: {
     keyboard_office: '키보드 & 사무',
@@ -525,30 +552,38 @@ const JA: Dict = {
     error: '問題が起きました。もう一度お試しください。',
     backHome: 'ギャラリーに戻る',
     privacyLabel: '削除のご依頼',
+    close: '閉じる',
   },
   battle: {
-    headline: 'どの手が気になりますか？',
-    subBlind: 'まずはひとつ選んでみてください。選んだらすぐに正体が見えます。',
+    eyebrow: 'BLIND MATCH · NO LOGIN',
+    headline: '気になる手をタップしてみてください',
+    revealEyebrow: 'FIRST IMPRESSION REVEALED',
+    revealTitle: 'いま選んだ手の第一印象',
+    hint: 'タップすると国と第一印象が見えます',
     subReveal: 'あと {n} 回選ぶと、自分の手も載せられます。',
     subUnlocked: '自分の手も載せられるようになりました',
+    refBanner: '共有リンクから来ました。1 回選ぶと自分の手を載せられます。',
     win: '勝率 {p}%',
-    newHand: '新着',
-    picked: 'あなたの選択',
-    next: '次の対戦 →',
-    hint: '同性どうしで比べます',
-    report: '写真を報告',
+    collecting: 'サンプル収集中',
+    pickedBadge: '{s} · 選択中',
+    quoteLabel: 'やさしいひと言',
+    next: '次の対戦を見る →',
+    report: '通報',
     votingAs: 'あなたの性別',
     woman: '女性',
     man: '男性',
-    unlockTitle: '自分の手も載せられるようになりました',
-    unlockBody: '{n} 回選びました。手の甲を載せて、第一印象のひと言を受け取りましょう。',
-    unlockCta: '自分の手を載せる →',
+    globalLabel: '参加中の国',
+    demoTag: 'デモ',
     coldTitle: 'いま見せられる手がありません',
     coldBody: 'しばらくしてからもう一度のぞいてみてください。新しい手が毎日増えています。',
     coldCta: '再読み込み',
-    demoTag: 'デモ',
-    refBanner: '共有リンクから来ました。1 回選ぶと自分の手を載せられます。',
-    globalLabel: '参加中の国',
+    unlockCta: '手の甲を撮影する',
+    unlockEyebrow: 'UNLOCKED',
+    unlockTitle: '自分の手の第一印象を残してみませんか？',
+    unlockBody: '写真はこの瞬間、カメラで撮るだけ。\n顔が写らなくても、今日の自分の手を残せます。',
+    unlockRow1: 'その場で撮影のみ · アルバムからのアップロード不可',
+    unlockRow2: 'AI 3 段階チェック · 手の甲 · 安全 · 撮り直し',
+    unlockLater: '対戦だけ見続ける',
   },
   report: {
     title: 'この写真を報告',
@@ -562,7 +597,7 @@ const JA: Dict = {
     done: 'ありがとうございます。確認します。',
   },
   upload: {
-    eyebrow: 'その場で撮った写真だけ',
+    step: 'STEP 2 / 2',
     lockedTitle: '{n} 回選ぶと自分の手を載せられます',
     lockedBody: '選ぶたびに、本物の手の順位が公平になっていきます。選んだ記録はこの端末に保存されます。',
     lockedCta: '今すぐ選ぶ →',
@@ -571,37 +606,44 @@ const JA: Dict = {
     qrBody:
       'スマホのカメラで QR コードを読み取ってください。アルバムからは選べません。手の甲はその場で撮影します。',
     qrUseDevice: 'この端末のカメラを使う',
-    galleryBlocked: 'アルバム不可',
-    threeCheck: 'AI チェック',
-    guide: '点線の枠に手の甲を合わせてください',
+    camBack: '背面カメラ',
+    camTip: '手の甲は机に置いてパシャリ · 明るい場所がおすすめ',
+    timer: '3秒タイマー',
+    safariHint: 'カメラが開かないときは Safari で開く',
     capture: '手の甲を撮る',
     retake: '撮り直す',
     camError: 'カメラを使えません。カメラの許可を確認して、もう一度お試しください。',
     camDenied: 'カメラの利用がブロックされています。ブラウザで許可してから、もう一度お試しください。',
     camRetry: 'もう一度試す',
-    gender: '性別（必須）',
+    stepHandPending: '手の甲の写真チェック',
+    stepSafePending: '安全・不正利用チェック',
+    stepNotePending: 'ひと言の作成',
+    stepHandDone: '手の甲の写真を確認',
+    stepSafeDone: '安全・不正利用チェック合格',
+    stepNoteDoing: 'ひと言を書いています…',
+    stepNoteDone: 'ひと言の準備ができました',
+    stepChecking: '確認中…',
+    gender: '性別',
     female: '女性',
     male: '男性',
+    femaleF: '女性 (F)',
+    maleM: '男性 (M)',
     age: '年齢層',
-    country: '国（自動）',
-    handWork: '手が主にしていること（10）',
-    autoSaved: '自動保存：{ym} · その場で撮った手の甲です',
-    submit: '載せてひと言を受け取る',
-    verifying: '写真を確認中…',
-    verifySteps: ['手の甲かどうか', '不適切な内容がないか', '画面や写真を撮り直したものではないか'],
+    country: '国',
+    countryAuto: '自動検出',
+    handWork: '手が主にしていること',
+    submit: '結果カードを作る',
     rejNotHand: '手の甲がはっきり写っていません。点線の枠に合わせて、もう一度撮ってください。',
     rejUnsafe: '手の甲だけが写った写真で大丈夫です。もう一度撮ってください。',
     rejSpoof: '画面や写真を撮ったもののようです。今、手の甲をそのまま撮ってください。',
     rejGeneric: '写真を確認できませんでした。もう一度撮ってください。',
-    noteHint: '第一印象のひと言は、手の記録から一度だけ作られます。',
-    fillHint: 'すべての項目を選んでください',
     retakeAfterReject: '撮り直す',
     adultLabel: '18 歳以上で、自分の手の甲の写真です。',
-    adultHint: '年齢の確認にチェックしてください',
     circuitOpen: '今日は新しく載せられる枠がいっぱいです。また明日来てください。',
     ipLimit: '今日の確認は 3 回までです。また明日お試しください。',
   },
   result: {
+    archiveEyebrow: 'DEARHAND ARCHIVE',
     archiveLabel: '手の甲カード',
     liveCamera: 'その場で撮影',
     quoteLabel: '第一印象のひと言',
@@ -611,23 +653,23 @@ const JA: Dict = {
     pickedByMen: '男性の選択',
     pickedByWomen: '女性の選択',
     matches: '対戦',
-    resonant: '一番選ばれた国',
+    collectingEarly: '初期サンプルを収集中',
+    visitedCountries: '{n} か国が訪問',
+    moreCountries: '他 {n} か国',
+    resonantEmpty: 'まだほかの国の投票はありません',
     boostTitle: 'あと 5 回選ぶと、あなたの手が 10 回多く表示されます',
     boostSub: '5 回選ぶと、あなたの手が次の対戦に優先して出ます',
     boostPill: '{n} / 5 回',
     boostActive: '確定表示 あと {r} 回',
-    voteNow: '選びに行く',
-    saveStory: 'ストーリーカードを保存',
-    copyLink: 'リンクをコピー',
+    saveStory: 'ストーリーカード PNG 保存',
+    copyLink: '専用リンクをコピー',
     copied: 'リンクをコピーしました',
-    deleteLabel: '削除',
+    deleteLabel: '削除トークンですぐ削除',
     deleteTitle: 'この手を削除しますか？',
     deleteBody: '手とカードはすぐに消えます。元には戻せません。',
     deleteConfirm: '完全に削除',
     deleteCancel: '残す',
     deleteOnlyOwner: '削除できるのは、載せた端末だけです。',
-    saveGoogle: 'Google で保存',
-    saveGoogleSoon: '準備中です。今はリンクをブックマークしてください。',
     notFoundTitle: 'この手はもう公開されていません',
     notFoundBody: '本人が削除したか、報告で非表示になりました。ほかの手が待っています。',
     notFoundCta: 'ほかの手を見る →',
@@ -636,12 +678,6 @@ const JA: Dict = {
     close: '閉じる',
     demoTag: 'デモ',
     justAdded: 'あなたの手が載りました。リンクを共有すると投票が早く集まります。',
-    deleteAnytime: 'いつでも削除',
-    emptyStat: '—',
-    collectingTop: 'まだ投票を集めています ({n}/{need})',
-    collectingPick: '投票を集めています ({m}/{need})',
-    bookmarkHint: 'ブックマークしておくといつでも見られます',
-    resonantEmpty: 'まだほかの国の投票はありません',
   },
   handTypes: {
     keyboard_office: 'キーボード・事務',
@@ -683,30 +719,38 @@ const ES: Dict = {
     error: 'Algo salió mal. Inténtalo de nuevo.',
     backHome: 'Volver a la galería',
     privacyLabel: 'Solicitudes de eliminación',
+    close: 'Cerrar',
   },
   battle: {
-    headline: '¿Qué mano te atrae más?',
-    subBlind: 'Elige una para empezar. La identidad se muestra al instante.',
+    eyebrow: 'BLIND MATCH · NO LOGIN',
+    headline: 'Toca la mano que te llame',
+    revealEyebrow: 'FIRST IMPRESSION REVEALED',
+    revealTitle: 'La primera impresión de tu elección',
+    hint: 'Toca una mano y verás su país y su primera impresión',
     subReveal: 'Elige {n} veces más y también podrás subir tu mano.',
     subUnlocked: 'Ya puedes subir tu mano',
+    refBanner: 'Llegaste desde un enlace compartido. Con una elección ya puedes subir tu mano.',
     win: '{p}% de victorias',
-    newHand: 'Nueva',
-    picked: 'Tu elección',
-    next: 'Siguiente duelo →',
-    hint: 'Se comparan manos del mismo género',
-    report: 'Denunciar foto',
+    collecting: 'Recogiendo muestras',
+    pickedBadge: '{s} · Elegida',
+    quoteLabel: 'Una frase cálida',
+    next: 'Ver el siguiente duelo →',
+    report: 'Denunciar',
     votingAs: 'Tu género',
     woman: 'Mujer',
     man: 'Hombre',
-    unlockTitle: 'Ya puedes subir tu mano',
-    unlockBody: 'Ya elegiste {n} veces. Sube el dorso de tu mano y recibe tu frase de primera impresión.',
-    unlockCta: 'Subir mi mano →',
+    globalLabel: 'Países que participan',
+    demoTag: 'DEMO',
     coldTitle: 'Ahora no hay manos para mostrar',
     coldBody: 'Vuelve en un rato. Cada día llegan manos nuevas.',
     coldCta: 'Actualizar',
-    demoTag: 'DEMO',
-    refBanner: 'Llegaste desde un enlace compartido. Con una elección ya puedes subir tu mano.',
-    globalLabel: 'Países que participan',
+    unlockCta: 'Fotografiar mi mano',
+    unlockEyebrow: 'UNLOCKED',
+    unlockTitle: '¿Listo para dejar tu propia primera impresión?',
+    unlockBody: 'La foto se toma con la cámara, aquí y ahora.\nSin rostro: solo tu mano de hoy.',
+    unlockRow1: 'Solo cámara en vivo · Subida desde galería bloqueada',
+    unlockRow2: 'Control de IA en 3 pasos · mano · seguridad · re-foto',
+    unlockLater: 'Seguir solo con los duelos',
   },
   report: {
     title: 'Denunciar esta foto',
@@ -720,7 +764,7 @@ const ES: Dict = {
     done: 'Gracias. Lo revisaremos.',
   },
   upload: {
-    eyebrow: 'Solo fotos recién tomadas',
+    step: 'STEP 2 / 2',
     lockedTitle: 'Elige {n} veces para subir tu mano',
     lockedBody: 'Cada elección hace más justo el ranking de manos reales. Tu avance se guarda en este dispositivo.',
     lockedCta: 'Empezar a elegir →',
@@ -729,37 +773,44 @@ const ES: Dict = {
     qrBody:
       'Escanea el código QR con la cámara de tu móvil. No puedes elegir una foto de la galería: la mano se toma aquí mismo, en vivo.',
     qrUseDevice: 'Usar la cámara de este dispositivo',
-    galleryBlocked: 'Sin galería',
-    threeCheck: 'Control con IA',
-    guide: 'Coloca el dorso de tu mano dentro del marco',
+    camBack: 'Cámara trasera',
+    camTip: 'Apoya la mano en la mesa y dispara · Mejor con buena luz',
+    timer: 'Temporizador 3s',
+    safariHint: '¿No se abre la cámara? Ábrelo en Safari',
     capture: 'Tomar foto',
     retake: 'Repetir',
     camError: 'La cámara no está disponible. Permite el acceso y vuelve a intentarlo.',
     camDenied: 'El acceso a la cámara está bloqueado. Permítelo en tu navegador y vuelve a intentarlo.',
     camRetry: 'Reintentar',
-    gender: 'Género (obligatorio)',
+    stepHandPending: 'Control de la foto',
+    stepSafePending: 'Control de seguridad',
+    stepNotePending: 'Frase de una línea',
+    stepHandDone: 'Foto de la mano confirmada',
+    stepSafeDone: 'Control de seguridad y copia superado',
+    stepNoteDoing: 'Escribiendo tu frase…',
+    stepNoteDone: 'Tu frase está lista',
+    stepChecking: 'Comprobando…',
+    gender: 'Género',
     female: 'Mujer',
     male: 'Hombre',
+    femaleF: 'Mujer (F)',
+    maleM: 'Hombre (M)',
     age: 'Edad',
-    country: 'País (automático)',
-    handWork: 'Qué hacen más tus manos (10)',
-    autoSaved: 'Guardado automático: {ym} · Foto tomada aquí mismo',
-    submit: 'Subir y recibir mi frase',
-    verifying: 'Revisando tu foto…',
-    verifySteps: ['Que sea el dorso de una mano', 'Que sea limpia y segura', 'Que no sea una pantalla ni una re-foto'],
+    country: 'País',
+    countryAuto: 'detectado',
+    handWork: 'Qué hacen más tus manos',
+    submit: 'Crear mi tarjeta',
     rejNotHand: 'No se ve bien el dorso de tu mano. Colócalo dentro del marco y vuelve a tomarla.',
     rejUnsafe: 'Solo el dorso de tu mano, nada más en la foto. Vuelve a tomarla.',
     rejSpoof: 'Parece la foto de una pantalla o de un papel. Toma ahora una foto de tu mano real.',
     rejGeneric: 'No pudimos confirmar la foto. Toma otra, por favor.',
-    noteHint: 'Tu frase de primera impresión se escribe una sola vez a partir del registro de tu mano.',
-    fillHint: 'Elige todos los campos para continuar',
     retakeAfterReject: 'Repetir foto',
     adultLabel: 'Confirmo que tengo 18 años o más y que esta es mi propia mano.',
-    adultHint: 'Confirma tu edad para continuar',
     circuitOpen: 'Hoy ya se llenaron los cupos nuevos. Vuelve mañana.',
     ipLimit: 'Hoy ya se comprobó 3 veces. Inténtalo de nuevo mañana.',
   },
   result: {
+    archiveEyebrow: 'DEARHAND ARCHIVE',
     archiveLabel: 'Tarjeta de mano',
     liveCamera: 'Tomada en vivo',
     quoteLabel: 'Frase de primera impresión',
@@ -769,23 +820,23 @@ const ES: Dict = {
     pickedByMen: 'Elegida por hombres',
     pickedByWomen: 'Elegida por mujeres',
     matches: 'Duelos',
-    resonant: 'Donde más la eligen',
+    collectingEarly: 'Recogiendo muestras iniciales',
+    visitedCountries: '{n} países visitaron',
+    moreCountries: '+{n} países',
+    resonantEmpty: 'Aún no hay votos de otros países',
     boostTitle: 'Elige 5 veces más y tu mano aparece 10 veces más',
     boostSub: 'Con 5 elecciones, tu mano pasa primero al siguiente duelo',
     boostPill: '{n} / 5',
     boostActive: '+{r} apariciones aseguradas',
-    voteNow: 'Ir a elegir',
-    saveStory: 'Guardar tarjeta',
-    copyLink: 'Copiar enlace',
+    saveStory: 'Guardar tarjeta PNG',
+    copyLink: 'Copiar enlace único',
     copied: 'Enlace copiado',
-    deleteLabel: 'Eliminar',
+    deleteLabel: 'Eliminar ya con el token',
     deleteTitle: '¿Eliminar esta mano?',
     deleteBody: 'Tu mano y su tarjeta desaparecen al instante. No se puede deshacer.',
     deleteConfirm: 'Eliminar definitivamente',
     deleteCancel: 'Conservarla',
     deleteOnlyOwner: 'Solo puedes eliminar esta mano desde el dispositivo donde la subiste.',
-    saveGoogle: 'Guardar con Google',
-    saveGoogleSoon: 'Próximamente. Por ahora guarda el enlace en marcadores.',
     notFoundTitle: 'Esta mano ya no es pública',
     notFoundBody: 'Su dueño la eliminó o se ocultó tras varios reportes. Hay muchas otras esperando.',
     notFoundCta: 'Ver otras manos →',
@@ -794,12 +845,6 @@ const ES: Dict = {
     close: 'Cerrar',
     demoTag: 'Demo',
     justAdded: 'Tu mano ya está publicada. Comparte tu enlace para recibir votos más rápido.',
-    deleteAnytime: 'Eliminar cuando quieras',
-    emptyStat: '—',
-    collectingTop: 'Aún se están juntando votos ({n}/{need})',
-    collectingPick: 'Juntando votos ({m}/{need})',
-    bookmarkHint: 'Guarda esta página en marcadores para volver cuando quieras',
-    resonantEmpty: 'Aún no hay votos de otros países',
   },
   handTypes: {
     keyboard_office: 'Teclado y oficina',
@@ -841,30 +886,38 @@ const ZH_TW: Dict = {
     error: '出了問題，請再試一次。',
     backHome: '回到首頁',
     privacyLabel: '刪除申請',
+    close: '關閉',
   },
   battle: {
-    headline: '哪一隻手更吸引你？',
-    subBlind: '先選一隻看看。選完馬上揭曉。',
+    eyebrow: 'BLIND MATCH · NO LOGIN',
+    headline: '點一下最吸引你的那隻手',
+    revealEyebrow: 'FIRST IMPRESSION REVEALED',
+    revealTitle: '你剛剛選的手，第一印象',
+    hint: '點一下就會公開國家和第一印象',
     subReveal: '再選 {n} 次，也可以上傳你的手了。',
     subUnlocked: '現在可以上傳你的手了',
+    refBanner: '你是從分享連結來的。選 1 次就能上傳你的手。',
     win: '勝率 {p}%',
-    newHand: '新上架',
-    picked: '你的選擇',
-    next: '下一場 →',
-    hint: '同性別一起比較',
-    report: '檢舉照片',
+    collecting: '樣本收集中',
+    pickedBadge: '{s} · 已選擇',
+    quoteLabel: '溫暖的一句話',
+    next: '看下一場 →',
+    report: '檢舉',
     votingAs: '你的性別',
     woman: '女生',
     man: '男生',
-    unlockTitle: '現在可以上傳你的手了',
-    unlockBody: '你已經選了 {n} 次。上傳你的手背，領取一句第一印象吧。',
-    unlockCta: '上傳我的手 →',
+    globalLabel: '參與的國家',
+    demoTag: '示範',
     coldTitle: '現在沒有可看的手',
     coldBody: '等一下再回來看看。每天都有新的手上架。',
     coldCta: '重新整理',
-    demoTag: '示範',
-    refBanner: '你是從分享連結來的。選 1 次就能上傳你的手。',
-    globalLabel: '參與的國家',
+    unlockCta: '拍下我的手背',
+    unlockEyebrow: 'UNLOCKED',
+    unlockTitle: '想留下自己手的第一印象嗎？',
+    unlockBody: '照片只能在這一刻用相機拍下。\n不用露臉，也能記錄今天的手。',
+    unlockRow1: '只能現場拍攝 · 不能從相簿上傳',
+    unlockRow2: 'AI 三重安心檢查 · 手背 · 安全 · 翻拍',
+    unlockLater: '繼續只看對決',
   },
   report: {
     title: '檢舉這張照片',
@@ -878,7 +931,7 @@ const ZH_TW: Dict = {
     done: '謝謝，我們會確認。',
   },
   upload: {
-    eyebrow: '只收現場拍的照',
+    step: 'STEP 2 / 2',
     lockedTitle: '選 {n} 次就能上傳你的手',
     lockedBody: '每選一次，真實雙手的排名就更公平。選過的紀錄會存在這台裝置。',
     lockedCta: '現在去選 →',
@@ -886,37 +939,44 @@ const ZH_TW: Dict = {
     qrTitle: '用手機開啟相機',
     qrBody: '用手機相機掃描 QR 碼。不能從相簿挑，手背只能在這裡現場拍。',
     qrUseDevice: '用這台裝置的鏡頭',
-    galleryBlocked: '不能用相簿',
-    threeCheck: 'AI 確認',
-    guide: '把手背對準虛線框',
+    camBack: '後鏡頭',
+    camTip: '把手背放在桌上按一下 · 光線明亮的地方最好',
+    timer: '3 秒計時',
+    safariHint: '相機打不開嗎？用 Safari 開啟',
     capture: '拍手背',
     retake: '重拍',
     camError: '無法使用相機。請允許相機權限後再試一次。',
     camDenied: '相機權限被封鎖了。請在瀏覽器允許後再試一次。',
     camRetry: '再試一次',
-    gender: '性別（必填）',
+    stepHandPending: '確認手背照片',
+    stepSafePending: '安全 · 盜用檢查',
+    stepNotePending: '一句印象',
+    stepHandDone: '已確認手背照片',
+    stepSafeDone: '安全 · 盜用檢查通過',
+    stepNoteDoing: '正在寫一句印象…',
+    stepNoteDone: '一句印象已完成',
+    stepChecking: '確認中…',
+    gender: '性別',
     female: '女生',
     male: '男生',
+    femaleF: '女生 (F)',
+    maleM: '男生 (M)',
     age: '年齡層',
-    country: '國家（自動）',
-    handWork: '你的手主要在做什麼（10）',
-    autoSaved: '自動記錄：{ym} · 已確認是現場拍的手背',
-    submit: '上傳並拿一句評語',
-    verifying: '正在確認照片…',
-    verifySteps: ['是不是手背', '內容乾不乾淨、安不安全', '是不是翻拍螢幕或照片'],
+    country: '國家',
+    countryAuto: '自動偵測',
+    handWork: '你的手主要在做什麼',
+    submit: '製作我的結果卡',
     rejNotHand: '手背沒有拍清楚。請把手背對準框內再拍一次。',
     rejUnsafe: '只要手背的乾淨照片就好，請重拍。',
     rejSpoof: '看起來像翻拍螢幕或照片。請現在直接拍下你的手背。',
     rejGeneric: '無法確認這張照片，請再拍一次。',
-    noteHint: '第一印象的一句話，會依你的手部紀錄只產生一次。',
-    fillHint: '請選好每個欄位',
     retakeAfterReject: '重拍',
     adultLabel: '我確認已滿 18 歲，且這是本人手背。',
-    adultHint: '請勾選年齡確認以繼續',
     circuitOpen: '今天可以新上架的名額已滿，請明天再來。',
     ipLimit: '今天已確認 3 次，請明天再試。',
   },
   result: {
+    archiveEyebrow: 'DEARHAND ARCHIVE',
     archiveLabel: '手背卡片',
     liveCamera: '現場拍攝',
     quoteLabel: '第一印象的一句話',
@@ -926,23 +986,23 @@ const ZH_TW: Dict = {
     pickedByMen: '男生選擇',
     pickedByWomen: '女生選擇',
     matches: '對決',
-    resonant: '最多人選的國家',
+    collectingEarly: '正在收集初始樣本',
+    visitedCountries: '{n} 個國家造訪',
+    moreCountries: '其他 {n} 國',
+    resonantEmpty: '還沒有其他國家的投票',
     boostTitle: '再選 5 次，你的手會多曝光 10 次',
     boostSub: '選滿 5 次，你的手會優先出現在下一場對決',
     boostPill: '{n} / 5 次',
     boostActive: '保證曝光還剩 +{r} 次',
-    voteNow: '去挑選',
-    saveStory: '儲存故事卡',
-    copyLink: '複製連結',
+    saveStory: '儲存限時動態卡片 PNG',
+    copyLink: '複製專屬連結',
     copied: '已複製連結',
-    deleteLabel: '刪除',
+    deleteLabel: '用刪除權杖立即銷毀',
     deleteTitle: '要刪除這隻手嗎？',
     deleteBody: '你的手和卡片會立刻消失，無法復原。',
     deleteConfirm: '永久刪除',
     deleteCancel: '先留著',
     deleteOnlyOwner: '只能在當初上傳的裝置刪除。',
-    saveGoogle: '用 Google 儲存',
-    saveGoogleSoon: '即將推出。現在先把連結加入書籤吧。',
     notFoundTitle: '這隻手已經不公開了',
     notFoundBody: '已被本人刪除，或因為檢舉而隱藏。還有其他手在等你。',
     notFoundCta: '看其他手 →',
@@ -951,12 +1011,6 @@ const ZH_TW: Dict = {
     close: '關閉',
     demoTag: '示範',
     justAdded: '你的手上架了。分享連結，投票會累積得更快。',
-    deleteAnytime: '隨時可刪除',
-    emptyStat: '—',
-    collectingTop: '投票還在累積中 ({n}/{need})',
-    collectingPick: '投票累積中 ({m}/{need})',
-    bookmarkHint: '把這頁加入書籤，隨時都能回來看',
-    resonantEmpty: '還沒有其他國家的投票',
   },
   handTypes: {
     keyboard_office: '鍵盤與辦公',

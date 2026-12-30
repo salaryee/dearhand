@@ -8,7 +8,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fmt, type Dict } from '@/lib/gallery/i18n';
 import { AGE_BANDS, HAND_TYPES, type AgeBand, type Gender, type HandType, type Locale } from '@/lib/gallery/types';
 import { LanguageSwitcher } from './LanguageSwitcher';
-import { LockIcon } from './icons';
+import { HandGuide } from './HandGuide';
+import { CheckIcon, ChevronDown, CircleIcon, CloseIcon, DotIcon, FailIcon, LockIcon, TimerIcon } from './icons';
 
 type Props = {
   locale: Locale;
@@ -17,7 +18,6 @@ type Props = {
   votedCount: number;
   unlocked: boolean;
   initialCountry: string;
-  ym: string;
   /** `?ref=` source for a visitor without a session cookie yet (recorded via /api/session) */
   refCode?: string | null;
 };
@@ -25,10 +25,12 @@ type Props = {
 const MAX_SIDE = 720;
 const WEBP_QUALITY = 0.78;
 const JPEG_FALLBACK_QUALITY = 0.72;
+const TIMER_SECONDS = 3;
+const IN_APP_RE = /instagram|threads|kakaotalk|twitter|\bx\/[\d.]+/i;
 
 type DeviceMode = 'pending' | 'qr' | 'camera';
 type CamState = 'idle' | 'starting' | 'live' | 'captured' | 'denied' | 'error';
-type VerifyState = 'idle' | 'verifying' | 'rejected';
+type VerifyState = 'idle' | 'verifying' | 'pass' | 'rejected';
 
 const COUNTRY_CODES = [
   'KR', 'JP', 'US', 'GB', 'CA', 'AU', 'SG', 'PH', 'TH', 'VN', 'ID', 'MY', 'IN', 'TW', 'HK', 'CN',
@@ -36,7 +38,9 @@ const COUNTRY_CODES = [
   'DK', 'FI', 'PL', 'CZ', 'RO', 'GR', 'TR', 'IL', 'AE', 'SA', 'EG', 'ZA', 'NG', 'KE', 'BR', 'NZ', 'IE', 'HU',
 ];
 
-export function UploadExperience({ locale, t, threshold, votedCount, unlocked, initialCountry, ym, refCode = null }: Props) {
+const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
+
+export function UploadExperience({ locale, t, threshold, votedCount, unlocked, initialCountry, refCode = null }: Props) {
   const router = useRouter();
   const [deviceMode, setDeviceMode] = useState<DeviceMode>('pending');
   const [camState, setCamState] = useState<CamState>('idle');
@@ -47,9 +51,17 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
   const [country, setCountry] = useState<string>(initialCountry);
   const [adultConfirmed, setAdultConfirmed] = useState(false);
   const [verify, setVerify] = useState<VerifyState>('idle');
+  const [stage, setStage] = useState(0);
+  const [verifyId, setVerifyId] = useState<string | null>(null);
+  const [verifyKey, setVerifyKey] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [rejectReasons, setRejectReasons] = useState<string[]>([]);
   const [rejectOverride, setRejectOverride] = useState<string | null>(null);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [timerOn, setTimerOn] = useState(false);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [inApp, setInApp] = useState(false);
+  const [safariHref, setSafariHref] = useState<string | null>(null);
 
   // A visitor landing on /upload?ref=... without a cookie yet: mint the session + ref, then reload the gate.
   useEffect(() => {
@@ -65,8 +77,25 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
     };
   }, [refCode, router]);
 
+  // In-app browsers (Threads / Instagram / KakaoTalk / X) only: offer the "open in Safari" hint.
+  useEffect(() => {
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+    if (IN_APP_RE.test(ua)) {
+      setInApp(true);
+      try {
+        setSafariHref(`x-safari-${window.location.href}`);
+      } catch {
+        setSafariHref(null);
+      }
+    }
+  }, []);
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const keyRef = useRef('');
+  const inflightRef = useRef<{ key: string; promise: Promise<string | null> } | null>(null);
+  const autoTriedRef = useRef(false);
+  const countdownTimerRef = useRef<number | null>(null);
 
   const stopStream = useCallback(() => {
     if (streamRef.current) {
@@ -118,7 +147,10 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
     const coarse = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
     const desktop = !coarse && window.innerWidth >= 720;
     setDeviceMode(desktop ? 'qr' : 'camera');
-    return () => stopStream();
+    return () => {
+      stopStream();
+      if (countdownTimerRef.current) window.clearInterval(countdownTimerRef.current);
+    };
   }, [stopStream]);
 
   // attach the stream once it is live
@@ -129,19 +161,22 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
     }
   }, [camState]);
 
-  // start the camera as soon as we're in camera mode
+  // start the camera as soon as we're in camera mode (and not yet captured)
   useEffect(() => {
-    if (deviceMode === 'camera' && camState === 'idle') void startCamera();
-  }, [deviceMode, camState, startCamera]);
+    if (deviceMode === 'camera' && camState === 'idle' && !captured) void startCamera();
+  }, [deviceMode, camState, captured, startCamera]);
 
-  // QR code for the "open this page on your phone" panel
+  // QR code for the "open this page on your phone" panel (desktop only)
   useEffect(() => {
     if (deviceMode !== 'qr') return;
     let alive = true;
     const url = `${window.location.origin}/upload`;
     import('qrcode')
       .then(async (mod) => {
-        const QR = (mod as unknown as { default?: { toDataURL: (t: string, o?: object) => Promise<string> }; toDataURL?: (t: string, o?: object) => Promise<string> });
+        const QR = mod as unknown as {
+          default?: { toDataURL: (t: string, o?: object) => Promise<string> };
+          toDataURL?: (t: string, o?: object) => Promise<string>;
+        };
         const fn = QR.default?.toDataURL ?? QR.toDataURL;
         if (!fn) return;
         const dataUrl = await fn(url, {
@@ -165,10 +200,14 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
       dn = null;
     }
     const codes = COUNTRY_CODES.includes(initialCountry) ? COUNTRY_CODES : [initialCountry, ...COUNTRY_CODES];
-    return codes.map((c) => ({ code: c, name: dn?.of(c) ?? c }));
-  }, [locale, initialCountry]);
+    return codes.map((c) => ({
+      code: c,
+      name: dn?.of(c) ?? c,
+      label: c === initialCountry ? `${dn?.of(c) ?? c} (${c}) · ${t.upload.countryAuto}` : `${dn?.of(c) ?? c} (${c})`,
+    }));
+  }, [locale, initialCountry, t.upload.countryAuto]);
 
-  const capture = () => {
+  const capture = useCallback(() => {
     const v = videoRef.current;
     if (!v || !v.videoWidth) return;
     // Resize so the longest side is at most 720px, then encode as WebP 0.78 (≈40–80 KB).
@@ -187,64 +226,204 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
       dataUrl = canvas.toDataURL('image/jpeg', JPEG_FALLBACK_QUALITY);
     }
     stopStream();
+    autoTriedRef.current = false;
+    inflightRef.current = null;
+    setVerify('idle');
+    setStage(0);
+    setVerifyId(null);
+    setVerifyKey(null);
+    setSubmitting(false);
+    setRejectReasons([]);
+    setRejectOverride(null);
+    setCountdown(null);
     setCaptured(dataUrl);
     setCamState('captured');
+  }, [stopStream]);
+
+  const onShutter = () => {
+    if (camState !== 'live' || countdown !== null) return;
+    if (!timerOn) {
+      capture();
+      return;
+    }
+    // 3s timer — 3 · 2 · 1 countdown, then capture automatically.
+    let left = TIMER_SECONDS;
+    setCountdown(left);
+    if (countdownTimerRef.current) window.clearInterval(countdownTimerRef.current);
+    countdownTimerRef.current = window.setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        if (countdownTimerRef.current) window.clearInterval(countdownTimerRef.current);
+        countdownTimerRef.current = null;
+        setCountdown(null);
+        capture();
+      } else {
+        setCountdown(left);
+      }
+    }, 1000);
   };
 
   const retake = () => {
+    autoTriedRef.current = false;
+    inflightRef.current = null;
     setCaptured(null);
     setRejectReasons([]);
     setRejectOverride(null);
     setVerify('idle');
+    setStage(0);
+    setVerifyId(null);
+    setVerifyKey(null);
+    setSubmitting(false);
+    setCountdown(null);
     setCamState('idle'); // effect restarts the camera
   };
 
-  const canSubmit = Boolean(captured && gender && ageBand && handType && country && adultConfirmed) && verify === 'idle';
+  const eligible = Boolean(captured && gender && ageBand && handType && country && adultConfirmed);
+  const payloadKey = captured ? `${captured.length}:${country}:${gender ?? ''}:${ageBand ?? ''}:${handType ?? ''}` : '';
+  keyRef.current = payloadKey;
+
+  // Any field change after a verify result invalidates it (the pending row holds the old profile).
+  useEffect(() => {
+    if (verify !== 'idle' && verifyKey !== payloadKey) {
+      setVerify('idle');
+      setStage(0);
+      setVerifyId(null);
+      setVerifyKey(null);
+      setSubmitting(false);
+      setRejectReasons([]);
+      setRejectOverride(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payloadKey]);
+
+  const runVerify = useCallback(
+    (key: string, body: Record<string, unknown>): Promise<string | null> => {
+      setVerify('verifying');
+      setStage(0);
+      setRejectReasons([]);
+      setRejectOverride(null);
+      const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const timers = [
+        window.setTimeout(() => setStage((s) => Math.max(s, 1)), 420),
+        window.setTimeout(() => setStage((s) => Math.max(s, 2)), 900),
+      ];
+
+      const promise = (async (): Promise<string | null> => {
+        try {
+          const res = await fetch('/api/hands/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          const data = (await res.json().catch(() => ({}))) as {
+            pass?: boolean;
+            verifyId?: string;
+            reasons?: string[];
+            error?: string;
+            message?: string;
+          };
+          if (keyRef.current !== key) return null; // the form changed while checking → drop this result
+          if (!res.ok) {
+            if (data?.message) {
+              setRejectReasons([data.error ?? 'limit']);
+              setRejectOverride(data.message);
+            } else {
+              setRejectReasons(['generic']);
+            }
+            setVerify('rejected');
+            setSubmitting(false);
+            return null;
+          }
+          if (!data.pass) {
+            setRejectReasons(data.reasons ?? []);
+            setVerify('rejected');
+            setSubmitting(false);
+            return null;
+          }
+          // Let the three-step status play out briefly (✓ hand photo → ✓ safety → ● writing the line).
+          const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+          const wait = Math.max(0, 1350 - (now - t0));
+          if (wait > 0) await sleep(wait);
+          if (keyRef.current !== key) return null;
+          setStage(3);
+          setVerify('pass');
+          setVerifyId(data.verifyId ?? null);
+          setVerifyKey(key);
+          return data.verifyId ?? null;
+        } catch {
+          if (keyRef.current === key) {
+            setRejectReasons(['generic']);
+            setVerify('rejected');
+            setSubmitting(false);
+          }
+          return null;
+        } finally {
+          timers.forEach((id) => window.clearTimeout(id));
+          if (inflightRef.current?.key === key) inflightRef.current = null;
+        }
+      })();
+
+      inflightRef.current = { key, promise };
+      return promise;
+    },
+    [],
+  );
+
+  const verifyBody = useCallback(
+    () => ({ imageDataUrl: captured, country, ageBand, gender, handType, locale, adultConfirmed }),
+    [captured, country, ageBand, gender, handType, locale, adultConfirmed],
+  );
+
+  // Background verify as soon as the form is complete (adult confirmation included) — the form
+  // stays fully editable while the Vision check runs, and the button only commits the result.
+  useEffect(() => {
+    if (!eligible || verify !== 'idle' || autoTriedRef.current) return;
+    const key = keyRef.current;
+    if (inflightRef.current && inflightRef.current.key === key) return;
+    autoTriedRef.current = true;
+    void runVerify(key, verifyBody());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eligible, verify, runVerify]);
+
+  const commit = async (vid: string) => {
+    const res2 = await fetch('/api/hands', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ verifyId: vid }),
+    });
+    const data2 = (await res2.json().catch(() => ({}))) as { code?: string; deleteToken?: string; error?: string };
+    if (!res2.ok || !data2.code || !data2.deleteToken) throw new Error(data2?.error ?? 'commit_failed');
+    try {
+      const raw = localStorage.getItem('dh_own');
+      const map = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+      map[data2.code] = data2.deleteToken;
+      localStorage.setItem('dh_own', JSON.stringify(map));
+    } catch {
+      /* private mode — the card still works, delete just needs the upload device's storage */
+    }
+    router.push(`/h/${data2.code}?new=1`);
+  };
 
   const submit = async () => {
-    if (!captured || !gender || !ageBand || !handType || !adultConfirmed || verify !== 'idle') return;
-    setVerify('verifying');
-    setRejectReasons([]);
-    setRejectOverride(null);
+    if (!eligible || submitting || verify === 'rejected') return;
+    setSubmitting(true);
     try {
-      const res = await fetch('/api/hands/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageDataUrl: captured, country, ageBand, gender, handType, locale, adultConfirmed }),
-      });
-      const data = (await res.json()) as { pass?: boolean; verifyId?: string; reasons?: string[]; error?: string; message?: string };
-      if (!res.ok) {
-        // 429 (per-IP daily limit) / 503 (daily circuit breaker) carry a localized, friendly message.
-        if (data?.message) {
-          setRejectReasons([data.error ?? 'limit']);
-          setRejectOverride(data.message);
-          setVerify('rejected');
-          return;
-        }
-        throw new Error(data?.error ?? 'verify_failed');
+      const key = payloadKey;
+      let vid: string | null = null;
+      if (verify === 'pass' && verifyKey === key && verifyId) {
+        vid = verifyId;
+      } else if (inflightRef.current && inflightRef.current.key === key) {
+        vid = await inflightRef.current.promise;
+      } else {
+        vid = await runVerify(key, verifyBody());
       }
-      if (!data.pass) {
-        setRejectReasons(data.reasons ?? []);
-        setVerify('rejected');
+      if (!vid) {
+        setSubmitting(false);
         return;
       }
-      const res2 = await fetch('/api/hands', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ verifyId: data.verifyId }),
-      });
-      const data2 = (await res2.json()) as { code?: string; deleteToken?: string; error?: string };
-      if (!res2.ok || !data2.code || !data2.deleteToken) throw new Error(data2?.error ?? 'commit_failed');
-      try {
-        const raw = localStorage.getItem('dh_own');
-        const map = raw ? (JSON.parse(raw) as Record<string, string>) : {};
-        map[data2.code] = data2.deleteToken;
-        localStorage.setItem('dh_own', JSON.stringify(map));
-      } catch {
-        /* private mode — the card still works, delete just needs the upload device's storage */
-      }
-      router.push(`/h/${data2.code}?new=1`);
+      await commit(vid);
     } catch {
+      setSubmitting(false);
       setRejectReasons(['generic']);
       setVerify('rejected');
     }
@@ -260,6 +439,37 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
           ? t.upload.rejSpoof
           : t.upload.rejGeneric);
 
+  // step status for the 05 status card: 0 hand photo · 1 safety/spoof · 2 one-line note
+  const stepState = (i: 0 | 1 | 2): 'done' | 'active' | 'pending' | 'fail' => {
+    if (verify === 'pass' || stage === 3) return 'done';
+    if (verify === 'verifying') return i < stage ? 'done' : i === stage ? 'active' : 'pending';
+    if (verify === 'rejected') {
+      const safeFail = rejectReasons.includes('unsafe') || rejectReasons.includes('spoof');
+      if (i === (safeFail ? 1 : 0)) return 'fail';
+      return 'pending';
+    }
+    return 'pending';
+  };
+
+  const stepText = (i: 0 | 1 | 2): string => {
+    const st = stepState(i);
+    if (i === 0) return st === 'done' ? t.upload.stepHandDone : t.upload.stepHandPending;
+    if (i === 1) return st === 'done' ? t.upload.stepSafeDone : t.upload.stepSafePending;
+    if (st === 'done') return t.upload.stepNoteDone;
+    return st === 'active' ? t.upload.stepNoteDoing : t.upload.stepNotePending;
+  };
+
+  const stepIcon = (i: 0 | 1 | 2) => {
+    const st = stepState(i);
+    if (st === 'done') return <CheckIcon size={15} />;
+    if (st === 'fail') return <FailIcon size={15} />;
+    if (st === 'active') {
+      if (i === 2) return <DotIcon size={12} className="dhw-step-dot" />;
+      return <span className="dhw-step-spin" aria-hidden="true" />;
+    }
+    return <CircleIcon size={14} />;
+  };
+
   // ---------------- locked (not enough votes yet) ----------------
   if (!unlocked) {
     const pct = threshold > 0 ? Math.min(100, Math.round((votedCount / threshold) * 100)) : 0;
@@ -273,7 +483,7 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
             <LanguageSwitcher locale={locale} label={t.common.langSwitch} />
           </div>
         </header>
-        <div className="dhw-lock">
+        <div className="dhw-main dhw-lock">
           <span className="dhw-lockicon">
             <LockIcon />
           </span>
@@ -283,13 +493,123 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
             <i style={{ width: `${pct}%` }} />
           </span>
           <span className="dhw-lockcount">{fmt(t.upload.lockedProgress, { v: votedCount, n: threshold })}</span>
-          <Link href="/" className="dhw-btn-dark" style={{ maxWidth: 260, marginTop: 12 }}>
+          <Link href="/" className="dhw-pill-dark" style={{ maxWidth: 260, marginTop: 12 }}>
             {t.upload.lockedCta}
           </Link>
         </div>
       </div>
     );
   }
+
+  // ---------------- Screen 04 — live camera (mobile) ----------------
+  if (deviceMode === 'camera' && !captured) {
+    return (
+      <div className="dhw dhw-upload dhw-cam-screen">
+        <header className="dhw-cam-top">
+          <Link href="/" className="dhw-cam-word">
+            {t.common.wordmark}
+          </Link>
+          <span className="dhw-cam-mode">{t.upload.camBack}</span>
+          <button type="button" className="dhw-cam-close" aria-label={t.common.close} onClick={() => router.push('/')}>
+            <CloseIcon size={18} />
+          </button>
+        </header>
+
+        <div className="dhw-cam-view">
+          <video ref={videoRef} playsInline muted autoPlay />
+
+          {camState === 'live' && (
+            <>
+              <div className="dhw-cam-tip">{t.upload.camTip}</div>
+              <HandGuide />
+              {countdown !== null && (
+                <div className="dhw-cam-count" role="status" aria-live="assertive">
+                  {countdown}
+                </div>
+              )}
+              {inApp && safariHref && (
+                <a className="dhw-cam-safari" href={safariHref}>
+                  {t.upload.safariHint}
+                </a>
+              )}
+            </>
+          )}
+
+          {camState !== 'live' && (
+            <div className="dhw-cam-state">
+              <span>
+                {camState === 'starting' || camState === 'idle'
+                  ? t.common.loading
+                  : camState === 'denied'
+                    ? t.upload.camDenied
+                    : t.upload.camError}
+              </span>
+              {(camState === 'denied' || camState === 'error') && (
+                <button type="button" className="dhw-cam-retry" onClick={() => void startCamera()}>
+                  {t.upload.camRetry}
+                </button>
+              )}
+              {inApp && safariHref && (
+                <a className="dhw-cam-safari dhw-cam-safari--static" href={safariHref}>
+                  {t.upload.safariHint}
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+
+        <footer className="dhw-cam-bot">
+          <button
+            type="button"
+            className={`dhw-timer-btn ${timerOn ? 'on' : ''}`}
+            aria-pressed={timerOn}
+            onClick={() => setTimerOn((v) => !v)}
+          >
+            <TimerIcon size={14} />
+            {t.upload.timer}
+          </button>
+          <button
+            type="button"
+            className="dhw-cam-shutter"
+            onClick={onShutter}
+            disabled={camState !== 'live' || countdown !== null}
+            aria-label={t.upload.capture}
+          >
+            <span className="dhw-cam-shutter-in" />
+          </button>
+          {/* mobile: no QR button here — the QR panel is a separate desktop screen */}
+          <span className="dhw-cam-bot-space" aria-hidden="true" />
+        </footer>
+      </div>
+    );
+  }
+
+  const stepCard = (withRetake: boolean) => (
+    <section className="dhw-stepcard" aria-live="polite">
+      <div className="dhw-stepthumb">
+        {captured && <img src={captured} alt="" />}
+        {withRetake && (
+          <button type="button" className="dhw-retake-link" onClick={retake}>
+            {t.upload.retake}
+          </button>
+        )}
+      </div>
+      <ul className="dhw-steps">
+        {([0, 1, 2] as const).map((i) => {
+          const st = stepState(i);
+          return (
+            <li key={i} className={`dhw-step ${st}`}>
+              <span className="dhw-step-ic">{stepIcon(i)}</span>
+              <span className="dhw-step-txt">{stepText(i)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+
+  // ---------------- /upload (light) : QR (desktop) or step 2/2 form ----------------
+  const isForm = deviceMode === 'camera' && Boolean(captured);
 
   return (
     <div className="dhw dhw-upload">
@@ -298,137 +618,123 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
           {t.common.wordmark}
         </Link>
         <div className="dhw-top-right">
-          <span className="dhw-edition">{t.upload.eyebrow}</span>
+          {isForm && <span className="dhw-step-pill">{t.upload.step}</span>}
           <LanguageSwitcher locale={locale} label={t.common.langSwitch} />
         </div>
       </header>
 
-      {deviceMode === 'pending' && <div style={{ flex: 1 }} />}
+      {deviceMode === 'pending' && <div className="dhw-main" />}
 
       {deviceMode === 'qr' && (
-        <div className="dhw-qr">
-          <h2>{t.upload.qrTitle}</h2>
-          <p>{t.upload.qrBody}</p>
-          <div className="dhw-qrbox">
-            {qrUrl ? <img src={qrUrl} alt="QR code" /> : <div style={{ width: 190, height: 190 }} />}
+        <div className="dhw-main dhw-qr-main">
+          <div className="dhw-qr">
+            <h2>{t.upload.qrTitle}</h2>
+            <p>{t.upload.qrBody}</p>
+            <div className="dhw-qrbox">
+              {qrUrl ? <img src={qrUrl} alt="QR code" /> : <div style={{ width: 190, height: 190 }} />}
+            </div>
+            <div className="dhw-qrurl">dearhand.com/upload</div>
+            <button type="button" className="dhw-linkbtn" onClick={() => setDeviceMode('camera')}>
+              {t.upload.qrUseDevice}
+            </button>
           </div>
-          <div className="dhw-qrurl">dearhand.com/upload</div>
-          <button type="button" className="dhw-linkbtn" onClick={() => setDeviceMode('camera')}>
-            {t.upload.qrUseDevice}
-          </button>
         </div>
       )}
 
-      {deviceMode === 'camera' && (
-        <>
-          <div className="dhw-cam">
-            {captured ? (
-              <img className="dhw-preview" src={captured} alt="" />
-            ) : (
-              <video ref={videoRef} playsInline muted autoPlay />
-            )}
+      {isForm && captured && (
+        <div className="dhw-main dhw-form-main">
+          {stepCard(true)}
 
-            {!captured && camState === 'live' && (
-              <>
-                <div className="dhw-guide" aria-hidden="true">
-                  <svg viewBox="0 0 100 124" preserveAspectRatio="none">
-                    <path
-                      d="M14 120 V48 Q14 14 50 14 Q86 14 86 48 V98 Q86 120 64 120 Z"
-                      fill="none"
-                      stroke="rgba(255,253,249,0.85)"
-                      strokeWidth="1.4"
-                      strokeDasharray="4 4"
-                      strokeLinecap="round"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  </svg>
-                </div>
-                <div className="dhw-camtop">
-                  <span className="dhw-campill">{t.upload.galleryBlocked}</span>
-                  <span className="dhw-campill">{t.upload.threeCheck}</span>
-                </div>
-                <p className="dhw-camhint">{t.upload.guide}</p>
-                <button type="button" className="dhw-shutter" onClick={capture} aria-label={t.upload.capture}>
-                  <span className="dhw-shutter-in" />
-                </button>
-              </>
-            )}
+          {verify === 'rejected' && (
+            <div className="dhw-reject" role="alert">
+              <p>{rejectMessage}</p>
+              <button type="button" className="dhw-pill-outline dhw-reject-btn" onClick={retake}>
+                {t.upload.retakeAfterReject}
+              </button>
+            </div>
+          )}
 
-            {captured && (
-              <>
-                <div className="dhw-camtop">
-                  <span className="dhw-campill">{t.upload.threeCheck}</span>
-                </div>
-                <button type="button" className="dhw-camretake" onClick={retake}>
-                  {t.upload.retake}
-                </button>
-              </>
-            )}
-
-            {!captured && camState !== 'live' && (
-              <div className="dhw-camstate">
-                <span>
-                  {camState === 'starting' || camState === 'idle'
-                    ? t.common.loading
-                    : camState === 'denied'
-                      ? t.upload.camDenied
-                      : t.upload.camError}
+          <section className="dhw-formcard">
+            <div className="dhw-field">
+              <label className="dhw-flabel" htmlFor="dhw-country">
+                {t.upload.country}
+              </label>
+              <div className="dhw-select-wrap">
+                <select
+                  id="dhw-country"
+                  className="dhw-select"
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  aria-label={t.upload.country}
+                >
+                  {countryNames.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+                <span className="dhw-select-ic" aria-hidden="true">
+                  <ChevronDown size={11} />
                 </span>
-                {(camState === 'denied' || camState === 'error') && (
-                  <button type="button" onClick={() => void startCamera()}>
-                    {t.upload.camRetry}
-                  </button>
-                )}
               </div>
-            )}
-          </div>
-
-          <section className="dhw-sec">
-            <p className="dhw-seclabel">{t.upload.gender}</p>
-            <div className="dhw-row">
-              <button type="button" className={`dhw-chip ${gender === 'F' ? 'on' : ''}`} aria-pressed={gender === 'F'} onClick={() => setGender('F')}>
-                {t.upload.female}
-              </button>
-              <button type="button" className={`dhw-chip ${gender === 'M' ? 'on' : ''}`} aria-pressed={gender === 'M'} onClick={() => setGender('M')}>
-                {t.upload.male}
-              </button>
             </div>
-          </section>
 
-          <section className="dhw-sec">
-            <p className="dhw-seclabel">{t.upload.age}</p>
-            <div className="dhw-row">
-              {AGE_BANDS.map((b) => (
-                <button key={b} type="button" className={`dhw-chip ${ageBand === b ? 'on' : ''}`} aria-pressed={ageBand === b} onClick={() => setAgeBand(b)}>
-                  {t.ageBands[b]}
+            <div className="dhw-field">
+              <span className="dhw-flabel">{t.upload.gender}</span>
+              <div className="dhw-seg" role="group" aria-label={t.upload.gender}>
+                <button
+                  type="button"
+                  className={gender === 'F' ? 'on' : ''}
+                  aria-pressed={gender === 'F'}
+                  onClick={() => setGender('F')}
+                >
+                  {t.upload.femaleF}
                 </button>
-              ))}
-            </div>
-          </section>
-
-          <section className="dhw-sec">
-            <p className="dhw-seclabel">{t.upload.country}</p>
-            <select className="dhw-country" value={country} onChange={(e) => setCountry(e.target.value)} aria-label={t.upload.country}>
-              {countryNames.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </section>
-
-          <section className="dhw-sec">
-            <p className="dhw-seclabel">{t.upload.handWork}</p>
-            <div className="dhw-grid10">
-              {HAND_TYPES.map((h) => (
-                <button key={h} type="button" className={`dhw-chip ${handType === h ? 'on' : ''}`} aria-pressed={handType === h} onClick={() => setHandType(h)}>
-                  {t.handTypes[h]}
+                <button
+                  type="button"
+                  className={gender === 'M' ? 'on' : ''}
+                  aria-pressed={gender === 'M'}
+                  onClick={() => setGender('M')}
+                >
+                  {t.upload.maleM}
                 </button>
-              ))}
+              </div>
+            </div>
+
+            <div className="dhw-field">
+              <span className="dhw-flabel">{t.upload.age}</span>
+              <div className="dhw-row4" role="group" aria-label={t.upload.age}>
+                {AGE_BANDS.map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    className={`dhw-pill ${ageBand === b ? 'on' : ''}`}
+                    aria-pressed={ageBand === b}
+                    onClick={() => setAgeBand(b)}
+                  >
+                    {t.ageBands[b]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="dhw-field">
+              <span className="dhw-flabel">{t.upload.handWork}</span>
+              <div className="dhw-grid10" role="group" aria-label={t.upload.handWork}>
+                {HAND_TYPES.map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    className={`dhw-chip ${handType === h ? 'on' : ''}`}
+                    aria-pressed={handType === h}
+                    onClick={() => setHandType(h)}
+                  >
+                    {t.handTypes[h]}
+                  </button>
+                ))}
+              </div>
             </div>
           </section>
-
-          <p className="dhw-autosaved">{fmt(t.upload.autoSaved, { ym })}</p>
 
           <label className={`dhw-adult ${adultConfirmed ? 'on' : ''}`}>
             <input
@@ -440,37 +746,14 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
             <span>{t.upload.adultLabel}</span>
           </label>
 
-          {verify === 'rejected' && (
-            <div className="dhw-reject" role="alert">
-              <p>{rejectMessage}</p>
-              <button type="button" className="dhw-btn-ghost" onClick={retake}>
-                {t.upload.retakeAfterReject}
-              </button>
-            </div>
-          )}
-
-          {!canSubmit && verify === 'idle' && (
-            <p className="dhw-fillhint">
-              {captured && gender && ageBand && handType && country && !adultConfirmed ? t.upload.adultHint : t.upload.fillHint}
-            </p>
-          )}
-
-          <button type="button" className="dhw-btn-dark" disabled={!canSubmit} onClick={() => void submit()}>
-            {t.upload.submit}
+          <button
+            type="button"
+            className="dhw-pill-dark dhw-submit"
+            disabled={!eligible || submitting || verify === 'rejected'}
+            onClick={() => void submit()}
+          >
+            {submitting ? t.upload.stepChecking : t.upload.submit}
           </button>
-          <p className="dhw-autosaved">{t.upload.noteHint}</p>
-        </>
-      )}
-
-      {verify === 'verifying' && (
-        <div className="dhw-verify" role="status" aria-live="polite">
-          <span className="dhw-spinner" />
-          <h3>{t.upload.verifying}</h3>
-          <ul className="dhw-vsteps">
-            {t.upload.verifySteps.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
         </div>
       )}
     </div>

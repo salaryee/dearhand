@@ -58,6 +58,7 @@ export function computeArchiveStats(hand: Hand, sameGenderHands: Hand[], votes: 
   let pickedTotal = 0;
   let pickedWins = 0;
   const byCountry = new Map<string, { n: number; wins: number }>();
+  const visits = new Map<string, number>();
   for (const v of votes) {
     if (v.handA !== hand.code && v.handB !== hand.code) continue;
     const won = v.chosen === hand.code;
@@ -67,6 +68,7 @@ export function computeArchiveStats(hand: Hand, sameGenderHands: Hand[], votes: 
     }
     if (v.voterCountry) {
       const c = v.voterCountry.toUpperCase();
+      if (/^[A-Z]{2}$/.test(c)) visits.set(c, (visits.get(c) ?? 0) + 1);
       const cur = byCountry.get(c) ?? { n: 0, wins: 0 };
       cur.n += 1;
       if (won) cur.wins += 1;
@@ -82,6 +84,10 @@ export function computeArchiveStats(hand: Hand, sameGenderHands: Hand[], votes: 
     .slice(0, 3)
     .map(({ country, rate }) => ({ country, rate }));
 
+  const visitRows = Array.from(visits.entries())
+    .map(([country, count]) => ({ country, count }))
+    .sort((a, b) => b.count - a.count || a.country.localeCompare(b.country));
+
   const boostActive = Boolean(hand.boostUntil && new Date(hand.boostUntil).getTime() > now);
 
   return {
@@ -93,6 +99,8 @@ export function computeArchiveStats(hand: Hand, sameGenderHands: Hand[], votes: 
     pickedBy: hand.gender === 'F' ? 'men' : 'women',
     pickedTotal,
     topCountries: countryRows,
+    visitorCountries: visitRows.slice(0, 5),
+    visitorCountryCount: visitRows.length,
     boostActive,
   };
 }

@@ -15,10 +15,10 @@ export function ArchiveMissing({ locale, t }: { locale: Locale; t: Dict }) {
           <LanguageSwitcher locale={locale} label={t.common.langSwitch} />
         </div>
       </header>
-      <div className="dhw-notfound">
+      <div className="dhw-main dhw-notfound">
         <h2>{t.result.notFoundTitle}</h2>
         <p>{t.result.notFoundBody}</p>
-        <Link href="/" className="dhw-btn-dark" style={{ maxWidth: 250, marginTop: 10 }}>
+        <Link href="/" className="dhw-pill-dark" style={{ maxWidth: 250, marginTop: 10 }}>
           {t.result.notFoundCta}
         </Link>
       </div>

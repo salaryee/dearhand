@@ -163,6 +163,10 @@ export type ArchiveStats = {
   pickedBy: 'men' | 'women';
   pickedTotal: number;
   topCountries: TopCountry[];
+  /** distinct voter countries for this hand's duels, by vote count (top 5) */
+  visitorCountries: { country: string; count: number }[];
+  /** how many distinct countries have voted on this hand */
+  visitorCountryCount: number;
   boostActive: boolean;
 };
 

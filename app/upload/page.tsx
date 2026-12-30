@@ -6,7 +6,6 @@ import { getDict, type Locale } from '@/lib/gallery/i18n';
 import { getServerCountry, getServerLocale } from '@/lib/gallery/server-locale';
 import { isValidVid } from '@/lib/gallery/server-cookies';
 import { getProgress, markSessionRef } from '@/lib/gallery/service';
-import { todayYm } from '@/lib/gallery/util';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,7 +45,6 @@ export default async function UploadPage({ searchParams }: { searchParams?: { re
       votedCount={progress.votedCount}
       unlocked={progress.unlocked || GALLERY.unlockThreshold <= 0}
       initialCountry={initialCountry}
-      ym={todayYm()}
       refCode={vid ? null : refParam}
     />
   );
