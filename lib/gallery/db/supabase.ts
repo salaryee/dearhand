@@ -94,6 +94,7 @@ const HAND_PATCH_COLUMNS: Record<string, string> = {
   ageBand: 'age_band',
   gender: 'gender',
   handType: 'hand_type',
+  deleteTokenHash: 'delete_token_hash',
 };
 
 function voteFromRow(r: Row): Vote {
