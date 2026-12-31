@@ -28,13 +28,14 @@ create table if not exists public.hands (
   registered_ym      text        not null,                        -- YYYY.MM, recorded automatically
   note               text        not null default '',             -- warm one-liner (generated once)
   note_locale        text        not null default 'en' check (note_locale in ('en','ko','ja','es','zh-TW')),
+  ai_report          jsonb,                                       -- result-card report {title, note, keywords[3], moodBars[3], locale, provider}; NULL = demo/legacy row (locale default report)
   is_demo            boolean     not null default false,          -- explicit demo placeholder
   status             text        not null default 'active' check (status in ('active','hidden','deleted')),
   report_count       integer     not null default 0,
   boost_until        timestamptz,                                  -- legacy boost window (kept for compatibility)
   guaranteed_boost_remaining integer not null default 0,           -- +10 on 5 daily votes, -1 per priority duel exposure
   owner_user_id      uuid,                                         -- reserved (nullable): future login-linked ownership
-  verify_provider    text        not null default 'mock',         -- mock | openai:<model> | ...
+  verify_provider    text        not null default 'mock',         -- mock | gemini:<model> | openai:<model>
   delete_token_hash  text        not null,                        -- sha256(token); token is never stored
   created_at         timestamptz not null default now()
 );
@@ -123,6 +124,8 @@ alter table public.pending_verifications enable row level security;
 -- ---------------------------------------------------------------------------
 alter table public.hands   add column if not exists guaranteed_boost_remaining integer not null default 0;
 alter table public.hands   add column if not exists owner_user_id uuid;
+-- result-card report v2 (nullable, additive — old code that only selects/in current columns is unaffected)
+alter table public.hands   add column if not exists ai_report jsonb;
 alter table public.reports add column if not exists reporter_ip_hash text;
 alter table public.sessions add column if not exists ref text;
 create index if not exists hands_guaranteed_boost_idx on public.hands (status, guaranteed_boost_remaining desc);

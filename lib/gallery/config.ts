@@ -27,6 +27,8 @@ export const GALLERY = {
   /** minimum samples before /h/[code] shows a percentile / picked-by percentage */
   minMatchesForRank: intEnv('MIN_MATCHES_FOR_RANK', 20),
   minOppVotesForPick: intEnv('MIN_OPP_VOTES_FOR_PICK', 10),
+  /** result card v2 — below this many opposite-gender picks the card says `아직 {n}명 참여 중` */
+  minPicksForCard: intEnv('MIN_PICKS_FOR_CARD', 5),
   /** explicit demo placeholder hands + votes — never loaded unless DEMO_SEED=true */
   demoSeed: process.env.DEMO_SEED === 'true',
   /** where the mock store keeps its JSON + uploaded images */

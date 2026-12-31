@@ -9,14 +9,15 @@ import { Wordmark } from '@/components/gallery/icons';
 import { ResultActions, type ResultMetric } from '@/components/gallery/ResultActions';
 import { COOKIE_VID, GALLERY } from '@/lib/gallery/config';
 import { storeMode } from '@/lib/gallery/db';
-import { fmt, getDict } from '@/lib/gallery/i18n';
+import { fmt, getDict, type Dict } from '@/lib/gallery/i18n';
+import { resolveHandReport } from '@/lib/gallery/report';
 import { fetchInternalJson } from '@/lib/gallery/server-api';
 import { getServerLocale } from '@/lib/gallery/server-locale';
 import { isValidVid } from '@/lib/gallery/server-cookies';
-import { displayNote } from '@/lib/gallery/seed';
 import { getArchive, getProgress } from '@/lib/gallery/service';
-import type { Archive, Progress } from '@/lib/gallery/types';
-import { tenOfTen } from '@/lib/gallery/util';
+import { cardPickSummary } from '@/lib/gallery/stats';
+import type { Archive, Hand, Locale, Progress } from '@/lib/gallery/types';
+import { countryName, tenOfTen } from '@/lib/gallery/util';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +47,12 @@ async function loadCard(code: string, vid: string | null): Promise<CardData> {
   return { archive: await getArchive(code), progress: vid ? await getProgress(vid) : null };
 }
 
+/** Result-card meta line: `대한민국 · 남성 · 40대 · 2026.12` (localized country name + viewer locale). */
+function reportMetaLine(locale: Locale, hand: Hand, t: Dict): string {
+  const genderLabel = hand.gender === 'F' ? t.upload.female : t.upload.male;
+  return `${countryName(locale, hand.country)} · ${genderLabel} · ${t.ageBands[hand.ageBand]} · ${hand.registeredYm}`;
+}
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const locale = getServerLocale();
   const t = getDict(locale);
@@ -55,16 +62,16 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   }
   const { hand } = archive;
   const typeLabel = t.handTypes[hand.handType];
-  const note = displayNote(hand, locale);
-  const title = `#${hand.code.toUpperCase()} · ${typeLabel} · ${hand.country}`;
-  const description = note.slice(0, 160);
+  const report = resolveHandReport(hand, locale);
+  const title = `#${hand.code.toUpperCase()} · ${report.title || typeLabel} · ${hand.country}`;
+  const description = report.note.slice(0, 160);
   return {
     title,
     description,
     alternates: { canonical: `/h/${hand.code}` },
     openGraph: {
       url: `/h/${hand.code}`,
-      title: `${title} — DearHand Archive`,
+      title: `${title} — DearHand`,
       description,
       images: [{ url: hand.imageUrl, alt: typeLabel }],
     },
@@ -74,7 +81,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-/** Screen 06 — shareable result card (/h/[code]). Deleted codes are answered with 410 by middleware.ts. */
+/** Screen 06 — shareable result card (/h/[code], TDS report v2). Deleted codes are answered with 410 by middleware.ts. */
 export default async function ArchivePage({
   params,
   searchParams,
@@ -93,13 +100,17 @@ export default async function ArchivePage({
   const progress = cardProgress ?? (await getProgress(vid));
 
   const { hand, stats } = archive;
-  const note = displayNote(hand, locale);
   const genderLabel = hand.gender === 'F' ? t.upload.female : t.upload.male;
   const amongLabel = hand.gender === 'F' ? t.result.amongF : t.result.amongM;
   const pickedLabel = stats.pickedBy === 'men' ? t.result.pickedByMen : t.result.pickedByWomen;
 
-  // Minimum-sample guard: show a percentile only after MIN_MATCHES_FOR_RANK duels (N<20 → collecting),
-  // and a `10명 중 n명` number only after MIN_OPP_VOTES_FOR_PICK opposite-gender votes (M<10 → collecting).
+  // Result card report: AI report from `hands.ai_report`, otherwise the clean locale default.
+  const report = resolveHandReport(hand, locale);
+  const metaLine = reportMetaLine(locale, hand, t);
+  const pick = cardPickSummary(stats);
+
+  // Secondary stats (below the fold) keep the P0/P1 minimum-sample guards:
+  // a percentile only after MIN_MATCHES_FOR_RANK duels, and `10명 중 n명` only after MIN_OPP_VOTES_FOR_PICK picks.
   const minMatches = GALLERY.minMatchesForRank;
   const minPicks = GALLERY.minOppVotesForPick;
   const collectingTop = stats.matches < minMatches || stats.topPercent === null;
@@ -131,7 +142,7 @@ export default async function ArchivePage({
           <Wordmark className="dhw-word" />
         </Link>
         <div className="dhw-top-right">
-          <span className="dhw-codepill">/h/{hand.code}</span>
+          <span className="dhw-codepill dhw-codepill--result">NO. {hand.code.toUpperCase()}</span>
           <LanguageSwitcher locale={locale} label={t.common.langSwitch} />
         </div>
       </header>
@@ -139,19 +150,96 @@ export default async function ArchivePage({
       <div className="dhw-main dhw-result-main">
         {justAdded && <p className="dhw-justadded">{t.result.justAdded}</p>}
 
-        <article className="dhw-archive">
-          <div className="dhw-arc-head">
-            <span className="dhw-arc-no">{noText}</span>
-            {hand.isDemo && <span className="dhw-arc-demo">{t.result.demoTag}</span>}
+        <article className="dhw-report" data-report-source={report.source}>
+          <div className="dhw-report-head">
+            <span className="dhw-report-meta">{metaLine}</span>
+            <span className="dhw-report-badge">{t.result.impressionBadge}</span>
           </div>
 
-          <div className="dhw-arc-photo">
+          <div className="dhw-report-photo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={hand.imageUrl} alt={`${t.handTypes[hand.handType]} · ${genderLabel}`} />
+            {hand.isDemo && <span className="dhw-report-demo">{t.result.demoTag}</span>}
           </div>
 
-          <h1 className="dhw-arc-title">{note}</h1>
+          <h1 className="dhw-report-title">{report.title}</h1>
+          <p className="dhw-report-note">{report.note}</p>
 
+          <div className="dhw-report-tags">
+            {report.keywords.map((k, i) => (
+              <span className="dhw-report-tag" key={`${k}-${i}`}>
+                #{k}
+              </span>
+            ))}
+          </div>
+
+          <div className="dhw-report-divider" aria-hidden="true" />
+
+          <div className="dhw-balance-head">
+            <span className="dhw-balance-title">{t.result.balanceTitle}</span>
+            <span className="dhw-balance-sub">{t.result.balanceSub}</span>
+          </div>
+
+          <div className="dhw-bars">
+            {report.moodBars.map((b, i) => (
+              <div className="dhw-bar-row" key={`${b.label}-${i}`}>
+                <span className="dhw-bar-label">{b.label}</span>
+                <span className="dhw-bar-track" aria-hidden="true">
+                  <span className={`dhw-bar-fill${i === 2 ? ' soft' : ''}`} style={{ width: `${b.score}%` }} />
+                </span>
+                <span className="dhw-bar-val">{b.score}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className={`dhw-live${pick.enough ? '' : ' dhw-live--waiting'}`}>
+            <div className="dhw-live-l">
+              <div className="dhw-live-title">{t.result.liveTitle}</div>
+              <div className="dhw-live-sub">
+                {pick.enough ? fmt(t.result.tenWord, { n: pick.m ?? 0 }) : t.result.liveSub}
+              </div>
+            </div>
+            {pick.enough ? (
+              <div className="dhw-live-r">
+                <div className="dhw-live-big">{pick.m} / 10</div>
+                <div className="dhw-live-unit">{t.result.liveUnit}</div>
+              </div>
+            ) : (
+              <div className="dhw-live-wait">{fmt(t.result.waiting, { n: pick.n })}</div>
+            )}
+          </div>
+        </article>
+
+        <ResultActions
+          t={t}
+          locale={locale}
+          code={hand.code}
+          imageUrl={hand.imageUrl}
+          isDemo={hand.isDemo}
+          noText={noText}
+          title={report.title}
+          profile={{
+            title: report.title,
+            note: report.note,
+            keywords: report.keywords,
+            moodBars: report.moodBars,
+          }}
+          live={pick}
+          metrics={metrics}
+          visits={stats.visitorCountries}
+          visitsLabel={visitsLabel}
+          moreLabel={moreLabel}
+          refParam={refParam}
+        />
+
+        <BoostCard
+          t={t}
+          dailyVotes={progress.dailyVotes}
+          boostDailyVotes={progress.boostDailyVotes}
+          guaranteedRemaining={hand.guaranteedBoostRemaining ?? 0}
+        />
+
+        <section className="dhw-substats">
           <div className="dhw-metrics">
             {metrics.map((m, i) => (
               <div className="dhw-metric" key={i}>
@@ -184,29 +272,7 @@ export default async function ArchivePage({
               <span className="dhw-visits-empty">{t.result.resonantEmpty}</span>
             )}
           </div>
-        </article>
-
-        <BoostCard
-          t={t}
-          dailyVotes={progress.dailyVotes}
-          boostDailyVotes={progress.boostDailyVotes}
-          guaranteedRemaining={hand.guaranteedBoostRemaining ?? 0}
-        />
-
-        <ResultActions
-          t={t}
-          locale={locale}
-          code={hand.code}
-          imageUrl={hand.imageUrl}
-          isDemo={hand.isDemo}
-          noText={noText}
-          title={note}
-          metrics={metrics}
-          visits={stats.visitorCountries}
-          visitsLabel={visitsLabel}
-          moreLabel={moreLabel}
-          refParam={refParam}
-        />
+        </section>
 
         <p className="dhw-privacy">
           {t.common.privacyLabel}: <a href="mailto:privacy@dearhand.com">privacy@dearhand.com</a>

@@ -252,6 +252,24 @@ export type Dict = {
     close: string;
     demoTag: string;
     justAdded: string;
+    /** result card v2 — blue badge on the report card (`첫인상 리포트`) */
+    impressionBadge: string;
+    /** result card v2 — `손등 분위기 균형` section title */
+    balanceTitle: string;
+    /** result card v2 — right side of the balance header (`사진 인상 기준`) */
+    balanceSub: string;
+    /** result card v2 — live choice box title (`사람들의 실제 선택`) */
+    liveTitle: string;
+    /** result card v2 — live choice box sub line (small sample / general) */
+    liveSub: string;
+    /** result card v2 — unit under `6 / 10` (`명 호감`) */
+    liveUnit: string;
+    /** result card v2 — honest small-sample line, `{n}` = number of people so far (`아직 {n}명 참여 중`) */
+    waiting: string;
+    /** result card v2 — primary CTA (`링크 보내고 내 첫인상 물어보기`) */
+    shareCta: string;
+    /** result card v2 — secondary CTA (`이미지 카드로 저장하기`) */
+    saveImage: string;
   };
   handTypes: Record<HandType, string>;
   ageBands: Record<AgeBand, string>;
@@ -420,6 +438,15 @@ const EN: Dict = {
     close: 'Close',
     demoTag: 'Demo',
     justAdded: 'Your hand is up. Share your link to get votes faster.',
+    impressionBadge: 'First impression',
+    balanceTitle: 'Hand-back mood balance',
+    balanceSub: 'Based on the photo',
+    liveTitle: 'What people actually chose',
+    liveSub: 'It changes as people pick',
+    liveUnit: 'liked it',
+    waiting: 'Only {n} people joined so far',
+    shareCta: 'Share link, ask my first impression',
+    saveImage: 'Save as image card',
   },
   handTypes: {
     keyboard_office: 'Keyboard & Office',
@@ -606,6 +633,15 @@ const KO: Dict = {
     close: '닫기',
     demoTag: '데모',
     justAdded: '내 손이 올라갔어요. 링크를 공유하면 투표가 더 빨리 쌓여요.',
+    impressionBadge: '첫인상 리포트',
+    balanceTitle: '손등 분위기 균형',
+    balanceSub: '사진 인상 기준',
+    liveTitle: '사람들의 실제 선택',
+    liveSub: '친구가 고를 때마다 숫자가 바뀌어요',
+    liveUnit: '명 호감',
+    waiting: '아직 {n}명 참여 중',
+    shareCta: '링크 보내고 내 첫인상 물어보기',
+    saveImage: '이미지 카드로 저장하기',
   },
   handTypes: {
     keyboard_office: '키보드 & 사무',
@@ -793,6 +829,15 @@ const JA: Dict = {
     close: '閉じる',
     demoTag: 'デモ',
     justAdded: 'あなたの手が載りました。リンクを共有すると投票が早く集まります。',
+    impressionBadge: '第一印象レポート',
+    balanceTitle: '手の甲の雰囲気バランス',
+    balanceSub: '写真の印象基準',
+    liveTitle: 'みんなの実際の選択',
+    liveSub: '誰かが選ぶたびに数字が変わります',
+    liveUnit: '人が好印象',
+    waiting: 'まだ {n} 人だけ参加中',
+    shareCta: 'リンクを送って第一印象を聞いてみる',
+    saveImage: '画像カードとして保存',
   },
   handTypes: {
     keyboard_office: 'キーボード・事務',
@@ -980,6 +1025,15 @@ const ES: Dict = {
     close: 'Cerrar',
     demoTag: 'Demo',
     justAdded: 'Tu mano ya está publicada. Comparte tu enlace para recibir votos más rápido.',
+    impressionBadge: 'Primera impresión',
+    balanceTitle: 'Equilibrio de la mano',
+    balanceSub: 'Según la foto',
+    liveTitle: 'Lo que la gente eligió',
+    liveSub: 'Cambia cada vez que alguien elige',
+    liveUnit: 'la eligieron',
+    waiting: 'Aún {n} personas participando',
+    shareCta: 'Comparte el enlace y pregunta',
+    saveImage: 'Guardar como tarjeta',
   },
   handTypes: {
     keyboard_office: 'Teclado y oficina',
@@ -1166,6 +1220,15 @@ const ZH_TW: Dict = {
     close: '關閉',
     demoTag: '示範',
     justAdded: '你的手上架了。分享連結，投票會累積得更快。',
+    impressionBadge: '第一印象報告',
+    balanceTitle: '手背氛圍平衡',
+    balanceSub: '依照片印象',
+    liveTitle: '大家的實際選擇',
+    liveSub: '每次有人選，數字都會變',
+    liveUnit: '人喜歡',
+    waiting: '目前 {n} 人參與',
+    shareCta: '分享連結，問問我的第一印象',
+    saveImage: '儲存成圖片卡片',
   },
   handTypes: {
     keyboard_office: '鍵盤與辦公',

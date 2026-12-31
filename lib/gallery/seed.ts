@@ -16,7 +16,7 @@ const NO_TOKEN = 'demo-seed-no-delete-token';
 
 type DemoHand = Omit<
   Hand,
-  'isDemo' | 'status' | 'reportCount' | 'boostUntil' | 'guaranteedBoostRemaining' | 'verifyProvider' | 'deleteTokenHash' | 'createdAt'
+  'aiReport' | 'isDemo' | 'status' | 'reportCount' | 'boostUntil' | 'guaranteedBoostRemaining' | 'verifyProvider' | 'deleteTokenHash' | 'createdAt'
 >;
 
 const DEMO_HANDS: DemoHand[] = [
@@ -196,6 +196,7 @@ function mulberry32(seed: number): () => number {
 export function buildDemoHands(): Hand[] {
   return DEMO_HANDS.map((h) => ({
     ...h,
+    aiReport: null,
     isDemo: true,
     status: 'active' as const,
     reportCount: 0,
