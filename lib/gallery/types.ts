@@ -27,6 +27,25 @@ export type HandType = (typeof HAND_TYPES)[number];
 
 export type HandStatus = 'active' | 'hidden' | 'deleted';
 
+/** One row of the result card's `손등 분위기 균형` bars: `{ label, score }` — score is an integer 55..96. */
+export type MoodBar = { label: string; score: number };
+
+/**
+ * Result-card report generated once at registration (same Vision call as the 3 checks + note).
+ * Stored in `hands.ai_report` (jsonb, nullable). Legacy / demo rows have `null` and use the
+ * locale default report helper (`resolveHandReport` in lib/gallery/report.ts) instead.
+ */
+export type HandReport = {
+  title: string;
+  note?: string;
+  keywords: string[];
+  moodBars: MoodBar[];
+  /** locale the report text was written in (uploader's locale) */
+  locale?: Locale;
+  /** provider that generated it, e.g. `gemini:gemini-flash-lite-latest` | `openai:gpt-4o-mini` | `mock` */
+  provider?: string;
+};
+
 export type Hand = {
   /** short public code used in /h/[code] */
   code: string;
@@ -41,6 +60,8 @@ export type Hand = {
   /** warm LLM one-liner, generated once at registration */
   note: string;
   noteLocale: Locale;
+  /** AI result-card report (title · keywords · mood bars) — null for demo/legacy rows */
+  aiReport: HandReport | null;
   /** explicit demo placeholder (never a real user's hand) */
   isDemo: boolean;
   status: HandStatus;
@@ -105,6 +126,8 @@ export type PendingVerification = {
   note: string;
   noteLocale: Locale;
   provider: string;
+  /** result-card report generated in the same Vision call */
+  aiReport?: HandReport | null;
   checks: VerifyChecks;
   /** decoded image size in bytes (enforced <= 500 KB on commit too) */
   imageBytes: number;
@@ -162,6 +185,8 @@ export type ArchiveStats = {
   pickedPct: number | null;
   pickedBy: 'men' | 'women';
   pickedTotal: number;
+  /** opposite-gender voters who chose this hand (raw wins — used by the result card's small-sample guard) */
+  pickedWins: number;
   topCountries: TopCountry[];
   /** distinct voter countries for this hand's duels, by vote count (top 5) */
   visitorCountries: { country: string; count: number }[];

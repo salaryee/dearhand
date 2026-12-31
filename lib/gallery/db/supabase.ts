@@ -6,6 +6,7 @@
  */
 import { createHash } from 'node:crypto';
 import { GALLERY } from '../config';
+import { coerceStoredReport } from '../report';
 import { buildDemoHands, buildDemoVotes } from '../seed';
 import type { Hand, PendingVerification, Report, Session, Vote } from '../types';
 import type { GalleryStore, VoteFilter } from './types';
@@ -50,6 +51,8 @@ export function handFromRow(r: Row): Hand {
     registeredYm: String(r.registered_ym),
     note: String(r.note ?? ''),
     noteLocale: r.note_locale as Hand['noteLocale'],
+    // `ai_report` may be absent (column not migrated yet / row predates the report) → null
+    aiReport: coerceStoredReport(r.ai_report),
     isDemo: Boolean(r.is_demo),
     status: r.status as Hand['status'],
     reportCount: Number(r.report_count ?? 0),
@@ -62,7 +65,7 @@ export function handFromRow(r: Row): Hand {
 }
 
 function handToRow(h: Hand): Row {
-  return {
+  const row: Row = {
     code: h.code,
     image_url: h.imageUrl,
     country: h.country,
@@ -81,6 +84,22 @@ function handToRow(h: Hand): Row {
     delete_token_hash: h.deleteTokenHash,
     created_at: h.createdAt,
   };
+  // Only sent when there is a report to store — inserts stay valid on a database that has not
+  // applied the additive `add column if not exists ai_report jsonb` migration yet.
+  if (h.aiReport) row.ai_report = h.aiReport;
+  return row;
+}
+
+/** True when a PostgREST error says the optional `hands.ai_report` column does not exist. */
+function isAiReportColumnError(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e);
+  return msg.includes('ai_report') || msg.includes('42703');
+}
+
+function withoutAiReport(row: Row): Row {
+  const copy: Row = { ...row };
+  delete copy.ai_report;
+  return copy;
 }
 
 const HAND_PATCH_COLUMNS: Record<string, string> = {
@@ -91,6 +110,7 @@ const HAND_PATCH_COLUMNS: Record<string, string> = {
   boostUntil: 'boost_until',
   guaranteedBoostRemaining: 'guaranteed_boost_remaining',
   note: 'note',
+  aiReport: 'ai_report',
   ageBand: 'age_band',
   gender: 'gender',
   handType: 'hand_type',
@@ -139,6 +159,25 @@ function seedVoteUuid(seedId: string): string {
 
 export class SupabaseStore implements GalleryStore {
   private seedPromise: Promise<void> | null = null;
+  /** cached result of the optional `hands.ai_report` column probe (null = not checked yet) */
+  private aiReportColumn: boolean | null = null;
+
+  /**
+   * Whether `hands.ai_report` exists (additive migration at the bottom of schema.sql).
+   * Probed once per server process; false → inserts/patches simply omit ai_report so an older
+   * database keeps working with zero errors (the card then uses the locale default report).
+   */
+  private async supportsAiReport(): Promise<boolean> {
+    if (this.aiReportColumn !== null) return this.aiReportColumn;
+    try {
+      await rest<Row[]>('hands?select=code,ai_report&limit=1');
+      this.aiReportColumn = true;
+    } catch (e) {
+      if (!isAiReportColumnError(e)) throw e;
+      this.aiReportColumn = false;
+    }
+    return this.aiReportColumn;
+  }
 
   /**
    * DEMO_SEED=true: ensure the demo hands + deterministic demo votes exist in Supabase,
@@ -205,12 +244,30 @@ export class SupabaseStore implements GalleryStore {
 
   async insertHand(hand: Hand): Promise<Hand> {
     await this.ready();
-    const rows = await rest<Row[]>('hands', {
-      method: 'POST',
-      prefer: 'return=representation',
-      body: JSON.stringify(handToRow(hand)),
-    });
-    return rows?.[0] ? handFromRow(rows[0]) : hand;
+    const row = handToRow(hand);
+    let includeReport = Boolean(row.ai_report);
+    if (includeReport) includeReport = await this.supportsAiReport().catch(() => false);
+    const body = includeReport ? row : withoutAiReport(row);
+    try {
+      const rows = await rest<Row[]>('hands', {
+        method: 'POST',
+        prefer: 'return=representation',
+        body: JSON.stringify(body),
+      });
+      return rows?.[0] ? handFromRow(rows[0]) : hand;
+    } catch (e) {
+      // Column disappeared / probe was stale → retry once without ai_report (never lose the hand).
+      if (includeReport && isAiReportColumnError(e)) {
+        this.aiReportColumn = false;
+        const retry = await rest<Row[]>('hands', {
+          method: 'POST',
+          prefer: 'return=representation',
+          body: JSON.stringify(withoutAiReport(row)),
+        });
+        return retry?.[0] ? handFromRow(retry[0]) : hand;
+      }
+      throw e;
+    }
   }
 
   async updateHand(code: string, patch: Partial<Hand>): Promise<Hand | null> {
@@ -219,6 +276,9 @@ export class SupabaseStore implements GalleryStore {
     for (const [k, v] of Object.entries(patch)) {
       const col = HAND_PATCH_COLUMNS[k];
       if (col) row[col] = v;
+    }
+    if ('ai_report' in row && !(await this.supportsAiReport().catch(() => false))) {
+      delete row.ai_report;
     }
     if (Object.keys(row).length === 0) return this.getHand(code);
     const rows = await rest<Row[]>(`hands?code=eq.${encodeURIComponent(code)}`, {

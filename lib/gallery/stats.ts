@@ -99,9 +99,28 @@ export function computeArchiveStats(hand: Hand, sameGenderHands: Hand[], votes: 
     pickedPct,
     pickedBy: hand.gender === 'F' ? 'men' : 'women',
     pickedTotal,
+    pickedWins,
     topCountries: countryRows,
     visitorCountries: visitRows.slice(0, 5),
     visitorCountryCount: visitRows.length,
     boostActive,
   };
+}
+
+/**
+ * Result card v2 `사람들의 실제 선택` numbers.
+ * Shows `10명 중 {m}명이 끌렸어요` only when at least `GALLERY.minPicksForCard` (5) opposite-gender
+ * picks exist; below that the card honestly shows `아직 {n}명 참여 중` instead of extrapolating.
+ */
+export function cardPickSummary(stats: Pick<ArchiveStats, 'pickedTotal' | 'pickedWins'>): {
+  enough: boolean;
+  n: number;
+  m: number | null;
+} {
+  const n = stats.pickedTotal;
+  if (n >= GALLERY.minPicksForCard && n > 0) {
+    const m = Math.max(1, Math.min(10, Math.round((stats.pickedWins / n) * 10)));
+    return { enough: true, n, m };
+  }
+  return { enough: false, n, m: null };
 }

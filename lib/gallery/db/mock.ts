@@ -40,7 +40,11 @@ export class MockStore implements GalleryStore {
         const parsed = JSON.parse(fs.readFileSync(this.file, 'utf8')) as Partial<DbShape>;
         return {
           version: 1,
-          hands: (parsed.hands ?? []).map((h) => ({ ...h, guaranteedBoostRemaining: h.guaranteedBoostRemaining ?? 0 })),
+          hands: (parsed.hands ?? []).map((h) => ({
+            ...h,
+            guaranteedBoostRemaining: h.guaranteedBoostRemaining ?? 0,
+            aiReport: h.aiReport ?? null,
+          })),
           votes: parsed.votes ?? [],
           reports: (parsed.reports ?? []).map((r) => ({ ...r, reporterIpHash: r.reporterIpHash ?? null })),
           sessions: (parsed.sessions ?? []).map((s) => ({ ...s, ref: s.ref ?? null })),
