@@ -221,15 +221,20 @@ class OpenAIVision implements VisionProvider {
 /**
  * Google Gemini REST provider (no SDK — plain `fetch`, same shape as salaryee/dating's route).
  * Model fallback list: fastest flash-lite first, each attempt capped at 5 s, moving to the next
- * model on HTTP error / timeout / unparseable output. Note: the old `gemini-3.5-flash` names in
- * salaryee/dating are not valid v1beta model ids — they were replaced with current flash ids.
+ * model on HTTP error / timeout / unparseable output. Measured 2027-01-02 with the production key
+ * (demo hand photo, this prompt, maxOutputTokens 500):
+ *   · gemini-flash-lite-latest → 200 STOP ~1.0–1.6 s
+ *   · gemini-2.5-flash-lite / gemini-2.5-flash → HTTP 404 "no longer available to new users"
+ *   · gemini-flash-latest → thinking model: 439 of 500 tokens spent thinking → MAX_TOKENS,
+ *     unparseable (and >20 s with a larger cap) → unusable under this 5 s / 500-token budget
+ *   · gemini-3.5-flash-lite → 200 STOP ~1.7 s · gemini-3.1-flash-lite → 200 STOP ~1.1 s
+ * So the fallbacks are the two current flash-lite ids. Re-measure when Gemini retires a model.
  * The key travels in the `x-goog-api-key` header (never `?key=` in the URL, which leaks into logs).
  */
 export const GEMINI_MODELS = [
   'models/gemini-flash-lite-latest',
-  'models/gemini-2.5-flash-lite',
-  'models/gemini-2.5-flash',
-  'models/gemini-flash-latest',
+  'models/gemini-3.5-flash-lite',
+  'models/gemini-3.1-flash-lite',
 ] as const;
 
 class GeminiVision implements VisionProvider {
