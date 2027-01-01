@@ -3,7 +3,7 @@
  * All state lives behind the GalleryStore / ImageStorage / VisionProvider adapters.
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { GALLERY } from './config';
+import { GALLERY, MIN_REAL_HANDS_PER_GENDER } from './config';
 import { getStore, storeMode } from './db';
 import { getStorage, ImageTooLargeError, parseImageDataUrl } from './storage';
 import { getVision, rejectionReasons, visionMode, type RejectReason, type VerifyInput } from './vision';
@@ -35,23 +35,11 @@ function weightedPick(pool: Hand[], _nowMs: number): Hand {
 }
 
 /**
- * Source-photo family of a hand. Demo placeholders reuse two sample photos as six crops/mirrors
- * (hand-01..03 = sample A, hand-04..06 = sample B); a real upload is its own photo (code).
- * Used so a duel never pits a hand against another crop of the very same photo.
+ * The opponent candidates for `first`: every other real hand in the same gender pool.
+ * (Demo/seed hands are never placed in a pool — see `pickPair`.)
  */
-function photoFamily(h: Hand): string {
-  if (h.isDemo) {
-    const m = /\/demo\/hand-0([1-6])\.webp$/.exec(h.imageUrl);
-    if (m) return Number(m[1]) <= 3 ? 'demo-a' : 'demo-b';
-  }
-  return h.code;
-}
-
-/** The opponent candidates for `first`: every other hand, preferring a different photo family. */
 function opponentPool(pool: Hand[], first: Hand): Hand[] {
-  const rest = pool.filter((h) => h.code !== first.code);
-  const otherFamily = rest.filter((h) => photoFamily(h) !== photoFamily(first));
-  return otherFamily.length > 0 ? otherFamily : rest;
+  return pool.filter((h) => h.code !== first.code);
 }
 
 export async function ensureSession(voterId: string): Promise<Session> {
@@ -113,24 +101,52 @@ function buildProgress(votes: Vote[], session: Session | null, own: Hand | null)
   };
 }
 
+export type PlayGate = {
+  /** true once at least one gender has MIN_REAL_HANDS_PER_GENDER active real hands */
+  open: boolean;
+  /** required real hands per gender */
+  min: number;
+  /** highest per-gender count toward the gate (0..min) — drives `현재 {n}/10` */
+  count: number;
+  counts: { F: number; M: number };
+};
+
 /**
- * Two active hands of the same gender (F vs F / M vs M). Never includes the voter's own hand.
+ * Real-hand gate for `/play`: per-gender counts of active REAL hands (`isDemo === false`).
+ * Demo/seed rows are never counted, so a `DEMO_SEED=true` database still has a 0/10 gate.
+ */
+export function computePlayGate(hands: Hand[]): PlayGate {
+  const counts = { F: 0, M: 0 };
+  for (const h of hands) {
+    if (h.isDemo || h.status !== 'active') continue;
+    if (h.gender === 'F' || h.gender === 'M') counts[h.gender] += 1;
+  }
+  const open = counts.F >= MIN_REAL_HANDS_PER_GENDER || counts.M >= MIN_REAL_HANDS_PER_GENDER;
+  const count = Math.min(MIN_REAL_HANDS_PER_GENDER, Math.max(counts.F, counts.M));
+  return { open, min: MIN_REAL_HANDS_PER_GENDER, count, counts };
+}
+
+/**
+ * Pick a pair from already-loaded active hands. Real hands only, and only genders that passed
+ * the gate (`>= MIN_REAL_HANDS_PER_GENDER`) are eligible — so each eligible pool has >= 10 hands.
  * Hands holding a guaranteed boost (`guaranteedBoostRemaining > 0`) are placed first, and one
  * exposure is consumed from their balance the moment the duel is shown.
  */
-export async function getPair(voterId: string | null, exclude: string[] = []): Promise<Pair | null> {
-  const store = getStore();
-  // the session lookup and the active-hand list are independent → fetch together
-  const [session, activeHands] = await Promise.all([
-    voterId ? store.getSession(voterId) : Promise.resolve(null),
-    store.listHands({ status: 'active' }),
-  ]);
+async function pickPair(
+  store: ReturnType<typeof getStore>,
+  session: Session | null,
+  activeHands: Hand[],
+  exclude: string[],
+): Promise<Pair | null> {
+  const gate = computePlayGate(activeHands);
+  if (!gate.open) return null;
   const own = session?.ownHandCode ?? null;
-  const active = activeHands.filter((h) => h.code !== own);
+  const active = activeHands.filter((h) => h.status === 'active' && !h.isDemo && h.code !== own);
   const now = Date.now();
 
   const tryPick = (ex: Set<string>): { pair: Pair; hands: [Hand, Hand] } | null => {
     const pools = (['F', 'M'] as const)
+      .filter((g) => gate.counts[g] >= MIN_REAL_HANDS_PER_GENDER)
       .map((g) => active.filter((h) => h.gender === g && !ex.has(h.code)))
       .filter((p) => p.length >= 2);
     if (pools.length === 0) return null;
@@ -171,6 +187,30 @@ export async function getPair(voterId: string | null, exclude: string[] = []): P
   return picked.pair;
 }
 
+/**
+ * `/play` data in one read: the next same-gender blind pair (never the voter's own hand, never a
+ * demo hand) plus the real-hand gate state. When the gate is closed `pair` is null.
+ */
+export async function getPlayState(
+  voterId: string | null,
+  exclude: string[] = [],
+): Promise<{ pair: Pair | null; gate: PlayGate }> {
+  const store = getStore();
+  // the session lookup and the active-hand list are independent → fetch together
+  const [session, activeHands] = await Promise.all([
+    voterId ? store.getSession(voterId) : Promise.resolve(null),
+    store.listHands({ status: 'active' }),
+  ]);
+  const gate = computePlayGate(activeHands);
+  const pair = await pickPair(store, session, activeHands, exclude);
+  return { pair, gate };
+}
+
+/** Next blind pair only (GET /api/pair). `null` when no gender has passed the real-hand gate. */
+export async function getPair(voterId: string | null, exclude: string[] = []): Promise<Pair | null> {
+  return (await getPlayState(voterId, exclude)).pair;
+}
+
 export async function castVote(input: {
   voterId: string | null;
   handA: string;
@@ -186,6 +226,8 @@ export async function castVote(input: {
   // the two hand lookups are independent — one round trip
   const [a, b] = await Promise.all([store.getHand(input.handA), store.getHand(input.handB)]);
   if (!a || !b || a.status !== 'active' || b.status !== 'active') throw new ServiceError('pair_unavailable', 409);
+  // Demo/seed hands are disconnected from every public surface — never accept a vote on them.
+  if (a.isDemo || b.isDemo) throw new ServiceError('pair_unavailable', 409);
   if (a.gender !== b.gender) throw new ServiceError('pair_invalid', 400);
 
   const chosenCode = input.chosen === 'A' ? a.code : b.code;
@@ -406,9 +448,17 @@ export async function commitVerifiedHand(
 export async function getArchive(code: string): Promise<Archive | null> {
   const store = getStore();
   const hand = await store.getHand(code);
-  if (!hand || hand.status !== 'active') return null;
-  const same = await store.listHands({ status: 'active', gender: hand.gender });
-  const votes = await store.listVotesForHands(same.map((h) => h.code));
+  // Demo/seed rows are never served (a demo code behaves like an unknown code → 404).
+  if (!hand || hand.status !== 'active' || hand.isDemo) return null;
+  // League + votes are real hands only: a legacy vote against a demo hand must not count.
+  const same = (await store.listHands({ status: 'active', gender: hand.gender })).filter(
+    (h) => !h.isDemo && h.status === 'active',
+  );
+  const realCodes = new Set(same.map((h) => h.code));
+  realCodes.add(hand.code);
+  const votes = (await store.listVotesForHands(Array.from(realCodes))).filter(
+    (v) => realCodes.has(v.handA) && realCodes.has(v.handB),
+  );
   const stats = computeArchiveStats(hand, same, votes);
   return { hand, stats };
 }
@@ -450,7 +500,8 @@ export async function deleteHand(code: string, token: string): Promise<boolean> 
 export async function getHandPublicState(code: string): Promise<'active' | 'hidden' | 'deleted' | 'missing'> {
   if (!code || !/^[a-z0-9_-]{2,40}$/i.test(code)) return 'missing';
   const hand = await getStore().getHand(code);
-  if (!hand) return 'missing';
+  // Demo/seed rows are not part of the public gallery → treated exactly like an unknown code.
+  if (!hand || hand.isDemo) return 'missing';
   if (hand.status === 'deleted') return 'deleted';
   if (hand.status === 'hidden') return 'hidden';
   return 'active';
@@ -469,7 +520,7 @@ export type Participation = {
  * nearly-empty gallery never displays a thin/embarrassing counter).
  */
 export async function getGlobalParticipation(): Promise<Participation | null> {
-  const hands = await getStore().listHands({ status: 'active' });
+  const hands = (await getStore().listHands({ status: 'active' })).filter((h) => !h.isDemo);
   const by = new Map<string, number>();
   for (const h of hands) {
     const c = (h.country || '').toUpperCase();

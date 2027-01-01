@@ -5,18 +5,15 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { fmt, type Dict } from '@/lib/gallery/i18n';
+import type { Dict } from '@/lib/gallery/i18n';
 import { AGE_BANDS, HAND_TYPES, type AgeBand, type Gender, type HandType, type Locale } from '@/lib/gallery/types';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { HandGuide } from './HandGuide';
-import { CheckIcon, ChevronDown, CircleIcon, CloseIcon, DotIcon, FailIcon, LockIcon, TimerIcon, Wordmark } from './icons';
+import { CheckIcon, ChevronDown, CircleIcon, CloseIcon, DotIcon, FailIcon, TimerIcon, Wordmark } from './icons';
 
 type Props = {
   locale: Locale;
   t: Dict;
-  threshold: number;
-  votedCount: number;
-  unlocked: boolean;
   initialCountry: string;
   /** `?ref=` source for a visitor without a session cookie yet (recorded via /api/session) */
   refCode?: string | null;
@@ -40,7 +37,7 @@ const COUNTRY_CODES = [
 
 const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
-export function UploadExperience({ locale, t, threshold, votedCount, unlocked, initialCountry, refCode = null }: Props) {
+export function UploadExperience({ locale, t, initialCountry, refCode = null }: Props) {
   const router = useRouter();
   const [deviceMode, setDeviceMode] = useState<DeviceMode>('pending');
   const [camState, setCamState] = useState<CamState>('idle');
@@ -469,37 +466,6 @@ export function UploadExperience({ locale, t, threshold, votedCount, unlocked, i
     }
     return <CircleIcon size={14} />;
   };
-
-  // ---------------- locked (not enough votes yet) ----------------
-  if (!unlocked) {
-    const pct = threshold > 0 ? Math.min(100, Math.round((votedCount / threshold) * 100)) : 0;
-    return (
-      <div className="dhw dhw-upload">
-        <header className="dhw-top">
-          <Link href="/" aria-label={t.common.wordmark}>
-            <Wordmark className="dhw-word" />
-          </Link>
-          <div className="dhw-top-right">
-            <LanguageSwitcher locale={locale} label={t.common.langSwitch} />
-          </div>
-        </header>
-        <div className="dhw-main dhw-lock">
-          <span className="dhw-lockicon">
-            <LockIcon />
-          </span>
-          <h2>{fmt(t.upload.lockedTitle, { n: threshold })}</h2>
-          <p>{t.upload.lockedBody}</p>
-          <span className="dhw-lockbar" aria-hidden="true">
-            <i style={{ width: `${pct}%` }} />
-          </span>
-          <span className="dhw-lockcount">{fmt(t.upload.lockedProgress, { v: votedCount, n: threshold })}</span>
-          <Link href="/play" className="dhw-btn-blue" style={{ maxWidth: 260, marginTop: 12 }}>
-            {t.upload.lockedCta}
-          </Link>
-        </div>
-      </div>
-    );
-  }
 
   // ---------------- Screen 04 — live camera (mobile) ----------------
   if (deviceMode === 'camera' && !captured) {

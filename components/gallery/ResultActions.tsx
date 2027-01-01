@@ -3,20 +3,9 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { fmt, type Dict } from '@/lib/gallery/i18n';
-import type { Locale, MoodBar } from '@/lib/gallery/types';
+import type { MoodBar } from '@/lib/gallery/types';
 import { CloseIcon, DownloadIcon } from './icons';
-
-export type ResultMetric = {
-  /** formatted value (e.g. `Top 18%`, `10 in 10 chose…`, `42`) — null while collecting */
-  value: string | null;
-  label: string;
-  /** collecting copy shown instead of a value when the sample is too small */
-  collecting: string | null;
-  /** long sentence-like value (e.g. `10명 중 7명이 끌렸어요`) → drawn smaller and wrapped */
-  dense?: boolean;
-};
 
 export type ResultProfile = {
   title: string;
@@ -35,35 +24,16 @@ export type ResultLive = {
 
 type Props = {
   t: Dict;
-  locale: Locale;
   code: string;
   imageUrl: string;
-  isDemo: boolean;
   noText: string;
-  /** report title (also drawn on the story card) */
-  title: string;
   /** result-card report v2 (title · note · 3 keywords · 3 mood bars) */
   profile: ResultProfile;
   /** `사람들의 실제 선택` numbers with the small-sample guard applied */
   live: ResultLive;
-  metrics: [ResultMetric, ResultMetric, ResultMetric];
-  visits: { country: string; count: number }[];
-  visitsLabel: string | null;
-  moreLabel: string | null;
   /** `?ref=` source so a brand-new visitor from a shared link gets a session marked as referred */
   refParam?: string | null;
 };
-
-function readOwnToken(code: string): string | null {
-  try {
-    const raw = localStorage.getItem('dh_own');
-    if (!raw) return null;
-    const map = JSON.parse(raw) as Record<string, string>;
-    return map && typeof map[code] === 'string' ? map[code] : null;
-  } catch {
-    return null;
-  }
-}
 
 function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -118,32 +88,22 @@ export function ResultActions({
   t,
   code,
   imageUrl,
-  isDemo,
   noText,
   profile,
   live,
-  metrics,
-  visits,
-  visitsLabel,
-  moreLabel,
   refParam = null,
 }: Props) {
-  const router = useRouter();
   const [toast, setToast] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
-  const [hasToken, setHasToken] = useState(false);
   const toastTimer = useRef<number | null>(null);
 
   useEffect(() => {
-    setHasToken(Boolean(readOwnToken(code)));
     return () => {
       if (toastTimer.current) window.clearTimeout(toastTimer.current);
     };
-  }, [code]);
+  }, []);
 
   // Shared-link arrival: make sure this browser has a session flagged with ?ref= (1 vote unlocks upload).
   useEffect(() => {
@@ -175,49 +135,6 @@ export function ResultActions({
     window.setTimeout(() => setCopied(false), 2000);
   };
 
-  const askDelete = () => {
-    if (!readOwnToken(code)) {
-      showToast(t.result.deleteOnlyOwner);
-      return;
-    }
-    setDeleteOpen(true);
-  };
-
-  const confirmDelete = async () => {
-    const token = readOwnToken(code);
-    if (!token) {
-      setDeleteOpen(false);
-      showToast(t.result.deleteOnlyOwner);
-      return;
-    }
-    setDeleting(true);
-    try {
-      const res = await fetch(`/api/hands/${encodeURIComponent(code)}`, {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
-      });
-      if (!res.ok) throw new Error('delete_failed');
-      try {
-        const raw = localStorage.getItem('dh_own');
-        if (raw) {
-          const map = JSON.parse(raw) as Record<string, string>;
-          delete map[code];
-          localStorage.setItem('dh_own', JSON.stringify(map));
-        }
-      } catch {
-        /* ignore */
-      }
-      setDeleteOpen(false);
-      router.refresh();
-    } catch {
-      setDeleteOpen(false);
-      showToast(t.common.error);
-    } finally {
-      setDeleting(false);
-    }
-  };
-
   /**
    * 1080×1440 story card PNG — TDS report v2: Pretendard only, title · note · keyword chips ·
    * `손등 분위기 균형` bars · live choice box · `링크 보내고 내 첫인상 물어보기` CTA footer.
@@ -241,7 +158,6 @@ export function ResultActions({
         liveWaitText,
         t.result.liveUnit,
         t.result.shareCta,
-        t.result.demoTag,
         noText,
       ].join(' ');
       try {
@@ -334,18 +250,6 @@ export function ResultActions({
         ctx.font = `700 28px ${sans}`;
         ctx.textAlign = 'center';
         ctx.fillText('—', px + pw / 2, py + ph / 2);
-        ctx.textAlign = 'left';
-      }
-      if (isDemo) {
-        ctx.font = `700 24px ${sans}`;
-        const tag = t.result.demoTag;
-        const tw = ctx.measureText(tag).width + 34;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-        roundRectPath(ctx, px + 24, py + 24, tw, 44, 22);
-        ctx.fill();
-        ctx.fillStyle = MUTE;
-        ctx.textAlign = 'center';
-        ctx.fillText(tag, px + 24 + tw / 2, py + 55);
         ctx.textAlign = 'left';
       }
 
@@ -529,28 +433,7 @@ export function ResultActions({
           {saving ? <span className="dhw-step-spin" aria-hidden="true" /> : <DownloadIcon size={18} />}
           <span>{saving ? t.common.loading : t.result.saveImage}</span>
         </button>
-        <button type="button" className={`dhw-dellink ${hasToken ? '' : 'muted'}`} onClick={askDelete}>
-          {t.result.deleteLabel}
-        </button>
       </div>
-
-      {/* delete confirmation */}
-      {deleteOpen && (
-        <div className="dhw-mask" role="dialog" aria-modal="true" aria-label={t.result.deleteTitle} onClick={() => setDeleteOpen(false)}>
-          <div className="dhw-sheet" onClick={(e) => e.stopPropagation()}>
-            <h3>{t.result.deleteTitle}</h3>
-            <p>{t.result.deleteBody}</p>
-            <div className="dhw-sheet-actions">
-              <button type="button" className="dhw-pill-outline" onClick={() => setDeleteOpen(false)}>
-                {t.result.deleteCancel}
-              </button>
-              <button type="button" className="dhw-btn-accent" disabled={deleting} onClick={() => void confirmDelete()}>
-                {t.result.deleteConfirm}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* story card preview after canvas export */}
       {preview && (

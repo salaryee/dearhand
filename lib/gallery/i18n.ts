@@ -74,30 +74,24 @@ export type Dict = {
     privacyLabel: string;
     close: string;
   };
-  /** first-visit home (`/`) — one-screen TDS landing */
+  /** first-visit home (`/`) — one-screen TDS landing: AI first-impression report */
   home: {
     eyebrow: string;
-    /** bold title line 1 (the mockup breaks the title on two lines) */
+    /** bold title line 1 (`내 손등 첫인상,`) */
     title1: string;
-    /** bold title line 2 */
+    /** bold title line 2 (`AI가 바로 읽어드려요`) */
     title2: string;
     sub: string;
-    /** aria-label of the sample-card visual */
-    sampleLabel: string;
-    /** `예시` badge on the back card */
-    sampleTag: string;
-    /** `스페인 · 30대` caption on the front card */
-    cardMeta: string;
-    /** one-line quote bubble (quotes included) */
-    quote: string;
-    /** first trust chip (`직접 찍은 사진만`) */
+    /** badge on the AI report preview card (`AI 리포트 미리보기`) */
+    previewBadge: string;
+    /** trust chip 1 (`직접 찍은 사진만`) */
     chipLive: string;
-    /** second trust chip `지금 {n}개국 참여 중` (compact home copy) */
-    countries: string;
-    /** blue CTA to `/play` */
+    /** trust chip 2 (`AI 첫인상 리포트`) */
+    chipAi: string;
+    /** blue CTA to `/upload` (`내 손등 AI 리포트 받기`) */
     cta: string;
-    /** footnote under the CTA */
-    footNote: string;
+    /** small secondary link to `/play` (`1:1 비교 보기`) */
+    compare: string;
   };
   battle: {
     /** ① blind screen title / subtitle */
@@ -130,18 +124,11 @@ export type Dict = {
     remaining: string;
     /** under the CTA once unlocked */
     subUnlocked: string;
-    /** footer pill: `지금 {n}개국 참여 중` */
-    participating: string;
-    /** footer pill label when the participation counter is hidden (<3 countries live) */
-    infoPill: string;
-    /** bottom sheet title — participation, my gender, removal contact */
-    infoTitle: string;
-    report: string;
-    votingAs: string;
-    woman: string;
-    man: string;
-    globalLabel: string;
-    demoTag: string;
+    /** real-hand gate on `/play` — shown while no gender has the minimum real hands */
+    gateTitle: string;
+    /** `10장이 모이면 바로 열려요 · 현재 {n}/10` */
+    gateSub: string;
+    gateCta: string;
     coldTitle: string;
     coldBody: string;
     coldCta: string;
@@ -160,23 +147,8 @@ export type Dict = {
     /** top-right pill once the visitor's own result card exists */
     pillCard: string;
   };
-  report: {
-    title: string;
-    body: string;
-    pickPhoto: string;
-    photoA: string;
-    photoB: string;
-    reasons: string[];
-    cancel: string;
-    submit: string;
-    done: string;
-  };
   upload: {
     step: string;
-    lockedTitle: string;
-    lockedBody: string;
-    lockedCta: string;
-    lockedProgress: string;
     qrTitle: string;
     qrBody: string;
     qrUseDevice: string;
@@ -250,7 +222,6 @@ export type Dict = {
     storySaved: string;
     storyHint: string;
     close: string;
-    demoTag: string;
     justAdded: string;
     /** result card v2 — blue badge on the report card (`첫인상 리포트`) */
     impressionBadge: string;
@@ -296,24 +267,21 @@ const EN: Dict = {
   },
   home: {
     eyebrow: 'Global hand-back first impressions',
-    title1: 'What first impression',
-    title2: 'do your hands give?',
-    sub: 'Pick 3 hands to see what the world chose',
-    sampleLabel: 'Sample hand photos',
-    sampleTag: 'Sample',
-    cardMeta: 'Spain · 30s',
-    quote: '“A calm, neatly put-together hand”',
+    title1: 'Your hand’s first impression,',
+    title2: 'read by AI right away',
+    sub: 'One photo, and AI reads your nickname, one-line impression and mood balance',
+    previewBadge: 'AI report preview',
     chipLive: 'Only live photos',
-    countries: '{n} countries in now',
-    cta: 'Get started',
-    footNote: 'No sign-up — pick 3 hands right now',
+    chipAi: 'AI first-impression report',
+    cta: 'Get my hand’s AI report',
+    compare: 'See 1:1 comparisons',
   },
   battle: {
     title: 'Pick the hand you like',
-    sub: 'Pick 3 hands to see what impression yours gives',
+    sub: 'The moment you pick, its country and story open up',
     revealTitle: 'Here’s the story of the hand you picked',
     revealSub: 'See which country it’s from and what everyday life shaped it',
-    refBanner: 'You came from a shared link. One pick and you can add your hand.',
+    refBanner: 'You came from a shared link. Pick the hand you like.',
     tenWord: '{n} in 10 chose this hand',
     collecting: 'Gathering first impressions',
     pickedBadge: 'Your pick',
@@ -325,15 +293,6 @@ const EN: Dict = {
     next: 'See the next hand',
     remaining: 'Only {n} more to go for your own result card',
     subUnlocked: 'You can add your hand now',
-    participating: '{n} countries joined so far',
-    infoPill: 'Taking part',
-    infoTitle: 'Participation',
-    report: 'Report',
-    votingAs: 'Your gender',
-    woman: 'Woman',
-    man: 'Man',
-    globalLabel: 'Countries taking part',
-    demoTag: 'DEMO',
     coldTitle: 'No hands to show right now',
     coldBody: 'Check back in a bit. New hands come in every day.',
     coldCta: 'Refresh',
@@ -346,24 +305,12 @@ const EN: Dict = {
     keepExploring: 'Keep looking around',
     pillUpload: 'Add my hand ›',
     pillCard: 'My card ›',
-  },
-  report: {
-    title: 'Report this photo',
-    body: "Tell us what's wrong. If 3 different people report a photo, it's hidden automatically.",
-    pickPhoto: 'Which photo?',
-    photoA: 'Top photo',
-    photoB: 'Bottom photo',
-    reasons: ['Not a hand back', 'Inappropriate', 'Copied or re-photographed', 'Something else'],
-    cancel: 'Cancel',
-    submit: 'Send report',
-    done: "Thanks. We'll take a look.",
+    gateTitle: 'Not enough photos to compare yet',
+    gateSub: 'It opens as soon as 10 photos are in · {n}/10 now',
+    gateCta: 'Add my hand',
   },
   upload: {
     step: 'STEP 2 / 2',
-    lockedTitle: 'Make {n} picks to add your hand',
-    lockedBody: 'Every pick makes the rankings fairer. Your progress is saved on this device.',
-    lockedCta: 'Start picking →',
-    lockedProgress: '{v} / {n} picks',
     qrTitle: 'Open the camera on your phone',
     qrBody:
       "Scan the QR code with your phone camera. You can't pick from your album — hands are taken right here, live.",
@@ -436,7 +383,6 @@ const EN: Dict = {
     storySaved: 'Story card saved',
     storyHint: "If the download didn't start, press and hold the image below to save it.",
     close: 'Close',
-    demoTag: 'Demo',
     justAdded: 'Your hand is up. Share your link to get votes faster.',
     impressionBadge: 'First impression',
     balanceTitle: 'Hand-back mood balance',
@@ -492,24 +438,21 @@ const KO: Dict = {
   },
   home: {
     eyebrow: '글로벌 손등 첫인상',
-    title1: '손등이 주는 내 첫인상,',
-    title2: '궁금하지 않나요?',
-    sub: '3번만 고르면 전 세계 사람들의 선택을 볼 수 있어요',
-    sampleLabel: '예시 손등 사진',
-    sampleTag: '예시',
-    cardMeta: '스페인 · 30대',
-    quote: '“차분하고 단정한 느낌의 손이에요”',
+    title1: '내 손등 첫인상,',
+    title2: 'AI가 바로 읽어드려요',
+    sub: '사진 한 장 올리면 별명·한 줄 인상·키워드·분위기 균형까지 바로 정리해 드려요',
+    previewBadge: 'AI 리포트 미리보기',
     chipLive: '직접 찍은 사진만',
-    countries: '지금 {n}개국 참여 중',
-    cta: '시작하기',
-    footNote: '가입 없이 바로 3번 골라볼 수 있어요',
+    chipAi: 'AI 첫인상 리포트',
+    cta: '내 손등 AI 리포트 받기',
+    compare: '1:1 비교 보기',
   },
   battle: {
     title: '호감 가는 손을 골라보세요',
-    sub: '3번 고르면 내 손이 주는 인상을 알 수 있어요',
+    sub: '고르는 순간, 그 손의 나라와 이야기가 열려요',
     revealTitle: '방금 고른 손의 이야기예요',
     revealSub: '어느 나라, 어떤 일상의 손인지 확인해 보세요',
-    refBanner: '공유 링크로 오셨어요. 한 번 고르면 내 손을 올릴 수 있어요.',
+    refBanner: '공유 링크로 오셨어요. 마음이 가는 손을 골라보세요.',
     tenWord: '10명 중 {n}명이 끌렸어요',
     collecting: '첫인상 쌓이는 중',
     pickedBadge: '내 선택',
@@ -521,15 +464,6 @@ const KO: Dict = {
     next: '다음 손 보기',
     remaining: '내 손 결과 카드까지 {n}번 남았어요',
     subUnlocked: '이제 내 손도 올릴 수 있어요',
-    participating: '지금 {n}개국 참여 중',
-    infoPill: '참여 현황',
-    infoTitle: '참여 현황',
-    report: '신고하기',
-    votingAs: '내 성별',
-    woman: '여성',
-    man: '남성',
-    globalLabel: '참여 중인 나라',
-    demoTag: '데모',
     coldTitle: '지금은 보여줄 손이 없어요',
     coldBody: '잠시 뒤 다시 들러 주세요. 새 손이 매일 올라와요.',
     coldCta: '다시 불러오기',
@@ -542,24 +476,12 @@ const KO: Dict = {
     keepExploring: '계속 둘러보기',
     pillUpload: '내 손 찍기 ›',
     pillCard: '내 카드 ›',
-  },
-  report: {
-    title: '사진 신고하기',
-    body: '어떤 점이 문제인지 알려 주세요. 서로 다른 사람 3명이 신고하면 사진이 자동으로 숨겨져요.',
-    pickPhoto: '어떤 사진인가요?',
-    photoA: '위 사진',
-    photoB: '아래 사진',
-    reasons: ['손등 사진이 아니에요', '부적절해요', '도용이나 재촬영 같아요', '다른 문제예요'],
-    cancel: '취소',
-    submit: '신고 보내기',
-    done: '감사해요. 확인해 볼게요.',
+    gateTitle: '아직 비교할 사진이 부족해요',
+    gateSub: '10장이 모이면 바로 열려요 · 현재 {n}/10',
+    gateCta: '내 손등 올리기',
   },
   upload: {
     step: 'STEP 2 / 2',
-    lockedTitle: '{n}번 고르면 내 손을 올릴 수 있어요',
-    lockedBody: '하나씩 고를 때마다 순위가 더 공정해져요. 지금까지 고른 기록은 이 기기에 저장돼요.',
-    lockedCta: '지금 고르러 가기 →',
-    lockedProgress: '{v} / {n}번',
     qrTitle: '휴대폰으로 카메라를 열어 주세요',
     qrBody: '휴대폰 카메라로 QR을 찍어 주세요. 손등은 앨범에서 고를 수 없고, 지금 그 자리에서 직접 찍어야 해요.',
     qrUseDevice: '이 기기의 카메라로 계속하기',
@@ -631,7 +553,6 @@ const KO: Dict = {
     storySaved: '스토리 카드를 저장했어요',
     storyHint: '저장이 시작되지 않으면 아래 이미지를 길게 눌러 저장해 주세요.',
     close: '닫기',
-    demoTag: '데모',
     justAdded: '내 손이 올라갔어요. 링크를 공유하면 투표가 더 빨리 쌓여요.',
     impressionBadge: '첫인상 리포트',
     balanceTitle: '손등 분위기 균형',
@@ -688,23 +609,20 @@ const JA: Dict = {
   home: {
     eyebrow: '世界の手の甲の第一印象',
     title1: '手の甲の第一印象、',
-    title2: '気になりませんか？',
-    sub: '3回選ぶと、世界中の人の選択が見られます',
-    sampleLabel: '手の甲のサンプル写真',
-    sampleTag: '例',
-    cardMeta: 'スペイン · 30代',
-    quote: '「落ち着いて、きちんとした手です」',
+    title2: 'AIがすぐに読み解きます',
+    sub: '写真1枚で、ニックネーム・キーワード・雰囲気バランスまでAIがすぐに読み取ります',
+    previewBadge: 'AIレポートのプレビュー',
     chipLive: 'その場で撮った写真だけ',
-    countries: 'いま {n} か国が参加中',
-    cta: 'はじめる',
-    footNote: '登録なしで、すぐに3回選べます',
+    chipAi: 'AI第一印象レポート',
+    cta: '手の甲のAIレポートを受け取る',
+    compare: '1:1比較を見る',
   },
   battle: {
     title: '好みの手を選んでみてください',
-    sub: '3回選ぶと、あなたの手が与える印象がわかります',
+    sub: '選んだ瞬間、その手の国と物語が開きます',
     revealTitle: 'いま選んだ手のおはなしです',
     revealSub: 'どこの国で、どんな毎日を過ごす手なのか見てみましょう',
-    refBanner: '共有リンクから来ました。1回選ぶと自分の手を載せられます。',
+    refBanner: '共有リンクから来ました。気になる手を選んでみてください。',
     tenWord: '10人中{n}人が選びました',
     collecting: '第一印象を集めています',
     pickedBadge: 'あなたの選択',
@@ -716,15 +634,6 @@ const JA: Dict = {
     next: '次の手を見る',
     remaining: 'あなたの結果カードまであと {n} 回',
     subUnlocked: 'もう自分の手を載せられます',
-    participating: 'いま {n} か国が参加中',
-    infoPill: '参加状況',
-    infoTitle: '参加状況',
-    report: '通報',
-    votingAs: 'あなたの性別',
-    woman: '女性',
-    man: '男性',
-    globalLabel: '参加中の国',
-    demoTag: 'デモ',
     coldTitle: 'いま見せられる手がありません',
     coldBody: 'しばらくしてからもう一度のぞいてみてください。新しい手が毎日増えています。',
     coldCta: '再読み込み',
@@ -737,24 +646,12 @@ const JA: Dict = {
     keepExploring: 'もっと見て回る',
     pillUpload: '手を載せる ›',
     pillCard: 'マイカード ›',
-  },
-  report: {
-    title: 'この写真を報告',
-    body: '気になる点を教えてください。別の 3 人が報告すると、写真は自動で非表示になります。',
-    pickPhoto: 'どの写真ですか？',
-    photoA: '上の写真',
-    photoB: '下の写真',
-    reasons: ['手の甲ではない', '不適切', '盗用・撮り直しの疑い', 'その他'],
-    cancel: 'キャンセル',
-    submit: '報告を送る',
-    done: 'ありがとうございます。確認します。',
+    gateTitle: 'まだ比べられる写真が足りません',
+    gateSub: '10枚そろうとすぐに開きます · 現在 {n}/10',
+    gateCta: '手の甲を載せる',
   },
   upload: {
     step: 'STEP 2 / 2',
-    lockedTitle: '{n} 回選ぶと自分の手を載せられます',
-    lockedBody: '選ぶたびに、本物の手の順位が公平になっていきます。選んだ記録はこの端末に保存されます。',
-    lockedCta: '今すぐ選ぶ →',
-    lockedProgress: '{v} / {n} 回',
     qrTitle: 'スマホでカメラを開いてください',
     qrBody:
       'スマホのカメラで QR コードを読み取ってください。アルバムからは選べません。手の甲はその場で撮影します。',
@@ -827,7 +724,6 @@ const JA: Dict = {
     storySaved: 'ストーリーカードを保存しました',
     storyHint: 'ダウンロードが始まらないときは、下の画像を長押しして保存してください。',
     close: '閉じる',
-    demoTag: 'デモ',
     justAdded: 'あなたの手が載りました。リンクを共有すると投票が早く集まります。',
     impressionBadge: '第一印象レポート',
     balanceTitle: '手の甲の雰囲気バランス',
@@ -883,24 +779,21 @@ const ES: Dict = {
   },
   home: {
     eyebrow: 'Primera impresión global',
-    title1: '¿Qué primera impresión',
-    title2: 'dan tus manos?',
-    sub: 'Elige 3 veces y verás lo que eligió el mundo',
-    sampleLabel: 'Fotos de manos de ejemplo',
-    sampleTag: 'Ejemplo',
-    cardMeta: 'España · 30s',
-    quote: '«Una mano serena y cuidada»',
+    title1: 'Tu mano, leída',
+    title2: 'por la IA al instante',
+    sub: 'Con una sola foto, la IA te da tu apodo, una impresión en una línea, palabras clave y tu equilibrio',
+    previewBadge: 'Vista previa del informe de IA',
     chipLive: 'Solo fotos en vivo',
-    countries: 'Ya {n} países',
-    cta: 'Empezar',
-    footNote: 'Sin registro, elige 3 manos ahora mismo',
+    chipAi: 'Informe de primera impresión con IA',
+    cta: 'Recibir el informe de mi mano',
+    compare: 'Ver comparativas 1:1',
   },
   battle: {
     title: 'Elige la mano que más te guste',
-    sub: 'Elige 3 manos y verás la impresión que da la tuya',
+    sub: 'Al elegirla, verás de qué país es y su historia',
     revealTitle: 'Esta es la historia de la mano que elegiste',
     revealSub: 'Mira de qué país viene y cómo es su día a día',
-    refBanner: 'Llegaste desde un enlace compartido. Con una elección ya puedes subir tu mano.',
+    refBanner: 'Llegaste desde un enlace compartido. Elige la mano que prefieras.',
     tenWord: '{n} de cada 10 eligió esta mano',
     collecting: 'Reuniendo primeras impresiones',
     pickedBadge: 'Tu elección',
@@ -912,15 +805,6 @@ const ES: Dict = {
     next: 'Ver la siguiente mano',
     remaining: 'Solo {n} más para tu tarjeta de resultado',
     subUnlocked: 'Ya puedes subir tu mano',
-    participating: 'Ya participan {n} países',
-    infoPill: 'Participación',
-    infoTitle: 'Participación',
-    report: 'Denunciar',
-    votingAs: 'Tu género',
-    woman: 'Mujer',
-    man: 'Hombre',
-    globalLabel: 'Países que participan',
-    demoTag: 'DEMO',
     coldTitle: 'Ahora no hay manos para mostrar',
     coldBody: 'Vuelve en un rato. Cada día llegan manos nuevas.',
     coldCta: 'Actualizar',
@@ -933,24 +817,12 @@ const ES: Dict = {
     keepExploring: 'Seguir explorando',
     pillUpload: 'Subir mi mano ›',
     pillCard: 'Mi tarjeta ›',
-  },
-  report: {
-    title: 'Denunciar esta foto',
-    body: 'Cuéntanos qué pasa. Si 3 personas distintas denuncian una foto, se oculta automáticamente.',
-    pickPhoto: '¿Qué foto?',
-    photoA: 'Foto de arriba',
-    photoB: 'Foto de abajo',
-    reasons: ['No es el dorso de una mano', 'Inapropiada', 'Copiada o re-fotografiada', 'Otro motivo'],
-    cancel: 'Cancelar',
-    submit: 'Enviar denuncia',
-    done: 'Gracias. Lo revisaremos.',
+    gateTitle: 'Aún faltan fotos para comparar',
+    gateSub: 'Se abre en cuanto haya 10 fotos · ahora {n}/10',
+    gateCta: 'Subir mi mano',
   },
   upload: {
     step: 'STEP 2 / 2',
-    lockedTitle: 'Elige {n} veces para subir tu mano',
-    lockedBody: 'Cada elección hace más justo el ranking de manos reales. Tu avance se guarda en este dispositivo.',
-    lockedCta: 'Empezar a elegir →',
-    lockedProgress: '{v} / {n} elecciones',
     qrTitle: 'Abre la cámara en tu móvil',
     qrBody:
       'Escanea el código QR con la cámara de tu móvil. No puedes elegir una foto de la galería: la mano se toma aquí mismo, en vivo.',
@@ -1023,7 +895,6 @@ const ES: Dict = {
     storySaved: 'Tarjeta guardada',
     storyHint: 'Si no empieza la descarga, mantén pulsada la imagen de abajo para guardarla.',
     close: 'Cerrar',
-    demoTag: 'Demo',
     justAdded: 'Tu mano ya está publicada. Comparte tu enlace para recibir votos más rápido.',
     impressionBadge: 'Primera impresión',
     balanceTitle: 'Equilibrio de la mano',
@@ -1079,24 +950,21 @@ const ZH_TW: Dict = {
   },
   home: {
     eyebrow: '全球手背第一印象',
-    title1: '手背給人的第一印象，',
-    title2: '你不好奇嗎？',
-    sub: '選 3 次，就能看到全世界的選擇',
-    sampleLabel: '手背範例照片',
-    sampleTag: '範例',
-    cardMeta: '西班牙 · 30 多歲',
-    quote: '「沉穩、俐落的一雙手」',
+    title1: '你的手背第一印象，',
+    title2: 'AI 馬上幫你解讀',
+    sub: '只要一張照片，AI 馬上整理出暱稱、一句印象、關鍵字和氛圍平衡',
+    previewBadge: 'AI 報告預覽',
     chipLive: '只收現場拍的照片',
-    countries: '目前 {n} 個國家參與中',
-    cta: '開始',
-    footNote: '不用註冊，馬上就能選 3 次',
+    chipAi: 'AI 第一印象報告',
+    cta: '取得我的手背 AI 報告',
+    compare: '看 1:1 比較',
   },
   battle: {
     title: '選一隻你看得順眼的手',
-    sub: '選 3 次，就能知道你的手給人的印象',
+    sub: '選的瞬間，那隻手的國家與故事就會揭曉',
     revealTitle: '這就是你剛剛選的手',
     revealSub: '看看它來自哪個國家、過著怎樣的生活',
-    refBanner: '你是從分享連結來的。選 1 次就能上傳你的手。',
+    refBanner: '你是從分享連結來的。選一隻你喜歡的手吧。',
     tenWord: '10 人中有 {n} 人選了這隻手',
     collecting: '第一印象累積中',
     pickedBadge: '你的選擇',
@@ -1108,15 +976,6 @@ const ZH_TW: Dict = {
     next: '看下一隻手',
     remaining: '距離你的結果卡還剩 {n} 次',
     subUnlocked: '現在可以上傳你的手了',
-    participating: '目前 {n} 個國家參與中',
-    infoPill: '參與現況',
-    infoTitle: '參與現況',
-    report: '檢舉',
-    votingAs: '你的性別',
-    woman: '女生',
-    man: '男生',
-    globalLabel: '參與的國家',
-    demoTag: '示範',
     coldTitle: '現在沒有可看的手',
     coldBody: '等一下再回來看看。每天都有新的手上架。',
     coldCta: '重新整理',
@@ -1129,24 +988,12 @@ const ZH_TW: Dict = {
     keepExploring: '繼續逛逛',
     pillUpload: '上傳我的手 ›',
     pillCard: '我的卡片 ›',
-  },
-  report: {
-    title: '檢舉這張照片',
-    body: '告訴我們哪裡有問題。同一張照片被 3 位不同的人檢舉，就會自動隱藏。',
-    pickPhoto: '檢舉哪一張？',
-    photoA: '上方照片',
-    photoB: '下方照片',
-    reasons: ['不是手背照片', '內容不當', '盜用或翻拍', '其他問題'],
-    cancel: '取消',
-    submit: '送出檢舉',
-    done: '謝謝，我們會確認。',
+    gateTitle: '目前可以比較的照片還不夠',
+    gateSub: '滿 10 張就會馬上開啟 · 目前 {n}/10',
+    gateCta: '上傳我的手',
   },
   upload: {
     step: 'STEP 2 / 2',
-    lockedTitle: '選 {n} 次就能上傳你的手',
-    lockedBody: '每選一次，真實雙手的排名就更公平。選過的紀錄會存在這台裝置。',
-    lockedCta: '現在去選 →',
-    lockedProgress: '{v} / {n} 次',
     qrTitle: '用手機開啟相機',
     qrBody: '用手機相機掃描 QR 碼。不能從相簿挑，手背只能在這裡現場拍。',
     qrUseDevice: '用這台裝置的鏡頭',
@@ -1218,7 +1065,6 @@ const ZH_TW: Dict = {
     storySaved: '已儲存故事卡',
     storyHint: '如果沒有開始下載，請長按下方圖片儲存。',
     close: '關閉',
-    demoTag: '示範',
     justAdded: '你的手上架了。分享連結，投票會累積得更快。',
     impressionBadge: '第一印象報告',
     balanceTitle: '手背氛圍平衡',

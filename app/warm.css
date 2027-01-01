@@ -493,23 +493,6 @@ body:has(.dhw) {
   cursor: default;
 }
 
-.dhw-demotag {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 3;
-  padding: 3px 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  color: #6b7684;
-  font-size: 9.5px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  box-shadow: 0 1px 2px rgba(25, 31, 40, 0.06);
-}
 
 .dhw-pickbadge {
   position: absolute;
@@ -635,47 +618,90 @@ body:has(.dhw) {
   font-weight: 800;
 }
 
-/* ---------- battle footer — one clean row: participation pill · report ---------- */
+/* ---------- real-hand gate — `/play` before a gender has 10 real hands ---------- */
 
-.dhw-foot {
-  flex: none;
-  margin-top: auto;
-  padding-top: 12px;
+.dhw-main.dhw-gate {
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px 64px;
+  text-align: center;
 }
 
-.dhw-foot-row {
+.dhw-gate-art {
+  position: relative;
+  width: 132px;
+  height: 112px;
+  margin: 0 auto 26px;
+}
+
+.dhw-gate-card {
+  position: absolute;
+  display: block;
+  width: 86px;
+  height: 106px;
+  border-radius: 22px;
+}
+
+.dhw-gate-card--back {
+  top: 2px;
+  left: 8px;
+  background: var(--w-blue-soft);
+  transform: rotate(-7deg);
+}
+
+.dhw-gate-card--front {
+  top: 6px;
+  right: 8px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 28px;
+  justify-content: center;
+  background: #ffffff;
+  border: 1.5px solid var(--w-line);
+  box-shadow: 0 10px 24px rgba(25, 31, 40, 0.08);
+  transform: rotate(5deg);
 }
 
-.dhw-particip {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 12px;
+.dhw-gate-title {
+  margin: 0;
+  font-family: var(--w-sans);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+  color: var(--w-ink);
+  word-break: keep-all;
+}
+
+.dhw-gate-sub {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+  color: var(--w-mute);
+  word-break: keep-all;
+}
+
+.dhw-gate-bar {
+  width: 200px;
+  height: 8px;
+  margin: 20px auto 0;
   border-radius: 999px;
   background: var(--w-surface);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--w-mute);
-  white-space: nowrap;
-  transition: filter 0.15s ease;
+  overflow: hidden;
 }
 
-.dhw-particip:active {
-  filter: brightness(0.96);
+.dhw-gate-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--w-blue);
 }
 
-.dhw-reportbtn {
-  flex: none;
-  padding: 3px 0;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--w-faint);
-  white-space: nowrap;
+.dhw-gate-cta {
+  width: 100%;
+  max-width: 300px;
+  margin: 28px auto 0;
 }
 
 .dhw-privacy {
@@ -690,109 +716,6 @@ body:has(.dhw) {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-
-/* ---------- participation sheet (footer pill → bottom sheet: gender · countries · removal contact) ---------- */
-
-.dhw-mask[hidden] {
-  display: none;
-}
-
-.dhw-sheet-grip {
-  display: block;
-  width: 36px;
-  height: 4px;
-  margin: 0 auto 14px;
-  border-radius: 99px;
-  background: #e1e5ea;
-}
-
-.dhw-infosheet h3 {
-  margin-bottom: 4px;
-}
-
-.dhw-info-sec {
-  margin-top: 16px;
-}
-
-.dhw-info-sec .dhw-sheet-label {
-  margin: 0 0 7px;
-}
-
-.dhw-infosheet .dhw-vg {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.dhw-infosheet .dhw-vgbtn {
-  height: 46px;
-  padding: 0;
-  border-radius: 14px;
-  background: var(--w-surface);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--w-ink2);
-  transition: box-shadow 0.15s ease, background 0.15s ease;
-}
-
-.dhw-infosheet .dhw-vgbtn.on {
-  background: var(--w-blue-soft);
-  color: var(--w-blue-deep);
-  font-weight: 700;
-  box-shadow: inset 0 0 0 1.5px var(--w-blue);
-}
-
-.dhw-infosheet .dhw-global {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.dhw-infosheet .dhw-global-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--w-surface);
-  font-weight: 700;
-  color: var(--w-ink2);
-}
-
-.dhw-infosheet .dhw-global-item .dhw-fi {
-  display: block;
-  width: 18px;
-  height: 13px;
-  border-radius: 3px;
-  object-fit: cover;
-  box-shadow: 0 0 0 1px rgba(25, 31, 40, 0.08);
-}
-
-.dhw-infosheet .dhw-global-more {
-  display: inline-flex;
-  align-items: center;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--w-surface);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--w-faint);
-}
-
-.dhw-infosheet .dhw-privacy {
-  margin: 18px 0 0;
-  font-size: 11px;
-  color: var(--w-faint);
-}
-
-.dhw-info-close {
-  margin-top: 14px;
 }
 
 /* ---------- screen 03 — unlock modal ---------- */
@@ -1843,19 +1766,6 @@ body:has(.dhw) {
   object-fit: cover;
 }
 
-.dhw-report-demo {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--w-mute);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.3;
-  white-space: nowrap;
-}
 
 .dhw-report-title {
   margin: 0;
@@ -1929,29 +1839,27 @@ body:has(.dhw) {
 }
 
 .dhw-bars {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  /* one shared grid so longer mood labels (e.g. 자연스러움) stay on one line without shifting tracks */
+  display: grid;
+  grid-template-columns: minmax(58px, auto) minmax(0, 1fr) 34px;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 12px;
 }
 
 .dhw-bar-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  display: contents;
 }
 
 .dhw-bar-label {
-  flex: none;
-  width: 58px;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.2;
   color: #333d4b;
-  word-break: keep-all;
+  white-space: nowrap;
 }
 
 .dhw-bar-track {
-  flex: 1 1 auto;
   min-width: 0;
   height: 10px;
   border-radius: 999px;
@@ -2498,11 +2406,6 @@ body:has(.dhw) {
   animation: dhw-pop 0.3s ease both;
 }
 
-.rev2-photo .rev2-demo {
-  top: 12px;
-  right: auto;
-  left: 12px;
-}
 
 .rev2-meta {
   flex: none;

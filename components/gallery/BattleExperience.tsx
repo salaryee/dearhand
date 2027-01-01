@@ -6,10 +6,9 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { fmt, type Dict } from '@/lib/gallery/i18n';
-import { flagSrc } from '@/lib/gallery/flags';
 import { countryName, tenOfTen } from '@/lib/gallery/util';
 import type { Gender, Locale, Pair, Progress, PublicHand, RevealHand, VoteResult } from '@/lib/gallery/types';
-import type { Participation } from '@/lib/gallery/service';
+import type { PlayGate } from '@/lib/gallery/service';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { CameraIcon, CheckIcon, RefreshIcon, ShieldIcon, Wordmark } from './icons';
 
@@ -75,8 +74,8 @@ type Props = {
   initialPair: Pair | null;
   initialProgress: Progress;
   refParam?: string | null;
-  /** real aggregate of active hands by country — null when fewer than 3 countries are live */
-  participation?: Participation | null;
+  /** real-hand gate: `open` once a gender has 10 active real hands; `count` drives `현재 {n}/10` */
+  gate: PlayGate;
   /** minimum opposite-gender picks before a `10명 중 n명이 끌렸어요` number is shown */
   minPicks?: number;
 };
@@ -87,7 +86,7 @@ export function BattleExperience({
   initialPair,
   initialProgress,
   refParam = null,
-  participation = null,
+  gate,
   minPicks = 10,
 }: Props) {
   const [progress, setProgress] = useState<Progress>(initialProgress);
@@ -101,13 +100,6 @@ export function BattleExperience({
   const [unlockOpen, setUnlockOpen] = useState(false);
   /** after the first swap the next pair is already decoded → skip the card enter fade so it lands at once */
   const [instantSwap, setInstantSwap] = useState(false);
-
-  const [reportOpen, setReportOpen] = useState(false);
-  const [reportPhoto, setReportPhoto] = useState<'A' | 'B'>('A');
-  const [reportReason, setReportReason] = useState<number | null>(null);
-  const [reportSending, setReportSending] = useState(false);
-  /** participation sheet (opened from the `지금 {n}개국 참여 중` pill) — my gender · countries · removal contact */
-  const [infoOpen, setInfoOpen] = useState(false);
 
   const seenRef = useRef<string[]>([]);
   const toastTimer = useRef<number | null>(null);
@@ -148,28 +140,6 @@ export function BattleExperience({
       if (toastTimer.current) window.clearTimeout(toastTimer.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (!infoOpen) return undefined;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setInfoOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [infoOpen]);
-
-  const toggleGender = (g: Gender) => {
-    setVoterGender((cur) => {
-      const next = cur === g ? null : g;
-      try {
-        if (next) localStorage.setItem(VG_KEY, next);
-        else localStorage.removeItem(VG_KEY);
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
-  };
 
   /** Next blind pair; `null` when the request failed (`{ pair: null }` means the pool is drained). */
   const fetchPair = useCallback(async (exclude: string): Promise<{ pair: Pair | null } | null> => {
@@ -316,29 +286,6 @@ export function BattleExperience({
     if (phase === 'revealed' || phase === 'cold') void loadNext();
   };
 
-  const submitReport = async () => {
-    if (!pair || reportSending) return;
-    setReportSending(true);
-    try {
-      const handCode = reportPhoto === 'A' ? pair.a.code : pair.b.code;
-      const res = await fetch('/api/reports', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          handCode,
-          reason: reportReason !== null ? t.report.reasons[reportReason] : null,
-        }),
-      });
-      if (!res.ok) throw new Error('report_failed');
-      setReportOpen(false);
-      showToast(t.report.done);
-    } catch {
-      showToast(t.common.error);
-    } finally {
-      setReportSending(false);
-    }
-  };
-
   const threshold = progress.unlockThreshold;
   const shownVotes = threshold > 0 ? Math.min(progress.votedCount, threshold) : progress.votedCount;
   const progressText = threshold > 0 ? `${shownVotes} / ${threshold}` : `${progress.votedCount} ✓`;
@@ -357,7 +304,6 @@ export function BattleExperience({
   const chosenPub = pair && chosen ? (chosen === 'A' ? pair.a : pair.b) : null;
   const chosenImage = chosenPub ? chosenPub.imageUrl : '';
   const otherImage = pair && chosen ? (chosen === 'A' ? pair.b.imageUrl : pair.a.imageUrl) : '';
-  const chosenIsDemo = chosenHand ? chosenHand.isDemo : Boolean(chosenPub?.isDemo);
   const chosenTen = chosenHand ? tenOfTen(chosenHand.winPct, chosenHand.matches, minPicks) : null;
   const otherTen = otherHand ? tenOfTen(otherHand.winPct, otherHand.matches, minPicks) : null;
   const genderText = (g: Gender) => (g === 'F' ? t.upload.female : t.upload.male);
@@ -408,7 +354,6 @@ export function BattleExperience({
         aria-label={isRevealed && rev ? `${countryName(locale, rev.country)} ${t.handTypes[rev.handType]}` : `hand ${side}`}
       >
         <img src={pub.imageUrl} alt="" draggable={false} />
-        {pub.isDemo && <span className="dhw-demotag">{t.battle.demoTag}</span>}
         {isSelected && (
           <span className="dhw-pickbadge">
             <CheckIcon size={13} />
@@ -436,7 +381,7 @@ export function BattleExperience({
           <Wordmark className="dhw-word" />
         </Link>
         <div className="dhw-top-right">
-          {phase !== 'cold' &&
+          {gate.open && phase !== 'cold' &&
             (progress.unlocked ? (
               // 3 / 3 done → the pill itself is the shortcut to the next step
               <Link href={nextStepHref} className="dhw-count dhw-count-link blue" aria-label={nextStepLabel}>
@@ -451,13 +396,35 @@ export function BattleExperience({
         </div>
       </header>
 
-      {phase !== 'cold' && pair && (
+      {gate.open && phase !== 'cold' && pair && (
         <div className="dhw-progress" aria-hidden="true">
           <i style={{ width: `${barPct}%` }} />
         </div>
       )}
 
-      {phase === 'cold' || !pair ? (
+      {!gate.open ? (
+        <div className="dhw-main dhw-gate" role="region" aria-label={t.battle.gateTitle}>
+          <div className="dhw-gate-art" aria-hidden="true">
+            <span className="dhw-gate-card dhw-gate-card--back" />
+            <span className="dhw-gate-card dhw-gate-card--front">
+              <svg width="30" height="30" viewBox="0 0 16 16" fill="none">
+                <path d="M8 2.2L9.6 6.1L13.6 6.4L10.5 9.1L11.5 13L8 10.8L4.5 13L5.5 9.1L2.4 6.4L6.4 6.1L8 2.2Z" fill="#3182F6" />
+              </svg>
+            </span>
+          </div>
+          <h1 className="dhw-gate-title">{t.battle.gateTitle}</h1>
+          <p className="dhw-gate-sub">{fmt(t.battle.gateSub, { n: gate.count })}</p>
+          <div className="dhw-gate-bar" aria-hidden="true">
+            <i style={{ width: `${Math.round((Math.max(0, Math.min(gate.min, gate.count)) / gate.min) * 100)}%` }} />
+          </div>
+          <Link href="/upload" className="dhw-btn-blue dhw-gate-cta">
+            {t.battle.gateCta}
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M7.5 4.5L13 10L7.5 15.5" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
+        </div>
+      ) : phase === 'cold' || !pair ? (
         <div className="dhw-main dhw-cold">
           <h2>{t.battle.coldTitle}</h2>
           <p>{t.battle.coldBody}</p>
@@ -486,7 +453,6 @@ export function BattleExperience({
               alt={chosenHand ? `${countryName(locale, chosenHand.country)} · ${t.handTypes[chosenHand.handType]}` : ''}
               draggable={false}
             />
-            {chosenIsDemo && <span className="dhw-demotag rev2-demo">{t.battle.demoTag}</span>}
             <span className="rev2-check" aria-hidden="true">
               <CheckIcon size={16} />
             </span>
@@ -633,96 +599,8 @@ export function BattleExperience({
             </button>
           )}
 
-          <div className="dhw-foot">
-            <div className="dhw-foot-row">
-              <button
-                type="button"
-                className="dhw-particip"
-                aria-haspopup="dialog"
-                aria-expanded={infoOpen}
-                onClick={() => setInfoOpen(true)}
-              >
-                {participation ? fmt(t.battle.participating, { n: participation.totalCountries }) : t.battle.infoPill}
-              </button>
-              <button
-                type="button"
-                className="dhw-reportbtn"
-                onClick={() => {
-                  setReportPhoto('A');
-                  setReportReason(null);
-                  setReportOpen(true);
-                }}
-              >
-                {t.battle.report}
-              </button>
-            </div>
-          </div>
         </div>
       )}
-
-      {/* Participation sheet — opened by the footer pill. Always in the DOM (hidden when closed) so
-          the removal contact (privacy@dearhand.com) stays reachable for assistive tech. */}
-      <div
-        className="dhw-mask"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t.battle.infoTitle}
-        hidden={!infoOpen}
-        onClick={() => setInfoOpen(false)}
-      >
-        <div className="dhw-sheet dhw-infosheet" onClick={(e) => e.stopPropagation()}>
-          <span className="dhw-sheet-grip" aria-hidden="true" />
-          <h3>{t.battle.infoTitle}</h3>
-          {participation && <p className="dhw-info-sub">{fmt(t.battle.participating, { n: participation.totalCountries })}</p>}
-
-          <div className="dhw-info-sec">
-            <div className="dhw-sheet-label">{t.battle.votingAs}</div>
-            <div className="dhw-vg">
-              <button
-                type="button"
-                className={`dhw-vgbtn ${voterGender === 'F' ? 'on' : ''}`}
-                aria-pressed={voterGender === 'F'}
-                onClick={() => toggleGender('F')}
-              >
-                {t.battle.woman}
-              </button>
-              <button
-                type="button"
-                className={`dhw-vgbtn ${voterGender === 'M' ? 'on' : ''}`}
-                aria-pressed={voterGender === 'M'}
-                onClick={() => toggleGender('M')}
-              >
-                {t.battle.man}
-              </button>
-            </div>
-          </div>
-
-          {participation && (
-            <div className="dhw-info-sec">
-              <div className="dhw-sheet-label">{t.battle.globalLabel}</div>
-              <div className="dhw-global" aria-label={t.battle.globalLabel}>
-                {participation.top.map((c) => (
-                  <span className="dhw-global-item" key={c.country} title={`${c.country} · ${c.count}`}>
-                    <img className="dhw-fi" src={flagSrc(c.country)} alt={c.country} width={16} height={12} loading="lazy" />
-                    <b>{c.count}</b>
-                  </span>
-                ))}
-                {participation.totalCountries > participation.top.length && (
-                  <span className="dhw-global-more">+{participation.totalCountries - participation.top.length}</span>
-                )}
-              </div>
-            </div>
-          )}
-
-          <p className="dhw-privacy">
-            {t.common.privacyLabel}: <a href="mailto:privacy@dearhand.com">privacy@dearhand.com</a>
-          </p>
-
-          <button type="button" className="dhw-btn-soft dhw-info-close" onClick={() => setInfoOpen(false)}>
-            {t.common.close}
-          </button>
-        </div>
-      </div>
 
       {/* Screen 03 — unlock modal */}
       {unlockOpen && (
@@ -755,47 +633,6 @@ export function BattleExperience({
             <button type="button" className="dhw-modal-later" onClick={() => setUnlockOpen(false)}>
               {t.battle.unlockLater}
             </button>
-          </div>
-        </div>
-      )}
-
-      {reportOpen && pair && (
-        <div className="dhw-mask" role="dialog" aria-modal="true" aria-label={t.report.title} onClick={() => setReportOpen(false)}>
-          <div className="dhw-sheet" onClick={(e) => e.stopPropagation()}>
-            <h3>{t.report.title}</h3>
-            <p>{t.report.body}</p>
-
-            <div className="dhw-sheet-label">{t.report.pickPhoto}</div>
-            <div className="dhw-pick">
-              <button type="button" className={reportPhoto === 'A' ? 'on' : ''} onClick={() => setReportPhoto('A')}>
-                {t.report.photoA}
-              </button>
-              <button type="button" className={reportPhoto === 'B' ? 'on' : ''} onClick={() => setReportPhoto('B')}>
-                {t.report.photoB}
-              </button>
-            </div>
-
-            <div className="dhw-reasons">
-              {t.report.reasons.map((r, i) => (
-                <button
-                  key={r}
-                  type="button"
-                  className={reportReason === i ? 'on' : ''}
-                  onClick={() => setReportReason((cur) => (cur === i ? null : i))}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
-
-            <div className="dhw-sheet-actions">
-              <button type="button" className="dhw-pill-outline" onClick={() => setReportOpen(false)}>
-                {t.report.cancel}
-              </button>
-              <button type="button" className="dhw-btn-accent" disabled={reportSending} onClick={() => void submitReport()}>
-                {t.report.submit}
-              </button>
-            </div>
           </div>
         </div>
       )}

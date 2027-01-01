@@ -2,12 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { BoostCard } from '@/components/gallery/BoostCard';
-import { CountUpValue } from '@/components/gallery/CountUpValue';
 import { LanguageSwitcher } from '@/components/gallery/LanguageSwitcher';
 import { Wordmark } from '@/components/gallery/icons';
-import { ResultActions, type ResultMetric } from '@/components/gallery/ResultActions';
-import { COOKIE_VID, GALLERY } from '@/lib/gallery/config';
+import { ResultActions } from '@/components/gallery/ResultActions';
+import { COOKIE_VID } from '@/lib/gallery/config';
 import { storeMode } from '@/lib/gallery/db';
 import { fmt, getDict, type Dict } from '@/lib/gallery/i18n';
 import { resolveHandReport } from '@/lib/gallery/report';
@@ -17,7 +15,7 @@ import { isValidVid } from '@/lib/gallery/server-cookies';
 import { getArchive, getProgress } from '@/lib/gallery/service';
 import { cardPickSummary } from '@/lib/gallery/stats';
 import type { Archive, Hand, Locale, Progress } from '@/lib/gallery/types';
-import { countryName, tenOfTen } from '@/lib/gallery/util';
+import { countryName } from '@/lib/gallery/util';
 
 export const dynamic = 'force-dynamic';
 
@@ -81,7 +79,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-/** Screen 06 — shareable result card (/h/[code], TDS report v2). Deleted codes are answered with 410 by middleware.ts. */
+/**
+ * Screen 06 — shareable result card (/h/[code], TDS report v2).
+ * Real-only launch: the card is the AI first-impression report (nickname · one-line note ·
+ * 3 keyword chips · 3 mood-balance bars · live choice) + share/save actions. Everything below
+ * the actions (boost card, sub-stats, removal footer) is intentionally not shown.
+ * Deleted codes are answered with 410 by middleware.ts; demo/seed codes are not served (404).
+ */
 export default async function ArchivePage({
   params,
   searchParams,
@@ -93,43 +97,17 @@ export default async function ArchivePage({
   const t = getDict(locale);
   const vidRaw = cookies().get(COOKIE_VID)?.value;
   const vid = isValidVid(vidRaw) ? vidRaw : null;
-  const { archive, progress: cardProgress } = await loadCard(params.code, vid);
-  // Hidden / deleted / unknown → 404 (deleted is intercepted earlier as 410 Gone in middleware).
+  const { archive } = await loadCard(params.code, vid);
+  // Hidden / deleted / unknown / demo → 404 (deleted is intercepted earlier as 410 Gone in middleware).
   if (!archive) notFound();
-
-  const progress = cardProgress ?? (await getProgress(vid));
 
   const { hand, stats } = archive;
   const genderLabel = hand.gender === 'F' ? t.upload.female : t.upload.male;
-  const amongLabel = hand.gender === 'F' ? t.result.amongF : t.result.amongM;
-  const pickedLabel = stats.pickedBy === 'men' ? t.result.pickedByMen : t.result.pickedByWomen;
 
   // Result card report: AI report from `hands.ai_report`, otherwise the clean locale default.
   const report = resolveHandReport(hand, locale);
   const metaLine = reportMetaLine(locale, hand, t);
   const pick = cardPickSummary(stats);
-
-  // Secondary stats (below the fold) keep the P0/P1 minimum-sample guards:
-  // a percentile only after MIN_MATCHES_FOR_RANK duels, and `10명 중 n명` only after MIN_OPP_VOTES_FOR_PICK picks.
-  const minMatches = GALLERY.minMatchesForRank;
-  const minPicks = GALLERY.minOppVotesForPick;
-  const collectingTop = stats.matches < minMatches || stats.topPercent === null;
-  const collectingPick = stats.pickedTotal < minPicks || stats.pickedPct === null;
-  const tenN = tenOfTen(stats.pickedPct, stats.pickedTotal, minPicks);
-
-  const metrics: [ResultMetric, ResultMetric, ResultMetric] = [
-    collectingTop
-      ? { value: null, label: `${amongLabel} ${stats.matches}/${minMatches}`, collecting: t.result.collectingEarly }
-      : { value: fmt(t.result.top, { p: stats.topPercent ?? 0 }), label: amongLabel, collecting: null },
-    collectingPick || tenN === null
-      ? { value: null, label: `${pickedLabel} ${stats.pickedTotal}/${minPicks}`, collecting: t.result.collectingEarly, dense: true }
-      : { value: fmt(t.result.tenShort, { n: tenN }), label: pickedLabel, collecting: null, dense: true },
-    { value: String(stats.matches), label: t.result.matches, collecting: null },
-  ];
-
-  const visitsLabel = stats.visitorCountryCount > 0 ? fmt(t.result.visitedCountries, { n: stats.visitorCountryCount }) : null;
-  const moreCount = Math.max(0, stats.visitorCountryCount - stats.visitorCountries.length);
-  const moreLabel = moreCount > 0 ? fmt(t.result.moreCountries, { n: moreCount }) : null;
 
   const noText = `NO. ${hand.code.toUpperCase()} · ${hand.registeredYm}`;
   const justAdded = searchParams?.new === '1';
@@ -159,7 +137,6 @@ export default async function ArchivePage({
           <div className="dhw-report-photo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={hand.imageUrl} alt={`${t.handTypes[hand.handType]} · ${genderLabel}`} />
-            {hand.isDemo && <span className="dhw-report-demo">{t.result.demoTag}</span>}
           </div>
 
           <h1 className="dhw-report-title">{report.title}</h1>
@@ -212,12 +189,9 @@ export default async function ArchivePage({
 
         <ResultActions
           t={t}
-          locale={locale}
           code={hand.code}
           imageUrl={hand.imageUrl}
-          isDemo={hand.isDemo}
           noText={noText}
-          title={report.title}
           profile={{
             title: report.title,
             note: report.note,
@@ -225,58 +199,8 @@ export default async function ArchivePage({
             moodBars: report.moodBars,
           }}
           live={pick}
-          metrics={metrics}
-          visits={stats.visitorCountries}
-          visitsLabel={visitsLabel}
-          moreLabel={moreLabel}
           refParam={refParam}
         />
-
-        <BoostCard
-          t={t}
-          dailyVotes={progress.dailyVotes}
-          boostDailyVotes={progress.boostDailyVotes}
-          guaranteedRemaining={hand.guaranteedBoostRemaining ?? 0}
-        />
-
-        <section className="dhw-substats">
-          <div className="dhw-metrics">
-            {metrics.map((m, i) => (
-              <div className="dhw-metric" key={i}>
-                {m.collecting ? (
-                  <div className="dhw-metric-val collecting">{m.collecting}</div>
-                ) : m.dense ? (
-                  <div className="dhw-metric-val dense">{m.value ?? '—'}</div>
-                ) : (
-                  <CountUpValue className={`dhw-metric-val ${i === 0 ? 'accent' : ''}`} text={m.value ?? '—'} />
-                )}
-                <div className="dhw-metric-lbl">{m.label}</div>
-              </div>
-            ))}
-          </div>
-
-          <div className="dhw-visits">
-            {visitsLabel ? (
-              <>
-                <span className="dhw-visits-lbl">{visitsLabel}</span>
-                <span className="dhw-visits-pills">
-                  {stats.visitorCountries.map((c) => (
-                    <span className="dhw-vpill" key={c.country}>
-                      <b>{c.country}</b> {c.count}
-                    </span>
-                  ))}
-                  {moreLabel && <span className="dhw-vpill more">{moreLabel}</span>}
-                </span>
-              </>
-            ) : (
-              <span className="dhw-visits-empty">{t.result.resonantEmpty}</span>
-            )}
-          </div>
-        </section>
-
-        <p className="dhw-privacy">
-          {t.common.privacyLabel}: <a href="mailto:privacy@dearhand.com">privacy@dearhand.com</a>
-        </p>
       </div>
     </div>
   );

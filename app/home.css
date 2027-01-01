@@ -1,13 +1,13 @@
 /* ==========================================================================
    DearHand — first-visit home (/). Scoped under `.dhh` (layers on `.dhw` base).
-   Matches `downloads/dearhand-home-tds-mockup.html` at 390×844: one screen, no scroll.
+   390×844: one screen, no scroll. Real-only launch — AI first-impression report first.
    Palette: #FFFFFF · #F2F4F6 · #191F28 · #3182F6 · #E8F3FF · #1B64DA.
    ========================================================================== */
 
 .dhh {
   width: 100%;
   min-height: 100dvh;
-  padding: 0 24px 32px;
+  padding: 0 24px 24px;
   background: #ffffff;
   overflow-x: hidden;
 }
@@ -34,7 +34,7 @@
   white-space: nowrap;
 }
 
-/* language switcher as the mockup's soft pill (`KO ⌄`) — same cookie/refresh mechanism */
+/* language switcher as the soft pill (`KO ⌄`) — same cookie/refresh mechanism */
 .dhh .dhw-langbtn {
   height: 31px;
   padding: 0 10px 0 12px;
@@ -55,14 +55,14 @@
 
 .dhh-hero {
   flex: none;
-  margin-top: 28px;
+  margin-top: 22px;
 }
 
 .dhh-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   padding: 6px 12px;
   border-radius: 999px;
   background: #e8f3ff;
@@ -84,145 +84,179 @@
   word-break: keep-all;
 }
 
+/* Latin titles are wider than CJK at the same size — keep both lines inside 342px */
+.dhh-h1:lang(en),
+.dhh-h1:lang(es) {
+  font-size: 25px;
+  letter-spacing: -0.03em;
+}
+
 .dhh-sub {
-  margin: 12px 0 0;
-  font-size: 15.5px;
+  margin: 10px 0 0;
+  font-size: 15px;
   line-height: 1.5;
   font-weight: 500;
   color: #6b7684;
   letter-spacing: -0.015em;
 }
 
-/* ---------- overlapping sample cards + one-line quote (the whole zone links to /play) ---------- */
+/* ---------- AI report preview card (clean card, no demo hand photos) ---------- */
 
-.dhh-visual {
-  display: block;
-  position: relative;
+.dhh-report {
   flex: none;
-  height: 364px;
-  margin-top: 26px;
-}
-
-.dhh-card {
-  position: absolute;
-  width: 214px;
-  height: 274px;
-  margin: 0;
+  margin-top: 20px;
+  padding: 18px 20px 20px;
+  border: 1px solid #eef1f4;
   border-radius: 24px;
-  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 10px 28px rgba(25, 31, 40, 0.07), 0 2px 6px rgba(25, 31, 40, 0.03);
+}
+
+.dhh-report-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.dhh-report-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #e8f3ff;
+  color: #1b64da;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.dhh-report-title {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+  color: #191f28;
+  word-break: keep-all;
+}
+
+.dhh-report-note {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: -0.015em;
+  color: #4e5968;
+  word-break: keep-all;
+}
+
+.dhh-report-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.dhh-report-tag {
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #e8f3ff;
+  color: #1b64da;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.dhh-report-divider {
+  height: 1px;
+  margin: 16px 0 14px;
   background: #f2f4f6;
-  box-shadow: 0 18px 40px rgba(25, 31, 40, 0.14), 0 4px 10px rgba(25, 31, 40, 0.06);
 }
 
-.dhh-card img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.dhh-card--back {
-  top: 4px;
-  left: 2px;
-  transform: rotate(-6deg);
-  opacity: 0.96;
-}
-
-.dhh-card--front {
-  top: 24px;
-  right: 2px;
-  transform: rotate(4deg);
-  border: 3px solid #ffffff;
-}
-
-.dhh-scrim {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 92px;
-  background: linear-gradient(180deg, rgba(25, 31, 40, 0) 0%, rgba(25, 31, 40, 0.72) 100%);
-}
-
-.dhh-pill {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
+.dhh-report-balance {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
+  margin-bottom: 11px;
 }
 
-.dhh-meta {
-  font-size: 11.5px;
+.dhh-report-balance-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #191f28;
+  word-break: keep-all;
+}
+
+.dhh-report-balance-title:lang(en) {
+  font-size: 13.5px;
+}
+
+.dhh-report-balance-sub {
+  flex: none;
+  font-size: 12.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
-  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: #6b7684;
   white-space: nowrap;
 }
 
-.dhh-stat {
-  padding: 4px 9px;
+.dhh-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dhh-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dhh-bar-label {
+  flex: none;
+  width: 56px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #333d4b;
+  word-break: keep-all;
+}
+
+.dhh-bar-track {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 9px;
+  border-radius: 999px;
+  background: #f2f4f6;
+  overflow: hidden;
+}
+
+.dhh-bar-fill {
+  display: block;
+  height: 100%;
   border-radius: 999px;
   background: #3182f6;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
 }
 
-.dhh-tag {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #191f28;
-  font-size: 11.5px;
-  font-weight: 700;
-  box-shadow: 0 2px 8px rgba(25, 31, 40, 0.08);
+.dhh-bar-fill.soft {
+  background: #60a5fa;
 }
 
-.dhh-quote {
-  position: absolute;
-  left: 50%;
-  bottom: 6px;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
-  padding: 10px 16px 10px 11px;
-  border: 1px solid #e5e8eb;
-  border-radius: 999px;
-  background: #ffffff;
-  box-shadow: 0 10px 24px rgba(25, 31, 40, 0.08);
-  white-space: nowrap;
-}
-
-.dhh-quote-dot {
+.dhh-bar-val {
   flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  background: #e8f3ff;
-}
-
-.dhh-quote-text {
+  text-align: right;
   font-size: 13px;
-  line-height: 1;
-  font-weight: 600;
-  color: #333d4b;
-  letter-spacing: -0.015em;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #191f28;
 }
 
-/* ---------- trust chips · CTA · footnote ---------- */
+/* ---------- trust chips · CTA · secondary link ---------- */
 
 .dhh-trust {
   display: flex;
@@ -231,8 +265,8 @@
   justify-content: center;
   gap: 8px;
   margin-top: auto;
-  margin-bottom: 16px;
-  padding-top: 16px;
+  margin-bottom: 14px;
+  padding-top: 18px;
 }
 
 .dhh-chip {
@@ -272,12 +306,19 @@
   background: #2b74e0;
 }
 
-.dhh-footnote {
+.dhh-compare {
   flex: none;
-  margin: 12px 0 0;
+  display: block;
+  margin: 13px auto 0;
+  padding: 4px 10px;
   text-align: center;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: #8b95a1;
+  font-size: 14px;
+  font-weight: 600;
   letter-spacing: -0.01em;
+  color: #6b7684;
+  text-decoration: none;
+}
+
+.dhh-compare:active {
+  color: #3182f6;
 }

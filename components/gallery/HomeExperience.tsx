@@ -1,17 +1,26 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
-import { fmt, type Dict } from '@/lib/gallery/i18n';
+import { type Dict } from '@/lib/gallery/i18n';
 import type { Locale } from '@/lib/gallery/types';
+import { defaultReport } from '@/lib/gallery/report';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { Wordmark } from './icons';
 
 /**
- * First-visit home screen (TDS v2) — one 390×844 screen, no scroll.
- * Matches `downloads/dearhand-home-tds-mockup.html`: white background, 2 overlapping sample
- * hand cards, a single quote bubble, two trust chips, the blue `시작하기 ›` CTA to `/play`.
+ * First-visit home screen (TDS v2, real-only launch) — one 390×844 screen, no scroll.
+ *
+ * Core value: your hand back’s first impression, read by AI right away — a nickname, a
+ * one-line impression, 3 keyword chips and 3 mood-balance bars, unlocked the moment a real
+ * photo is uploaded (no votes or comparison needed first).
+ *
+ * The preview is a clean AI-report card built from the locale default report — never a demo
+ * hand photo — and is labelled as a preview so it cannot be mistaken for a real participant.
+ * Primary CTA → `/upload`, small secondary link → `/play` (1:1 comparison).
  */
-export function HomeExperience({ locale, t, countryCount }: { locale: Locale; t: Dict; countryCount: number }) {
+export function HomeExperience({ locale, t }: { locale: Locale; t: Dict }) {
   const h = t.home;
+  const preview = defaultReport(locale);
+
   return (
     <div className="dhw dhh">
       <header className="dhh-top">
@@ -41,31 +50,37 @@ export function HomeExperience({ locale, t, countryCount }: { locale: Locale; t:
         <p className="dhh-sub">{h.sub}</p>
       </section>
 
-      {/* the whole sample-card zone is a tap target to `/play` — same box as the old <section>, so nothing moves */}
-      <Link href="/play" className="dhh-visual" aria-label={h.sampleLabel}>
-        <div className="dhh-card dhh-card--back">
-          <img src="/demo/hand-03.webp" alt="" draggable={false} />
-          <span className="dhh-tag">{h.sampleTag}</span>
+      {/* AI report preview — clean card, no demo hand photos */}
+      <section className="dhh-report" aria-label={h.previewBadge}>
+        <div className="dhh-report-head">
+          <span className="dhh-report-badge">{h.previewBadge}</span>
         </div>
-
-        <div className="dhh-card dhh-card--front">
-          <img src="/demo/hand-04.webp" alt="" draggable={false} />
-          <div className="dhh-scrim" aria-hidden="true" />
-          <div className="dhh-pill">
-            <span className="dhh-meta">{h.cardMeta}</span>
-            <span className="dhh-stat">{fmt(t.result.tenShort, { n: 7 })}</span>
-          </div>
+        <div className="dhh-report-title">{preview.title}</div>
+        <p className="dhh-report-note">{preview.note}</p>
+        <div className="dhh-report-tags">
+          {preview.keywords.map((k, i) => (
+            <span className="dhh-report-tag" key={`${k}-${i}`}>
+              #{k}
+            </span>
+          ))}
         </div>
-
-        <div className="dhh-quote">
-          <span className="dhh-quote-dot" aria-hidden="true">
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-              <path d="M8 2.5L9.5 6.2L13.5 6.5L10.4 9.1L11.4 13L8 10.9L4.6 13L5.6 9.1L2.5 6.5L6.5 6.2L8 2.5Z" fill="#3182F6" />
-            </svg>
-          </span>
-          <span className="dhh-quote-text">{h.quote}</span>
+        <div className="dhh-report-divider" aria-hidden="true" />
+        <div className="dhh-report-balance">
+          <span className="dhh-report-balance-title">{t.result.balanceTitle}</span>
+          <span className="dhh-report-balance-sub">{t.result.balanceSub}</span>
         </div>
-      </Link>
+        <div className="dhh-bars">
+          {preview.moodBars.map((b, i) => (
+            <div className="dhh-bar-row" key={`${b.label}-${i}`}>
+              <span className="dhh-bar-label">{b.label}</span>
+              <span className="dhh-bar-track" aria-hidden="true">
+                <span className={`dhh-bar-fill${i === 2 ? ' soft' : ''}`} style={{ width: `${b.score}%` }} />
+              </span>
+              <span className="dhh-bar-val">{b.score}</span>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <div className="dhh-trust">
         <span className="dhh-chip">
@@ -76,24 +91,21 @@ export function HomeExperience({ locale, t, countryCount }: { locale: Locale; t:
         </span>
         <span className="dhh-chip">
           <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle cx="8" cy="8" r="6" stroke="#4E5968" strokeWidth="1.4" />
-            <path
-              d="M2.4 8h11.2M8 2c1.6 1.7 2.4 3.7 2.4 6S9.6 12.3 8 14M8 2C6.4 3.7 5.6 5.7 5.6 8s.8 4.3 2.4 6"
-              stroke="#4E5968"
-              strokeWidth="1.2"
-            />
+            <path d="M8 2.2L9.6 6.1L13.6 6.4L10.5 9.1L11.5 13L8 10.8L4.5 13L5.5 9.1L2.4 6.4L6.4 6.1L8 2.2Z" fill="#3182F6" />
           </svg>
-          {fmt(h.countries, { n: countryCount })}
+          {h.chipAi}
         </span>
       </div>
 
-      <Link href="/play" className="dhh-cta">
+      <Link href="/upload" className="dhh-cta">
         {h.cta}
         <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <path d="M7.5 4.5L13 10L7.5 15.5" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </Link>
-      <p className="dhh-footnote">{h.footNote}</p>
+      <Link href="/play" className="dhh-compare">
+        {h.compare}
+      </Link>
     </div>
   );
 }

@@ -47,6 +47,12 @@ export const GALLERY = {
   ipHashSalt: process.env.IP_HASH_SALT || 'dearhand-gallery-ip-salt-v1',
 } as const;
 
+/**
+ * Real-only 1:1 comparison gate: a gender opens the blind duel only once it has at least this
+ * many active REAL hands (`isDemo === false`, not deleted). Demo/seed hands never count.
+ */
+export const MIN_REAL_HANDS_PER_GENDER = 10;
+
 export const COOKIE_VID = 'dh_vid';
 export const COOKIE_LANG = 'dh_lang';
 

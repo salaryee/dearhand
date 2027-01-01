@@ -5,13 +5,12 @@
  *   Vision call as the 3 checks (see vision.ts) and stored in `hands.ai_report` (nullable jsonb).
  * - `resolveHandReport(hand, locale)` is the single read path for `/h/[code]`:
  *     · `aiReport` present  → `source: 'ai'`     (what the model actually wrote)
- *     · `aiReport` null     → `source: 'default'` (clean locale-specific default for demo /
- *                            legacy rows registered before the report existed)
+ *     · `aiReport` null     → `source: 'default'` (clean locale-specific default for legacy
+ *                            rows registered before the report existed)
  *   The two are structurally distinguished by `source` so the UI never presents a default as AI output.
  * - Content rules (same as the Vision prompt): only the photo's light, balance and mood —
  *   no palm reading, personality, age, gender, race, health, wealth or job claims.
  */
-import { DEMO_KO_NOTES } from './seed';
 import { HAND_TYPES, type Hand, type HandReport, type Locale, type MoodBar } from './types';
 
 export type ReportProfile = {
@@ -20,7 +19,7 @@ export type ReportProfile = {
   moodBars: [MoodBar, MoodBar, MoodBar];
 };
 
-/** Clean locale-specific default report — used when `ai_report` is null (demo / legacy rows). */
+/** Clean locale-specific default report — used when `ai_report` is null (legacy rows). */
 export const DEFAULT_REPORT_NOTES: Record<Locale, string> = {
   ko: '빛과 균형이 차분하게 정돈된 손이에요. 오래 봐도 편안한 첫인상을 줘요.',
   en: 'The light and balance of the photo leave a calm, tidy first impression.',
@@ -333,10 +332,10 @@ export type ResolvedReport = {
 
 /**
  * Read path for `/h/[code]`: AI report when present (stored in `hands.ai_report`), otherwise a
- * clean locale-specific default report for demo / legacy rows (`ai_report` null).
+ * clean locale-specific default report for legacy rows (`ai_report` null).
  */
 export function resolveHandReport(
-  hand: Pick<Hand, 'code' | 'note' | 'noteLocale' | 'isDemo' | 'aiReport'>,
+  hand: Pick<Hand, 'code' | 'note' | 'noteLocale' | 'aiReport'>,
   locale: Locale,
 ): ResolvedReport {
   const stored = hand.aiReport ?? null;
@@ -361,10 +360,7 @@ export function resolveHandReport(
   let note = fallback.note;
   // Keep an existing hand's own note only when it was written in the visitor's language;
   // otherwise use the locale default so every locale reads cleanly.
-  if (hand.isDemo) {
-    if (locale === 'ko' && DEMO_KO_NOTES[hand.code]) note = DEMO_KO_NOTES[hand.code];
-    else if (hand.noteLocale === locale && (hand.note ?? '').trim()) note = hand.note.trim();
-  } else if (hand.noteLocale === locale && (hand.note ?? '').trim()) {
+  if (hand.noteLocale === locale && (hand.note ?? '').trim()) {
     note = hand.note.trim();
   }
   return {
