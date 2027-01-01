@@ -28,7 +28,7 @@ create table if not exists public.hands (
   registered_ym      text        not null,                        -- YYYY.MM, recorded automatically
   note               text        not null default '',             -- warm one-liner (generated once)
   note_locale        text        not null default 'en' check (note_locale in ('en','ko','ja','es','zh-TW')),
-  ai_report          jsonb,                                       -- result-card report {title, note, keywords[3], moodBars[3], locale, provider}; NULL = demo/legacy row (locale default report)
+  ai_report          jsonb,                                       -- result-card report. v3: {axes:{structure,texture,tone,line} 0..100, archetypeCode (computed by code from axes), note, keywords[3], locale, provider}. v2 legacy: {title, note, keywords[3], moodBars[3], locale, provider}. NULL = locale default archetype report
   is_demo            boolean     not null default false,          -- explicit demo placeholder
   status             text        not null default 'active' check (status in ('active','hidden','deleted')),
   report_count       integer     not null default 0,

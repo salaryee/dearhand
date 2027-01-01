@@ -4,14 +4,20 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fmt, type Dict } from '@/lib/gallery/i18n';
-import type { MoodBar } from '@/lib/gallery/types';
+import { AXIS_ORDER, axisLabels, type AxisKey } from '@/lib/gallery/archetypes';
+import type { HandAxes, Locale, MoodBar } from '@/lib/gallery/types';
 import { CloseIcon, DownloadIcon } from './icons';
 
 export type ResultProfile = {
   title: string;
   note: string;
   keywords: string[];
-  moodBars: MoodBar[];
+  /** v3 — 4 quantitative axis scores (null for legacy v2 rows) */
+  axes?: HandAxes | null;
+  /** legacy v2 — 3 mood bars (only when `axes` is null) */
+  moodBars?: MoodBar[] | null;
+  /** v3 — 4-letter archetype code (`SCKL`); null for legacy v2 rows */
+  typeCode?: string | null;
 };
 
 export type ResultLive = {
@@ -24,10 +30,12 @@ export type ResultLive = {
 
 type Props = {
   t: Dict;
+  locale: Locale;
   code: string;
+  /** upload month `YYYY.MM` — shown next to the type code on the story card */
+  ym: string;
   imageUrl: string;
-  noText: string;
-  /** result-card report v2 (title · note · 3 keywords · 3 mood bars) */
+  /** result-card report (v3 archetype or legacy v2) */
   profile: ResultProfile;
   /** `사람들의 실제 선택` numbers with the small-sample guard applied */
   live: ResultLive;
@@ -84,11 +92,65 @@ function fitFont(
   return s;
 }
 
+type LiveBoxOpts = {
+  W: number;
+  M: number;
+  innerW: number;
+  /** y of the box's bottom edge */
+  bottom: number;
+  boxH: number;
+  title: string;
+  subText: string;
+  waitText: string;
+  liveUnit: string;
+  live: ResultLive;
+};
+
+function drawLiveBox(ctx: CanvasRenderingContext2D, o: LiveBoxOpts) {
+  const INK = '#191F28';
+  const MUTE = '#6B7684';
+  const BLUE = '#3182F6';
+  const LIVE_BG = '#F9FAFB';
+  const sans = '"Pretendard", "NotoKR", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang TC", sans-serif';
+  const { W, M, innerW, bottom, boxH } = o;
+  const top = bottom - boxH;
+  ctx.fillStyle = LIVE_BG;
+  roundRectPath(ctx, M, top, innerW, boxH, 30);
+  ctx.fill();
+  ctx.font = `800 29px ${sans}`;
+  ctx.fillStyle = INK;
+  ctx.fillText(o.title, M + 34, top + 52);
+  const leftMaxW = innerW - 68 - 270;
+  const subFit = fitFont(ctx, o.subText, 500, 23, sans, leftMaxW, 18);
+  ctx.font = `500 ${subFit}px ${sans}`;
+  ctx.fillStyle = MUTE;
+  ctx.fillText(o.subText, M + 34, top + 90);
+  if (o.live.enough) {
+    const big = `${o.live.m} / 10`;
+    ctx.font = `800 48px ${sans}`;
+    ctx.fillStyle = BLUE;
+    ctx.textAlign = 'right';
+    ctx.fillText(big, W - M - 34, top + 66);
+    ctx.font = `600 23px ${sans}`;
+    ctx.fillStyle = MUTE;
+    ctx.fillText(o.liveUnit, W - M - 34, top + 102);
+    ctx.textAlign = 'left';
+  } else {
+    const wSize = fitFont(ctx, o.waitText, 800, 28, sans, 280, 20);
+    ctx.font = `800 ${wSize}px ${sans}`;
+    ctx.fillStyle = BLUE;
+    ctx.textAlign = 'right';
+    ctx.fillText(o.waitText, W - M - 34, top + 74);
+    ctx.textAlign = 'left';
+  }
+}
+
 export function ResultActions({
   t,
+  locale,
   code,
+  ym,
   imageUrl,
-  noText,
   profile,
   live,
   refParam = null,
@@ -98,6 +160,10 @@ export function ResultActions({
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
+
+  const axisLabel = axisLabels(locale);
+  const hasAxes = Boolean(profile.axes && profile.typeCode);
+  const noText = hasAxes ? `${profile.typeCode} · ${ym}` : `NO. ${code.toUpperCase()} · ${ym}`;
 
   useEffect(() => {
     return () => {
@@ -136,8 +202,9 @@ export function ResultActions({
   };
 
   /**
-   * 1080×1440 story card PNG — TDS report v2: Pretendard only, title · note · keyword chips ·
-   * `손등 분위기 균형` bars · live choice box · `링크 보내고 내 첫인상 물어보기` CTA footer.
+   * 1080×1440 story card PNG — TDS report v3: Pretendard only, type-code badge · archetype name
+   * · note · keyword chips · 4 axis bars (or the legacy 3 mood bars for v2 rows) · live choice
+   * box · `링크 보내고 내 첫인상 물어보기` CTA footer.
    */
   const saveStory = async () => {
     if (saving) return;
@@ -145,13 +212,17 @@ export function ResultActions({
     try {
       const liveSubText = live.enough ? fmt(t.result.tenWord, { n: live.m ?? 0 }) : t.result.liveSub;
       const liveWaitText = fmt(t.result.waiting, { n: live.n });
+      const axisSample = hasAxes && profile.axes ? AXIS_ORDER.map((k) => `${axisLabel[k]} ${profile.axes![k]}`) : [];
+      const moodSample = profile.moodBars ? profile.moodBars.map((b) => `${b.label} ${b.score}`) : [];
       const sample = [
         profile.title,
         profile.note,
         ...profile.keywords,
-        ...profile.moodBars.map((b) => `${b.label} ${b.score}`),
+        ...axisSample,
+        ...moodSample,
+        profile.typeCode ?? '',
         t.result.impressionBadge,
-        t.result.balanceTitle,
+        hasAxes ? t.result.typeSectionTitle : t.result.balanceTitle,
         t.result.balanceSub,
         t.result.liveTitle,
         liveSubText,
@@ -201,24 +272,24 @@ export function ResultActions({
       const M = 48;
       const innerW = W - M * 2;
 
-      // ---- brand row: DearHand (Hand in blue) · NO. CODE · YYYY.MM ----
+      // ---- brand row: DearHand (Hand in blue) · type code + YYYY.MM (or NO. CODE) ----
       ctx.font = `800 52px ${sans}`;
       ctx.fillStyle = INK;
       ctx.fillText('Dear', M, 104);
       const dearW = ctx.measureText('Dear').width;
       ctx.fillStyle = BLUE;
       ctx.fillText('Hand', M + dearW, 104);
-      ctx.fillStyle = MUTE;
-      ctx.font = `700 24px ${sans}`;
+      ctx.fillStyle = hasAxes ? BLUE_DEEP : MUTE;
+      ctx.font = `800 26px ${sans}`;
       ctx.textAlign = 'right';
       ctx.fillText(noText, W - M, 98);
       ctx.textAlign = 'left';
 
-      // ---- photo (rounded, 4:3-ish) ----
+      // ---- photo (rounded) ----
       const px = M;
-      const py = 140;
+      const py = 138;
       const pw = innerW;
-      const ph = 500;
+      const ph = hasAxes ? 410 : 500;
       ctx.fillStyle = SURFACE;
       roundRectPath(ctx, px, py, pw, ph, 40);
       ctx.fill();
@@ -253,143 +324,237 @@ export function ResultActions({
         ctx.textAlign = 'left';
       }
 
-      // ---- nickname title (Pretendard 800 54) ----
-      let cursor = py + ph + 68;
-      const tSize = fitFont(ctx, profile.title, 800, 54, sans, innerW, 34);
-      ctx.fillStyle = INK;
-      ctx.textAlign = 'left';
-      ctx.font = `800 ${tSize}px ${sans}`;
-      let tLines = wrapLines(ctx, profile.title, innerW);
-      if (tLines.length > 1) tLines = [tLines[0]];
-      tLines.forEach((ln, i) => ctx.fillText(ln, M, cursor + i * Math.round(tSize * 1.26)));
-      cursor += Math.round(tSize * 1.26);
+      if (hasAxes && profile.axes && profile.typeCode) {
+        /* ================= v3 layout: code badge · title · note · chips · 4 axis bars ================ */
+        const axes = profile.axes;
+        let cursor = py + ph + 26;
 
-      // ---- warm note (16px body → 32 on canvas, max 2 lines) ----
-      cursor += 28;
-      let nSize = 32;
-      ctx.font = `500 ${nSize}px ${sans}`;
-      let nLines = wrapLines(ctx, profile.note, innerW);
-      while (nLines.length > 2 && nSize > 24) {
-        nSize -= 2;
-        ctx.font = `500 ${nSize}px ${sans}`;
-        nLines = wrapLines(ctx, profile.note, innerW);
-      }
-      nLines = nLines.slice(0, 2);
-      const nLineH = Math.round(nSize * 1.42);
-      ctx.fillStyle = INK2;
-      ctx.font = `500 ${nSize}px ${sans}`;
-      nLines.forEach((ln, i) => ctx.fillText(ln, M, cursor + i * nLineH));
-      cursor += (nLines.length - 1) * nLineH + Math.round(nSize * 0.4);
-      cursor += 34;
-
-      // ---- keyword chips (#키워드) ----
-      const chipH = 54;
-      const chips = profile.keywords.slice(0, 3);
-      let chipSize = 26;
-      const measureChips = (size: number) => {
-        ctx.font = `700 ${size}px ${sans}`;
-        return chips.map((k) => ctx.measureText(`#${k}`).width + 48);
-      };
-      let chipW = measureChips(chipSize);
-      while (chipW.reduce((a, b) => a + b, 0) + 14 * (chips.length - 1) > innerW && chipSize > 20) {
-        chipSize -= 2;
-        chipW = measureChips(chipSize);
-      }
-      ctx.font = `700 ${chipSize}px ${sans}`;
-      let chipX = M;
-      chips.forEach((k, i) => {
-        const cw = chipW[i];
+        // 4-letter archetype code badge
+        const badgeH = 46;
+        ctx.font = `800 26px ${sans}`;
+        const codeText = profile.typeCode;
+        const bw = ctx.measureText(codeText).width + 40;
         ctx.fillStyle = BLUE_SOFT;
-        roundRectPath(ctx, chipX, cursor, cw, chipH, chipH / 2);
+        roundRectPath(ctx, M, cursor, bw, badgeH, 12);
         ctx.fill();
         ctx.fillStyle = BLUE_DEEP;
-        ctx.textAlign = 'center';
-        ctx.fillText(`#${k}`, chipX + cw / 2, cursor + chipH / 2 + chipSize * 0.36);
-        chipX += cw + 14;
-      });
-      ctx.textAlign = 'left';
-      cursor += chipH + 34;
+        ctx.fillText(codeText, M + 20, cursor + 32);
+        cursor += badgeH + 66;
 
-      // ---- divider ----
-      ctx.fillStyle = '#EEF1F4';
-      ctx.fillRect(M, cursor, innerW, 2);
-      cursor += 2 + 44;
-
-      // ---- `손등 분위기 균형` + `사진 인상 기준` ----
-      ctx.font = `800 32px ${sans}`;
-      ctx.fillStyle = INK;
-      ctx.fillText(t.result.balanceTitle, M, cursor);
-      const balTitleW = ctx.measureText(t.result.balanceTitle).width;
-      const subSize = fitFont(ctx, t.result.balanceSub, 600, 24, sans, innerW - balTitleW - 30, 18);
-      ctx.font = `600 ${subSize}px ${sans}`;
-      ctx.fillStyle = MUTE;
-      ctx.textAlign = 'right';
-      ctx.fillText(t.result.balanceSub, W - M, cursor);
-      ctx.textAlign = 'left';
-      cursor += 30;
-
-      // ---- 3 mood bars ----
-      const labelW = 156;
-      const valW = 74;
-      const trackX = M + labelW;
-      const trackW = innerW - labelW - valW;
-      const rowStride = 54;
-      profile.moodBars.slice(0, 3).forEach((b, i) => {
-        const centerY = cursor + i * rowStride + 24;
-        const lSize = fitFont(ctx, b.label, 700, 28, sans, labelW - 14, 20);
-        ctx.font = `700 ${lSize}px ${sans}`;
-        ctx.fillStyle = '#333D4B';
-        ctx.fillText(b.label, M, centerY + lSize * 0.36);
-        ctx.fillStyle = SURFACE;
-        roundRectPath(ctx, trackX, centerY - 10, trackW, 20, 10);
-        ctx.fill();
-        const fillW = Math.max(20, Math.round((trackW * Math.max(0, Math.min(100, b.score))) / 100));
-        ctx.fillStyle = i === 2 ? SOFT_BLUE : BLUE;
-        roundRectPath(ctx, trackX, centerY - 10, fillW, 20, 10);
-        ctx.fill();
-        ctx.font = `800 28px ${sans}`;
+        // fixed archetype name (Pretendard 800)
+        const tSize = fitFont(ctx, profile.title, 800, 50, sans, innerW, 32);
         ctx.fillStyle = INK;
-        ctx.textAlign = 'right';
-        ctx.fillText(String(b.score), W - M, centerY + 10);
-        ctx.textAlign = 'left';
-      });
-      cursor += rowStride * 3 + 8;
+        ctx.font = `800 ${tSize}px ${sans}`;
+        let tLines = wrapLines(ctx, profile.title, innerW);
+        if (tLines.length > 1) tLines = [tLines[0]];
+        tLines.forEach((ln, i) => ctx.fillText(ln, M, cursor + i * Math.round(tSize * 1.24)));
+        cursor += Math.round(tSize * 1.24);
 
-      // ---- live choice box (F9FAFB, radius 32) ----
-      const boxH = 136;
-      ctx.fillStyle = LIVE_BG;
-      roundRectPath(ctx, M, cursor, innerW, boxH, 32);
-      ctx.fill();
-      ctx.font = `800 30px ${sans}`;
-      ctx.fillStyle = INK;
-      ctx.fillText(t.result.liveTitle, M + 36, cursor + 56);
-      const leftMaxW = innerW - 72 - 270;
-      const subFit = fitFont(ctx, liveSubText, 500, 24, sans, leftMaxW, 18);
-      ctx.font = `500 ${subFit}px ${sans}`;
-      ctx.fillStyle = MUTE;
-      ctx.fillText(liveSubText, M + 36, cursor + 98);
-      if (live.enough) {
-        const big = `${live.m} / 10`;
-        ctx.font = `800 52px ${sans}`;
-        ctx.fillStyle = BLUE;
-        ctx.textAlign = 'right';
-        ctx.fillText(big, W - M - 36, cursor + 72);
-        ctx.font = `600 24px ${sans}`;
+        // vivid one-line observation (max 2 lines)
+        cursor += 20;
+        let nSize = 30;
+        ctx.font = `500 ${nSize}px ${sans}`;
+        let nLines = wrapLines(ctx, profile.note, innerW);
+        while (nLines.length > 2 && nSize > 22) {
+          nSize -= 2;
+          ctx.font = `500 ${nSize}px ${sans}`;
+          nLines = wrapLines(ctx, profile.note, innerW);
+        }
+        nLines = nLines.slice(0, 2);
+        const nLineH = Math.round(nSize * 1.4);
+        ctx.fillStyle = INK2;
+        ctx.font = `500 ${nSize}px ${sans}`;
+        nLines.forEach((ln, i) => ctx.fillText(ln, M, cursor + i * nLineH));
+        cursor += (nLines.length - 1) * nLineH + Math.round(nSize * 0.4);
+        cursor += 26;
+
+        // keyword chips (#키워드)
+        const chipH = 48;
+        const chips = profile.keywords.slice(0, 3);
+        let chipSize = 25;
+        const measureChips = (size: number) => {
+          ctx.font = `700 ${size}px ${sans}`;
+          return chips.map((k) => ctx.measureText(`#${k}`).width + 44);
+        };
+        let chipW = measureChips(chipSize);
+        while (chipW.reduce((a, b) => a + b, 0) + 12 * (chips.length - 1) > innerW && chipSize > 18) {
+          chipSize -= 2;
+          chipW = measureChips(chipSize);
+        }
+        ctx.font = `700 ${chipSize}px ${sans}`;
+        let chipX = M;
+        chips.forEach((k, i) => {
+          const cw = chipW[i];
+          ctx.fillStyle = BLUE_SOFT;
+          roundRectPath(ctx, chipX, cursor, cw, chipH, chipH / 2);
+          ctx.fill();
+          ctx.fillStyle = BLUE_DEEP;
+          ctx.textAlign = 'center';
+          ctx.fillText(`#${k}`, chipX + cw / 2, cursor + chipH / 2 + chipSize * 0.36);
+          chipX += cw + 12;
+        });
+        ctx.textAlign = 'left';
+        cursor += chipH + 30;
+
+        // divider
+        ctx.fillStyle = '#EEF1F4';
+        ctx.fillRect(M, cursor, innerW, 2);
+        cursor += 2 + 38;
+
+        // `손등 4축 유형` + `사진 인상 기준`
+        ctx.font = `800 30px ${sans}`;
+        ctx.fillStyle = INK;
+        ctx.fillText(t.result.typeSectionTitle, M, cursor);
+        const secTitleW = ctx.measureText(t.result.typeSectionTitle).width;
+        const subSize = fitFont(ctx, t.result.balanceSub, 600, 24, sans, innerW - secTitleW - 30, 18);
+        ctx.font = `600 ${subSize}px ${sans}`;
         ctx.fillStyle = MUTE;
-        ctx.fillText(t.result.liveUnit, W - M - 36, cursor + 110);
-        ctx.textAlign = 'left';
-      } else {
-        const wSize = fitFont(ctx, liveWaitText, 800, 30, sans, 280, 20);
-        ctx.font = `800 ${wSize}px ${sans}`;
-        ctx.fillStyle = BLUE;
         ctx.textAlign = 'right';
-        ctx.fillText(liveWaitText, W - M - 36, cursor + 80);
+        ctx.fillText(t.result.balanceSub, W - M, cursor);
         ctx.textAlign = 'left';
+        cursor += 14;
+
+        // 4 axis bars
+        const labelW = 176;
+        const valW = 74;
+        const trackX = M + labelW;
+        const trackW = innerW - labelW - valW;
+        const rowStride = 46;
+        AXIS_ORDER.forEach((key: AxisKey, i) => {
+          const score = Math.max(0, Math.min(100, axes[key]));
+          const centerY = cursor + i * rowStride + 22;
+          const lSize = fitFont(ctx, axisLabel[key], 700, 27, sans, labelW - 14, 18);
+          ctx.font = `700 ${lSize}px ${sans}`;
+          ctx.fillStyle = '#333D4B';
+          ctx.fillText(axisLabel[key], M, centerY + lSize * 0.36);
+          ctx.fillStyle = SURFACE;
+          roundRectPath(ctx, trackX, centerY - 9, trackW, 18, 9);
+          ctx.fill();
+          const fillW = Math.max(20, Math.round((trackW * score) / 100));
+          ctx.fillStyle = i === 2 ? SOFT_BLUE : BLUE;
+          roundRectPath(ctx, trackX, centerY - 9, fillW, 18, 9);
+          ctx.fill();
+          ctx.font = `800 27px ${sans}`;
+          ctx.fillStyle = INK;
+          ctx.textAlign = 'right';
+          ctx.fillText(String(score), W - M, centerY + 10);
+          ctx.textAlign = 'left';
+        });
+        cursor += rowStride * 4 + 4;
+
+        // live choice box (bottom-anchored above the footer)
+        drawLiveBox(ctx, {
+          W, M, innerW, bottom: H - 74, boxH: 122,
+          title: t.result.liveTitle, subText: liveSubText, waitText: liveWaitText,
+          liveUnit: t.result.liveUnit, live,
+        });
+      } else {
+        /* ================= legacy v2 layout: title · note · chips · 3 mood bars ================ */
+        let cursor = py + ph + 68;
+        const tSize = fitFont(ctx, profile.title, 800, 54, sans, innerW, 34);
+        ctx.fillStyle = INK;
+        ctx.textAlign = 'left';
+        ctx.font = `800 ${tSize}px ${sans}`;
+        let tLines = wrapLines(ctx, profile.title, innerW);
+        if (tLines.length > 1) tLines = [tLines[0]];
+        tLines.forEach((ln, i) => ctx.fillText(ln, M, cursor + i * Math.round(tSize * 1.26)));
+        cursor += Math.round(tSize * 1.26);
+
+        cursor += 28;
+        let nSize = 32;
+        ctx.font = `500 ${nSize}px ${sans}`;
+        let nLines = wrapLines(ctx, profile.note, innerW);
+        while (nLines.length > 2 && nSize > 24) {
+          nSize -= 2;
+          ctx.font = `500 ${nSize}px ${sans}`;
+          nLines = wrapLines(ctx, profile.note, innerW);
+        }
+        nLines = nLines.slice(0, 2);
+        const nLineH = Math.round(nSize * 1.42);
+        ctx.fillStyle = INK2;
+        ctx.font = `500 ${nSize}px ${sans}`;
+        nLines.forEach((ln, i) => ctx.fillText(ln, M, cursor + i * nLineH));
+        cursor += (nLines.length - 1) * nLineH + Math.round(nSize * 0.4);
+        cursor += 34;
+
+        const chipH = 54;
+        const chips = profile.keywords.slice(0, 3);
+        let chipSize = 26;
+        const measureChips = (size: number) => {
+          ctx.font = `700 ${size}px ${sans}`;
+          return chips.map((k) => ctx.measureText(`#${k}`).width + 48);
+        };
+        let chipW = measureChips(chipSize);
+        while (chipW.reduce((a, b) => a + b, 0) + 14 * (chips.length - 1) > innerW && chipSize > 20) {
+          chipSize -= 2;
+          chipW = measureChips(chipSize);
+        }
+        ctx.font = `700 ${chipSize}px ${sans}`;
+        let chipX = M;
+        chips.forEach((k, i) => {
+          const cw = chipW[i];
+          ctx.fillStyle = BLUE_SOFT;
+          roundRectPath(ctx, chipX, cursor, cw, chipH, chipH / 2);
+          ctx.fill();
+          ctx.fillStyle = BLUE_DEEP;
+          ctx.textAlign = 'center';
+          ctx.fillText(`#${k}`, chipX + cw / 2, cursor + chipH / 2 + chipSize * 0.36);
+          chipX += cw + 14;
+        });
+        ctx.textAlign = 'left';
+        cursor += chipH + 34;
+
+        ctx.fillStyle = '#EEF1F4';
+        ctx.fillRect(M, cursor, innerW, 2);
+        cursor += 2 + 44;
+
+        ctx.font = `800 32px ${sans}`;
+        ctx.fillStyle = INK;
+        ctx.fillText(t.result.balanceTitle, M, cursor);
+        const balTitleW = ctx.measureText(t.result.balanceTitle).width;
+        const subSize = fitFont(ctx, t.result.balanceSub, 600, 24, sans, innerW - balTitleW - 30, 18);
+        ctx.font = `600 ${subSize}px ${sans}`;
+        ctx.fillStyle = MUTE;
+        ctx.textAlign = 'right';
+        ctx.fillText(t.result.balanceSub, W - M, cursor);
+        ctx.textAlign = 'left';
+        cursor += 30;
+
+        const labelW = 156;
+        const valW = 74;
+        const trackX = M + labelW;
+        const trackW = innerW - labelW - valW;
+        const rowStride = 54;
+        (profile.moodBars ?? []).slice(0, 3).forEach((b, i) => {
+          const centerY = cursor + i * rowStride + 24;
+          const lSize = fitFont(ctx, b.label, 700, 28, sans, labelW - 14, 20);
+          ctx.font = `700 ${lSize}px ${sans}`;
+          ctx.fillStyle = '#333D4B';
+          ctx.fillText(b.label, M, centerY + lSize * 0.36);
+          ctx.fillStyle = SURFACE;
+          roundRectPath(ctx, trackX, centerY - 10, trackW, 20, 10);
+          ctx.fill();
+          const fillW = Math.max(20, Math.round((trackW * Math.max(0, Math.min(100, b.score))) / 100));
+          ctx.fillStyle = i === 2 ? SOFT_BLUE : BLUE;
+          roundRectPath(ctx, trackX, centerY - 10, fillW, 20, 10);
+          ctx.fill();
+          ctx.font = `800 28px ${sans}`;
+          ctx.fillStyle = INK;
+          ctx.textAlign = 'right';
+          ctx.fillText(String(b.score), W - M, centerY + 10);
+          ctx.textAlign = 'left';
+        });
+        cursor += rowStride * 3 + 8;
+
+        drawLiveBox(ctx, {
+          W, M, innerW, bottom: H - 74, boxH: 122,
+          title: t.result.liveTitle, subText: liveSubText, waitText: liveWaitText,
+          liveUnit: t.result.liveUnit, live,
+        });
       }
-      cursor += boxH;
 
       // ---- footer: link (left) · share CTA (right, blue) ----
-      const footY = H - 46;
+      const footY = H - 40;
       ctx.font = `600 24px ${sans}`;
       ctx.fillStyle = FAINT;
       ctx.textAlign = 'left';

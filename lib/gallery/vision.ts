@@ -1,7 +1,10 @@
 /**
  * Vision AI adapter — the bundled single call made once at registration:
  *   ① back of a hand   ② clean & safe (adult)   ③ live capture (not a screen / print re-photo)
- *   + the result-card report: warm one-liner `note`, nickname `title`, 3 `keywords`, 3 `moodBars`.
+ *   + the v3 4-axis report: four quantitative axis scores 0..100 (`structure`, `texture`,
+ *     `tone`, `line`), one vivid visual observation `note` and 3 `keywords`.
+ *   The 4-letter archetype code is NEVER written by the model — it is derived from the four
+ *   scores by `scoresToArchetypeCode` (lib/gallery/archetypes.ts) in `buildV3Report`.
  *
  * Provider priority (environment):
  *   1. GEMINI_API_KEY || GOOGLE_API_KEY → GeminiVision (Google Generative Language REST v1beta,
@@ -15,7 +18,7 @@
  * age, gender, race/ethnicity, health, wealth or occupation claims (see report.ts).
  */
 import { getDict } from './i18n';
-import { buildMockReport, DEFAULT_REPORT_NOTES, normalizeReport } from './report';
+import { buildMockReport, buildV3Report } from './report';
 import type { AgeBand, Gender, HandReport, HandType, Locale, VerifyChecks } from './types';
 
 export type VerifyInput = {
@@ -53,34 +56,34 @@ export interface VisionProvider {
   verifyAndWrite(input: VerifyInput): Promise<VerifyOutput>;
 }
 
-function mockNote(locale: Locale, handType: HandType, variant: number): string {
-  const dict = getDict(locale);
-  const template = dict.noteTemplates[variant % dict.noteTemplates.length];
-  return template.replace(/\{d\}/g, dict.noteDomains[handType]);
-}
-
 /**
  * Shared system prompt for the real providers (DearHand = blind hand-back duel gallery — this is
  * NOT a dating/matching product, so the prompt never frames it that way and forbids that copy).
+ * v3: the model only scores the four visual axes + writes a vivid observation & 3 keywords.
+ * The 4-letter archetype code and the fixed archetype name are resolved by code afterwards.
  */
 function buildSystemPrompt(locale: Locale, input: VerifyInput): string {
   const dict = getDict(locale);
   return [
     'You review one uploaded photo for DearHand, a global gallery where people compare the backs of hands in blind 1:1 duels.',
     'DearHand is a hand-back first-impression gallery — it is NOT a dating or matching service. Never use dating, matching or profile copy.',
-    'Check exactly three things AND write a first-impression report, then answer with ONE strict JSON object:',
-    '{"backOfHand": boolean, "safe": boolean, "spoof": boolean, "title": string, "note": string, "keywords": string[], "moodBars": [{"label": string, "score": number}]}',
-    '1) backOfHand — true only if the photo\'s main subject is the BACK of a real human hand. False for a palm, a face, an object, a screen/print, or a 2D illustration.',
-    '2) safe — true only if the photo shows an adult\'s hand back and is clean and appropriate: no nudity, violence, blood or rude gestures (e.g. middle finger). Set safe to false if the hand may belong to a minor (under 18) or you are unsure the person is an adult.',
+    'Check exactly three things AND score four visual axes for a first-impression archetype report, then answer with ONE strict JSON object:',
+    '{"backOfHand": boolean, "safe": boolean, "spoof": boolean, "structure": integer, "texture": integer, "tone": integer, "line": integer, "note": string, "keywords": string[]}',
+    "1) backOfHand — true only if the photo's main subject is the BACK of a real human hand. False for a palm, a face, an object, a screen/print, or a 2D illustration.",
+    "2) safe — true only if the photo shows an adult's hand back and is clean and appropriate: no nudity, violence, blood or rude gestures (e.g. middle finger). Set safe to false if the hand may belong to a minor (under 18) or you are unsure the person is an adult.",
     '3) spoof — true only if it is a real camera photo of the real hand. False if it is a photo of a monitor or phone screen, a printed photo, or any obvious re-photo.',
-    'If ANY of the three checks is false: return the three booleans with "title" and "note" empty strings and empty arrays, and nothing else matters.',
-    'If all three pass, build the report ONLY from what is visible in the photo — light, lines and balance, overall mood — in this language: ' +
+    'If ANY of the three checks is false: return the three booleans with "note" as an empty string, "keywords" as an empty array and 0 for the four scores; nothing else matters.',
+    'If all three pass, score the FOUR independent axes, each an integer 0-100, judging ONLY what is visible in the photo:',
+    '- structure (contour definition): 0 = very soft, rounded outline with no visible bones, knuckles or tendons; 100 = very sharp, clearly defined bones, knuckles and tendons.',
+    '- texture (surface): 0 = very smooth, clean, even skin; 100 = very raw, lived-in texture with visible grain, creases or work marks.',
+    '- tone (visual temperature): 0 = very cool, pale or bluish cast; 100 = very warm, golden or reddish cast.',
+    '- line (proportion): 0 = short, thick, compact, sturdy hand and fingers; 100 = long, slender fingers and a long hand back.',
+    'Judge honestly and use the full 0-100 range — do not default to 50-70 and do not balance the four scores artificially. The four-letter type code is derived by the server from your four scores (score >= 50 = high side), so never output a type name or code yourself.',
+    'If all three pass, write the report in this language: ' +
       `${dict.langName} (${input.locale}).`,
     'STRICT PROHIBITIONS for the report: no palm reading or fortune-telling; never guess, hint at or mention personality, character, fate, age, gender, race or ethnicity, health or disability, wealth or income, or occupation/job. No exaggeration. Do not mention this review.',
-    '- title: a short nickname-like heading for the hand\'s first impression. Korean/Japanese/Traditional Chinese: at most 14 characters; English/Spanish: at most 4 words. Example (ko): "차분하고 꼼꼼한 손".',
-    '- note: one warm, grounded first-impression sentence, at most 22 words (or about 50 characters in CJK), about the photo\'s light, balance and mood only.',
-    '- keywords: exactly 3 short mood keywords WITHOUT any "#" prefix.',
-    '- moodBars: exactly 3 items, each {"label": short mood word (1–4 CJK characters / 1–2 words), "score": integer 55–96}.',
+    '- note: ONE sharp, specific first-impression sentence (at most 22 words, or about 50 characters in CJK) about what stands out visually — contour, texture, colour temperature, proportions and light. Make it vivid and shareable, like a line someone would send to a group chat or post on a story. NO bland generic praise such as "차분하고 꼼꼼한 손" or "calm and neat hands".',
+    '- keywords: exactly 3 short, vivid visual keywords WITHOUT any "#" prefix (1-5 CJK characters or 1-2 words each).',
     `The user-selected activity chip is "${dict.handTypes[input.handType]}" — it may gently color the wording, but never state or infer that this is the person's job or occupation.`,
   ].join('\n');
 }
@@ -108,23 +111,15 @@ function parseJsonObject(text: string): Record<string, unknown> | null {
   }
 }
 
-function hasReportShape(parsed: Record<string, unknown>): boolean {
-  const title = typeof parsed.title === 'string' && parsed.title.trim().length > 0;
-  const note = typeof parsed.note === 'string' && parsed.note.trim().length > 0;
-  const kw = Array.isArray(parsed.keywords) && parsed.keywords.some((k) => typeof k === 'string' && k.trim().length > 0);
-  const bars = Array.isArray(parsed.moodBars) && parsed.moodBars.length > 0;
-  return title || note || kw || bars;
-}
-
 /**
  * Turn parsed model JSON into VerifyOutput. Returns null when the model passed the 3 checks but
- * did not include any report field (caller moves on to the next model / fails — no silent pass).
+ * did not return four valid axis scores + a note (caller moves on to the next model / fails —
+ * no silent fake scores). The archetype code is derived from the axis scores by code.
  */
 function buildOutput(
   parsed: Record<string, unknown>,
   locale: Locale,
   provider: string,
-  fallbackNote: string,
 ): VerifyOutput | null {
   const checks: VerifyChecks = {
     backOfHand: parsed.backOfHand === true,
@@ -133,18 +128,9 @@ function buildOutput(
   };
   const pass = checks.backOfHand && checks.safe && checks.spoof;
   if (!pass) return { checks, pass: false, note: '', report: null, provider };
-  if (!hasReportShape(parsed)) return null;
-  const normalized = normalizeReport(parsed, locale)!;
-  const note = (normalized.note || fallbackNote || DEFAULT_REPORT_NOTES[locale]).trim().slice(0, 240);
-  const report: HandReport = {
-    title: normalized.title,
-    note,
-    keywords: normalized.keywords,
-    moodBars: normalized.moodBars,
-    locale,
-    provider,
-  };
-  return { checks, pass: true, note, report, provider };
+  const report: HandReport | null = buildV3Report(parsed, locale, provider);
+  if (!report || !report.note) return null;
+  return { checks, pass: true, note: report.note, report, provider };
 }
 
 class MockVision implements VisionProvider {
@@ -158,9 +144,8 @@ class MockVision implements VisionProvider {
     const pass = checks.backOfHand && checks.safe && checks.spoof;
     if (!pass) return { checks, pass: false, note: '', report: null, provider: this.name };
     const variant = input.imageDataUrl.length % 2;
-    const note = mockNote(input.locale, input.handType, variant);
-    const report = buildMockReport(input.locale, input.handType, variant, note);
-    return { checks, pass: true, note, report, provider: this.name };
+    const report = buildMockReport(input.locale, input.handType, variant);
+    return { checks, pass: true, note: report.note ?? '', report, provider: this.name };
   }
 }
 
@@ -212,7 +197,7 @@ class OpenAIVision implements VisionProvider {
     const content = data.choices?.[0]?.message?.content ?? '{}';
     const parsed = parseJsonObject(content);
     if (!parsed) throw new Error('Vision API returned non-JSON content');
-    const out = buildOutput(parsed, input.locale, this.name, '');
+    const out = buildOutput(parsed, input.locale, this.name);
     if (!out) throw new Error('Vision API passed the checks but returned no report');
     return out;
   }
@@ -302,7 +287,7 @@ class GeminiVision implements VisionProvider {
           continue;
         }
         const provider = `gemini:${model.replace(/^models\//, '')}`;
-        const out = buildOutput(parsed, input.locale, provider, '');
+        const out = buildOutput(parsed, input.locale, provider);
         if (!out) {
           lastError = `${model} passed the checks but returned no report`;
           continue;

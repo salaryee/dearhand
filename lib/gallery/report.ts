@@ -1,25 +1,47 @@
 /**
- * Result-card report helpers (v2 TDS report card).
+ * Result-card report helpers — v3 (4-axis · 16 archetypes) with v2 backward compatibility.
  *
- * - `HandReport` = `{ title, note, keywords[3], moodBars[3] }`, generated in the same single
- *   Vision call as the 3 checks (see vision.ts) and stored in `hands.ai_report` (nullable jsonb).
- * - `resolveHandReport(hand, locale)` is the single read path for `/h/[code]`:
- *     · `aiReport` present  → `source: 'ai'`     (what the model actually wrote)
- *     · `aiReport` null     → `source: 'default'` (clean locale-specific default for legacy
- *                            rows registered before the report existed)
- *   The two are structurally distinguished by `source` so the UI never presents a default as AI output.
- * - Content rules (same as the Vision prompt): only the photo's light, balance and mood —
- *   no palm reading, personality, age, gender, race, health, wealth or job claims.
+ * - v3 `HandReport` = `{ axes: {structure,texture,tone,line}, archetypeCode, note, keywords[3],
+ *   locale, provider }`, generated in the same single Vision call as the 3 checks (vision.ts)
+ *   and stored in `hands.ai_report` (nullable jsonb). `archetypeCode` is ALWAYS derived from
+ *   `axes` by `scoresToArchetypeCode` (lib/gallery/archetypes.ts) — never by the model.
+ * - v2 rows stored before the 4-axis update keep `{ title, note, keywords[3], moodBars[3] }`
+ *   and still render through the legacy branch (`mode: 'legacy'`).
+ * - Rows with no report at all (`ai_report` null — pre-report legacy rows) get a deterministic
+ *   locale archetype default (`source: 'default'`).
+ * - `resolveHandReport(hand, locale)` is the single read path for `/h/[code]`.
+ *
+ * Content rules (same as the Vision prompt): only the photo's light, contour, texture,
+ * temperature and proportion — no palm reading, personality, age, gender, race, health,
+ * wealth or occupation claims.
  */
-import { HAND_TYPES, type Hand, type HandReport, type Locale, type MoodBar } from './types';
+import {
+  archetypeKeywords,
+  archetypeLine,
+  archetypeName,
+  defaultArchetypeFor,
+  normalizeAxes,
+  PREVIEW_ARCHETYPE,
+  representativeAxes,
+  scoresToArchetypeCode,
+  type ArchetypeCode,
+} from './archetypes';
+import type { Hand, HandAxes, HandReport, Locale, MoodBar } from './types';
 
-export type ReportProfile = {
+const LOCALES: Locale[] = ['ko', 'en', 'ja', 'es', 'zh-TW'];
+const CJK_LOCALES: Locale[] = ['ko', 'ja', 'zh-TW'];
+
+/* -------------------------------------------------------------------------- */
+/* Legacy (v2) profiles — still used to render rows stored before v3          */
+/* -------------------------------------------------------------------------- */
+
+export type LegacyReportProfile = {
   title: string;
   keywords: [string, string, string];
   moodBars: [MoodBar, MoodBar, MoodBar];
 };
 
-/** Clean locale-specific default report — used when `ai_report` is null (legacy rows). */
+/** Legacy v2 default one-line notes (used only when a legacy row has no note). */
 export const DEFAULT_REPORT_NOTES: Record<Locale, string> = {
   ko: '빛과 균형이 차분하게 정돈된 손이에요. 오래 봐도 편안한 첫인상을 줘요.',
   en: 'The light and balance of the photo leave a calm, tidy first impression.',
@@ -28,11 +50,8 @@ export const DEFAULT_REPORT_NOTES: Record<Locale, string> = {
   'zh-TW': '照片的光線和比例，給人沉穩、俐落的第一印象。',
 };
 
-/**
- * Three deterministic profiles per locale — the first is the default report, the rest give the
- * mock Vision provider some variety when exercising the rich card locally.
- */
-export const REPORT_PROFILES: Record<Locale, [ReportProfile, ReportProfile, ReportProfile]> = {
+/** Legacy v2 deterministic profiles per locale. */
+export const REPORT_PROFILES: Record<Locale, [LegacyReportProfile, LegacyReportProfile, LegacyReportProfile]> = {
   ko: [
     {
       title: '차분하고 꼼꼼한 손',
@@ -180,22 +199,13 @@ export const REPORT_PROFILES: Record<Locale, [ReportProfile, ReportProfile, Repo
   ],
 };
 
-const LOCALES: Locale[] = ['ko', 'en', 'ja', 'es', 'zh-TW'];
-const CJK_LOCALES: Locale[] = ['ko', 'ja', 'zh-TW'];
-
 export function asLocale(v: unknown): Locale | null {
   return typeof v === 'string' && (LOCALES as string[]).includes(v) ? (v as Locale) : null;
 }
 
-export function defaultReport(locale: Locale): ReportProfile & { note: string } {
-  const p = REPORT_PROFILES[locale][0];
-  return {
-    title: p.title,
-    note: DEFAULT_REPORT_NOTES[locale],
-    keywords: [...p.keywords] as [string, string, string],
-    moodBars: p.moodBars.map((b) => ({ ...b })) as [MoodBar, MoodBar, MoodBar],
-  };
-}
+/* -------------------------------------------------------------------------- */
+/* Text sanitising                                                            */
+/* -------------------------------------------------------------------------- */
 
 /** Keep the model's title short: Korean/Japanese/Chinese ≤ 14 chars, English/Spanish ≤ 4 words. */
 function clipTitle(raw: string, locale: Locale): string {
@@ -205,27 +215,87 @@ function clipTitle(raw: string, locale: Locale): string {
   return clean.split(' ').slice(0, 4).join(' ').slice(0, 34).trim();
 }
 
-/** Warm note: at most 22 words (all locales — Korean/Japanese tokens are space separated too). */
-function clipNote(raw: string): string {
+/** One-line observation: at most 22 words (all locales) and 180 chars. */
+export function clipNote(raw: string): string {
   const clean = raw.trim().replace(/\s+/g, ' ');
   if (!clean) return '';
   const words = clean.split(' ').slice(0, 22).join(' ');
   return Array.from(words).slice(0, 180).join('').trim();
 }
 
-function clampScore(v: unknown): number | null {
+/** Exactly 3 clean keyword chips (no `#`), filled from `fallback` when the model gives fewer. */
+export function clipKeywords(raw: unknown, fallback: readonly string[]): [string, string, string] {
+  const list: string[] = [];
+  const arr = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(/[,，]/) : [];
+  for (const k of arr) {
+    if (typeof k !== 'string') continue;
+    const clean = k.replace(/[#＃]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 18);
+    if (clean && !list.includes(clean)) list.push(clean);
+    if (list.length === 3) break;
+  }
+  for (const k of fallback) {
+    if (list.length >= 3) break;
+    if (!list.includes(k)) list.push(k);
+  }
+  return [list[0], list[1], list[2]];
+}
+
+/* -------------------------------------------------------------------------- */
+/* v3 normalisation (Vision output & stored jsonb)                            */
+/* -------------------------------------------------------------------------- */
+
+export type NormalizedV3 = {
+  axes: HandAxes;
+  archetype: ArchetypeCode;
+  note: string;
+  keywords: [string, string, string];
+};
+
+/**
+ * Normalise a model JSON object (top-level `structure` / `texture` / `tone` / `line` scores
+ * + `note` + `keywords`) into a v3 report. Returns null when the four axis scores are missing
+ * or `note` is empty — the caller then moves to the next model (no silent fake scores).
+ */
+export function normalizeV3Output(raw: Record<string, unknown>, locale: Locale): NormalizedV3 | null {
+  const axes = normalizeAxes(raw);
+  if (!axes) return null;
+  const archetype = scoresToArchetypeCode(axes);
+  const note = clipNote(typeof raw.note === 'string' ? raw.note : '');
+  if (!note) return null;
+  const keywords = clipKeywords(raw.keywords, archetypeKeywords(archetype, locale));
+  return { axes, archetype, note, keywords };
+}
+
+/** Build the stored HandReport for a v3 model result (archetypeCode computed by code). */
+export function buildV3Report(
+  raw: Record<string, unknown>,
+  locale: Locale,
+  provider: string,
+): HandReport | null {
+  const v3 = normalizeV3Output(raw, locale);
+  if (!v3) return null;
+  return {
+    axes: v3.axes,
+    archetypeCode: v3.archetype,
+    note: v3.note,
+    keywords: v3.keywords,
+    locale,
+    provider,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Legacy (v2) normalisation — only for rows stored before the 4-axis update   */
+/* -------------------------------------------------------------------------- */
+
+function clampLegacyScore(v: unknown): number | null {
   const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
   if (!Number.isFinite(n)) return null;
   return Math.max(55, Math.min(96, Math.round(n)));
 }
 
-/**
- * Normalise any raw/LLM/stored report into a well-formed HandReport for `locale`.
- * Missing pieces are filled from the locale default profile; keyword `#` prefixes and
- * score ranges are cleaned so nothing malformed can reach the card. Returns null only when
- * `raw` carries no report shape at all (e.g. null or a non-object).
- */
-export function normalizeReport(raw: unknown, locale: Locale): HandReport | null {
+/** Normalise a legacy v2 report (`title` / `note` / `keywords` / `moodBars`). */
+export function normalizeLegacyReport(raw: unknown, locale: Locale): HandReport | null {
   if (raw == null) return null;
   let obj: unknown = raw;
   if (typeof obj === 'string') {
@@ -241,20 +311,7 @@ export function normalizeReport(raw: unknown, locale: Locale): HandReport | null
 
   const title = clipTitle(typeof r.title === 'string' ? r.title : '', locale);
   const note = clipNote(typeof r.note === 'string' ? r.note : '');
-
-  const kwRaw = Array.isArray(r.keywords) ? r.keywords : Array.isArray(r.keyword) ? r.keyword : [];
-  const keywords: string[] = [];
-  for (const k of kwRaw) {
-    if (typeof k !== 'string') continue;
-    // hashtags are rendered by the UI — strip any "#" the model adds
-    const clean = k.replace(/[#＃]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 18);
-    if (clean && !keywords.includes(clean)) keywords.push(clean);
-    if (keywords.length === 3) break;
-  }
-  for (const k of fallback.keywords) {
-    if (keywords.length >= 3) break;
-    if (!keywords.includes(k)) keywords.push(k);
-  }
+  const keywords = clipKeywords(r.keywords ?? r.keyword, fallback.keywords);
 
   const barsRaw = Array.isArray(r.moodBars) ? r.moodBars : Array.isArray(r.mood_bars) ? r.mood_bars : [];
   const moodBars: MoodBar[] = [];
@@ -262,7 +319,7 @@ export function normalizeReport(raw: unknown, locale: Locale): HandReport | null
     if (!b || typeof b !== 'object') continue;
     const o = b as Record<string, unknown>;
     const label = typeof o.label === 'string' ? o.label.trim().replace(/\s+/g, ' ').slice(0, 12) : '';
-    const score = clampScore(o.score);
+    const score = clampLegacyScore(o.score);
     if (!label || score === null) continue;
     if (moodBars.some((x) => x.label === label)) continue;
     moodBars.push({ label, score });
@@ -281,7 +338,7 @@ export function normalizeReport(raw: unknown, locale: Locale): HandReport | null
   };
 }
 
-/** A stored report value from jsonb (object or JSON string) → HandReport | null (sanitised later on read). */
+/** A stored `ai_report` jsonb value (object or JSON string) → sanitised HandReport | null. */
 export function coerceStoredReport(raw: unknown): HandReport | null {
   if (raw == null) return null;
   let obj: unknown = raw;
@@ -295,44 +352,127 @@ export function coerceStoredReport(raw: unknown): HandReport | null {
   if (typeof obj !== 'object' || Array.isArray(obj)) return null;
   const r = obj as Record<string, unknown>;
   const locale = asLocale(r.locale) ?? 'en';
-  const normalized = normalizeReport(r, locale);
-  if (!normalized) return null;
+  const provider = typeof r.provider === 'string' ? r.provider : undefined;
+  const note = typeof r.note === 'string' ? clipNote(r.note) : '';
+
+  // v3: 4 axis scores present → code is recomputed here (stored code is never trusted)
+  const axes = normalizeAxes(r.axes);
+  if (axes) {
+    const archetype = scoresToArchetypeCode(axes);
+    const keywords = clipKeywords(r.keywords, archetypeKeywords(archetype, locale));
+    return {
+      axes,
+      archetypeCode: archetype,
+      note,
+      keywords,
+      locale,
+      provider,
+    };
+  }
+
+  // v2 legacy shape
+  const legacy = normalizeLegacyReport(r, locale);
+  if (!legacy) return null;
   return {
-    ...normalized,
-    note: typeof r.note === 'string' ? r.note : undefined,
+    ...legacy,
+    note: note || legacy.note,
     locale,
-    provider: typeof r.provider === 'string' ? r.provider : undefined,
+    provider,
   };
 }
 
-/** Build the HandReport returned by the Mock Vision provider (deterministic per handType + variant). */
-export function buildMockReport(locale: Locale, handType: string, variant: number, note: string): HandReport {
-  const idx = HAND_TYPES.indexOf(handType as (typeof HAND_TYPES)[number]);
-  const profile = REPORT_PROFILES[locale][((idx < 0 ? 0 : idx) + Math.abs(variant)) % 3];
+/** Home preview report (fixed example archetype, no real participant data). */
+export function previewReport(locale: Locale): {
+  archetype: ArchetypeCode;
+  axes: HandAxes;
+  title: string;
+  note: string;
+  keywords: [string, string, string];
+} {
+  const code = PREVIEW_ARCHETYPE;
   return {
-    title: profile.title,
-    note,
-    keywords: [...profile.keywords],
-    moodBars: profile.moodBars.map((b) => ({ ...b })),
+    archetype: code,
+    axes: representativeAxes(code),
+    title: archetypeName(code, locale),
+    note: archetypeLine(code, locale),
+    keywords: archetypeKeywords(code, locale),
+  };
+}
+
+/** Build the v3 HandReport returned by the Mock Vision provider (deterministic per handType). */
+export function buildMockReport(locale: Locale, handType: string, variant: number): HandReport {
+  const index = HAND_TYPE_ORDER.indexOf(handType);
+  const code = defaultArchetypeFor((index < 0 ? 0 : index) * 2 + Math.abs(variant));
+  return {
+    axes: representativeAxes(code),
+    archetypeCode: code,
+    note: archetypeLine(code, locale),
+    keywords: archetypeKeywords(code, locale),
     locale,
     provider: 'mock',
   };
 }
 
-export type ResolvedReport = {
+const HAND_TYPE_ORDER = [
+  'keyboard_office',
+  'craft_kitchen',
+  'draw_design',
+  'music_art',
+  'care_health',
+  'tools_field',
+  'sports_fitness',
+  'service_drive',
+  'home_family',
+  'study_other',
+];
+
+/* -------------------------------------------------------------------------- */
+/* Read path — resolveHandReport (single source for /h/[code])                 */
+/* -------------------------------------------------------------------------- */
+
+export type ArchetypeReportView = {
+  mode: 'archetype';
+  source: 'ai' | 'default';
+  /** fixed 4-letter archetype code derived from axes */
+  archetype: ArchetypeCode;
+  /** 4 quantitative scores 0..100 */
+  axes: HandAxes;
+  /** localised fixed archetype name (viewer locale) */
+  title: string;
+  /** vivid one-line observation (AI note when present, else archetype default) */
+  note: string;
+  /** 3 keyword chips (AI keywords when present, else archetype defaults) */
+  keywords: string[];
+  moodBars: null;
+  /** language of `note` / `keywords` */
+  locale: Locale;
+};
+
+export type LegacyReportView = {
+  mode: 'legacy';
+  source: 'ai' | 'default';
+  archetype: null;
+  axes: null;
   title: string;
   note: string;
   keywords: string[];
   moodBars: MoodBar[];
-  /** `ai` = generated and stored by a real/mock Vision call · `default` = locale default helper */
-  source: 'ai' | 'default';
-  /** language the report text is written in */
   locale: Locale;
 };
 
+export type ResolvedReport = ArchetypeReportView | LegacyReportView;
+
+function hashCode(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+}
+
 /**
- * Read path for `/h/[code]`: AI report when present (stored in `hands.ai_report`), otherwise a
- * clean locale-specific default report for legacy rows (`ai_report` null).
+ * Read path for `/h/[code]`:
+ *   · stored v3 report (axes)        → archetype mode, `source: 'ai'` (code recomputed from axes)
+ *   · stored v2 report (title/bars)  → legacy mode,    `source: 'ai'` (row stored before v3)
+ *   · no stored report (`ai_report` null) → deterministic locale archetype default, `source: 'default'`
  */
 export function resolveHandReport(
   hand: Pick<Hand, 'code' | 'note' | 'noteLocale' | 'aiReport'>,
@@ -340,35 +480,55 @@ export function resolveHandReport(
 ): ResolvedReport {
   const stored = hand.aiReport ?? null;
   if (stored) {
-    const repLocale = asLocale(stored.locale) ?? locale;
-    const normalized = normalizeReport(stored, repLocale);
-    if (normalized) {
-      const aiNote = typeof stored.note === 'string' && stored.note.trim() ? clipNote(stored.note) : '';
-      const note = aiNote || (hand.note ?? '').trim() || DEFAULT_REPORT_NOTES[locale];
+    const storedLocale = asLocale(stored.locale) ?? locale;
+    const axes = normalizeAxes(stored.axes);
+    if (axes) {
+      const archetype = scoresToArchetypeCode(axes);
+      const aiNote = typeof stored.note === 'string' ? clipNote(stored.note) : '';
+      const handNote = hand.noteLocale === storedLocale && (hand.note ?? '').trim() ? clipNote(hand.note) : '';
+      const note = aiNote || handNote || clipNote(archetypeLine(archetype, locale));
       return {
-        title: normalized.title,
-        note: clipNote(note),
-        keywords: normalized.keywords,
-        moodBars: normalized.moodBars,
+        mode: 'archetype',
         source: 'ai',
-        locale: repLocale,
+        archetype,
+        axes,
+        title: archetypeName(archetype, locale),
+        note,
+        keywords: clipKeywords(stored.keywords, archetypeKeywords(archetype, storedLocale)),
+        moodBars: null,
+        locale: storedLocale,
+      };
+    }
+    const legacy = normalizeLegacyReport(stored, storedLocale);
+    if (legacy) {
+      const aiNote = clipNote(legacy.note ?? '');
+      const note = aiNote || clipNote(hand.note ?? '') || DEFAULT_REPORT_NOTES[storedLocale];
+      return {
+        mode: 'legacy',
+        source: 'ai',
+        archetype: null,
+        axes: null,
+        title: legacy.title ?? REPORT_PROFILES[storedLocale][0].title,
+        note,
+        keywords: legacy.keywords ?? [...REPORT_PROFILES[storedLocale][0].keywords],
+        moodBars: legacy.moodBars ?? REPORT_PROFILES[storedLocale][0].moodBars.map((b) => ({ ...b })),
+        locale: storedLocale,
       };
     }
   }
 
-  const fallback = defaultReport(locale);
-  let note = fallback.note;
-  // Keep an existing hand's own note only when it was written in the visitor's language;
-  // otherwise use the locale default so every locale reads cleanly.
-  if (hand.noteLocale === locale && (hand.note ?? '').trim()) {
-    note = hand.note.trim();
-  }
+  // No stored report → deterministic v3 default archetype for this hand code.
+  const archetype = defaultArchetypeFor(hashCode(hand.code));
+  const handNote = hand.noteLocale === locale && (hand.note ?? '').trim() ? clipNote(hand.note) : '';
   return {
-    title: fallback.title,
-    note,
-    keywords: [...fallback.keywords],
-    moodBars: fallback.moodBars.map((b) => ({ ...b })),
+    mode: 'archetype',
     source: 'default',
+    archetype,
+    axes: representativeAxes(archetype),
+    title: archetypeName(archetype, locale),
+    note: handNote || clipNote(archetypeLine(archetype, locale)),
+    keywords: archetypeKeywords(archetype, locale),
+    moodBars: null,
     locale,
   };
 }

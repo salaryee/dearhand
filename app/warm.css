@@ -623,22 +623,22 @@ body:has(.dhw) {
 .dhw-main.dhw-gate {
   align-items: center;
   justify-content: center;
-  padding: 0 12px 64px;
+  padding: 0 20px 20px;
   text-align: center;
 }
 
 .dhw-gate-art {
   position: relative;
-  width: 132px;
-  height: 112px;
-  margin: 0 auto 26px;
+  width: 140px;
+  height: 116px;
+  margin: 0 auto 16px;
 }
 
 .dhw-gate-card {
   position: absolute;
   display: block;
-  width: 86px;
-  height: 106px;
+  width: 90px;
+  height: 110px;
   border-radius: 22px;
 }
 
@@ -664,7 +664,7 @@ body:has(.dhw) {
 .dhw-gate-title {
   margin: 0;
   font-family: var(--w-sans);
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 800;
   line-height: 1.3;
   letter-spacing: -0.03em;
@@ -673,7 +673,7 @@ body:has(.dhw) {
 }
 
 .dhw-gate-sub {
-  margin: 8px 0 0;
+  margin: 6px 0 0;
   font-size: 15px;
   font-weight: 500;
   line-height: 1.45;
@@ -682,26 +682,71 @@ body:has(.dhw) {
   word-break: keep-all;
 }
 
-.dhw-gate-bar {
-  width: 200px;
-  height: 8px;
-  margin: 20px auto 0;
-  border-radius: 999px;
+/* progress card — 10 visible segment ticks even at 0 / 10 (strong track contrast) */
+.dhw-gate-progress {
+  width: 100%;
+  max-width: 318px;
+  margin: 18px auto 0;
+  padding: 13px 16px 15px;
+  border-radius: 18px;
   background: var(--w-surface);
-  overflow: hidden;
+  text-align: left;
 }
 
-.dhw-gate-bar i {
+.dhw-gate-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.dhw-gate-progress-lbl {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--w-ink2);
+}
+
+.dhw-gate-progress-val {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--w-mute);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dhw-gate-progress-val b {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--w-ink);
+}
+
+.dhw-gate-ticks {
+  display: grid;
+  gap: 4px;
+}
+
+.dhw-gate-ticks i {
   display: block;
-  height: 100%;
-  border-radius: 999px;
+  height: 12px;
+  border-radius: 4px;
+  background: #d3dae3;
+  box-shadow: inset 0 0 0 1px rgba(25, 31, 40, 0.05);
+}
+
+.dhw-gate-ticks i.on {
   background: var(--w-blue);
+  box-shadow: none;
 }
 
 .dhw-gate-cta {
   width: 100%;
-  max-width: 300px;
-  margin: 28px auto 0;
+  max-width: 318px;
+  margin: 18px auto 0;
 }
 
 .dhw-privacy {
@@ -1688,6 +1733,18 @@ body:has(.dhw) {
   font-weight: 700;
   letter-spacing: 0.01em;
   color: var(--w-ink2);
+}
+
+/* v3 — 4-letter archetype code pill (replaces the decorative `NO. CODE`) */
+.dhw-result .dhw-codepill--type {
+  height: 30px;
+  padding: 0 12px;
+  background: var(--w-ink);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
 }
 
 .dhw-result-main {

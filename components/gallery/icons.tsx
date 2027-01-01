@@ -94,6 +94,15 @@ export function CameraIcon({ className, size = 18 }: IconProps) {
   );
 }
 
+export function ReportIcon({ className, size = 18 }: IconProps) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="5" y="3.6" width="14" height="16.8" rx="3" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M9 9.2h6M9 12.4h6M9 15.6h3.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function ShieldIcon({ className, size = 18 }: IconProps) {
   return (
     <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">

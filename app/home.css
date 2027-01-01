@@ -1,13 +1,13 @@
 /* ==========================================================================
    DearHand — first-visit home (/). Scoped under `.dhh` (layers on `.dhw` base).
-   390×844: one screen, no scroll. Real-only launch — AI first-impression report first.
+   390×844: one screen, no scroll. Real-only launch — AI 4-axis report preview first.
    Palette: #FFFFFF · #F2F4F6 · #191F28 · #3182F6 · #E8F3FF · #1B64DA.
    ========================================================================== */
 
 .dhh {
   width: 100%;
   min-height: 100dvh;
-  padding: 0 24px 24px;
+  padding: 0 24px 18px;
   background: #ffffff;
   overflow-x: hidden;
 }
@@ -17,7 +17,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 60px;
+  height: 54px;
 }
 
 .dhh-logo-link {
@@ -55,29 +55,29 @@
 
 .dhh-hero {
   flex: none;
-  margin-top: 22px;
+  margin-top: 14px;
 }
 
 .dhh-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 14px;
-  padding: 6px 12px;
+  margin-bottom: 10px;
+  padding: 5px 11px;
   border-radius: 999px;
   background: #e8f3ff;
   color: #1b64da;
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  line-height: 1.45;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
 .dhh-h1 {
   margin: 0;
-  font-size: 29px;
-  line-height: 1.3;
+  font-size: 28px;
+  line-height: 1.28;
   font-weight: 800;
   letter-spacing: -0.035em;
   color: #191f28;
@@ -92,47 +92,90 @@
 }
 
 .dhh-sub {
-  margin: 10px 0 0;
-  font-size: 15px;
-  line-height: 1.5;
+  margin: 8px 0 0;
+  font-size: 14.5px;
+  line-height: 1.45;
   font-weight: 500;
   color: #6b7684;
   letter-spacing: -0.015em;
+  word-break: keep-all;
 }
 
-/* ---------- AI report preview card (clean card, no demo hand photos) ---------- */
+/* ---------- AI report preview card (archetype sample · no demo hand photos) ---------- */
 
 .dhh-report {
   flex: none;
-  margin-top: 20px;
-  padding: 18px 20px 20px;
+  margin-top: 16px;
+  padding: 15px 18px 17px;
   border: 1px solid #eef1f4;
-  border-radius: 24px;
+  border-radius: 22px;
   background: #ffffff;
   box-shadow: 0 10px 28px rgba(25, 31, 40, 0.07), 0 2px 6px rgba(25, 31, 40, 0.03);
 }
 
-.dhh-report-head {
+/* `사진 1장 → AI 리포트` mini flow hint + 4-letter archetype code badge */
+.dhh-flow {
   display: flex;
   align-items: center;
-  margin-bottom: 12px;
+  gap: 6px;
+  margin-bottom: 11px;
 }
 
-.dhh-report-badge {
+.dhh-flow-step {
   display: inline-flex;
   align-items: center;
-  padding: 5px 11px;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
   border-radius: 999px;
-  background: #e8f3ff;
-  color: #1b64da;
+  background: #f2f4f6;
+  color: #4e5968;
   font-size: 12.5px;
   font-weight: 700;
-  line-height: 1.25;
+  letter-spacing: -0.015em;
+  line-height: 1;
   white-space: nowrap;
 }
 
+.dhh-flow-step svg {
+  flex: none;
+  color: #6b7684;
+}
+
+.dhh-flow-step--ai {
+  background: #e8f3ff;
+  color: #1b64da;
+}
+
+.dhh-flow-step--ai svg {
+  color: #1b64da;
+}
+
+.dhh-flow-arrow {
+  display: inline-flex;
+  align-items: center;
+  color: #8b95a1;
+}
+
+.dhh-code {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: #191f28;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
 .dhh-report-title {
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 800;
   line-height: 1.3;
   letter-spacing: -0.03em;
@@ -141,10 +184,10 @@
 }
 
 .dhh-report-note {
-  margin: 6px 0 0;
-  font-size: 14.5px;
+  margin: 5px 0 0;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.45;
   letter-spacing: -0.015em;
   color: #4e5968;
   word-break: keep-all;
@@ -153,16 +196,16 @@
 .dhh-report-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 12px;
+  gap: 6px;
+  margin-top: 10px;
 }
 
 .dhh-report-tag {
-  padding: 6px 11px;
+  padding: 5px 10px;
   border-radius: 999px;
   background: #e8f3ff;
   color: #1b64da;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
@@ -170,7 +213,7 @@
 
 .dhh-report-divider {
   height: 1px;
-  margin: 16px 0 14px;
+  margin: 12px 0 11px;
   background: #f2f4f6;
 }
 
@@ -179,7 +222,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 11px;
+  margin-bottom: 9px;
 }
 
 .dhh-report-balance-title {
@@ -189,10 +232,6 @@
   letter-spacing: -0.02em;
   color: #191f28;
   word-break: keep-all;
-}
-
-.dhh-report-balance-title:lang(en) {
-  font-size: 13.5px;
 }
 
 .dhh-report-balance-sub {
@@ -205,29 +244,26 @@
 }
 
 .dhh-bars {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: minmax(46px, auto) minmax(0, 1fr) 28px;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 8px;
 }
 
 .dhh-bar-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: contents;
 }
 
 .dhh-bar-label {
-  flex: none;
-  width: 56px;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.2;
   color: #333d4b;
-  word-break: keep-all;
+  white-space: nowrap;
 }
 
 .dhh-bar-track {
-  flex: 1 1 auto;
   min-width: 0;
   height: 9px;
   border-radius: 999px;
@@ -247,33 +283,110 @@
 }
 
 .dhh-bar-val {
-  flex: none;
-  width: 26px;
   text-align: right;
   font-size: 13px;
   font-weight: 800;
   line-height: 1.2;
   color: #191f28;
+  font-variant-numeric: tabular-nums;
 }
 
-/* ---------- trust chips · CTA · secondary link ---------- */
+/* ---------- bottom group: flag capsule · trust chips · CTA · compare link ---------- */
+
+.dhh-bottom {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+/* 1-line honest participation capsule (empty · flags 1–99 · top counts 100+) */
+.dhh-capsule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 30px;
+  margin-bottom: 10px;
+  white-space: nowrap;
+  color: #4e5968;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.dhh-capsule--empty {
+  gap: 5px;
+  color: #6b7684;
+  font-weight: 600;
+}
+
+.dhh-capsule--empty svg {
+  color: #8b95a1;
+}
+
+.dhh-flags {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dhh-flag {
+  display: block;
+  width: 19px;
+  height: 14px;
+  border-radius: 3px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1px rgba(25, 31, 40, 0.1);
+}
+
+.dhh-capsule-text {
+  color: #4e5968;
+}
+
+.dhh-capsule--top {
+  gap: 0;
+  color: #191f28;
+  font-variant-numeric: tabular-nums;
+}
+
+.dhh-capsule-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dhh-capsule-top b {
+  font-weight: 800;
+}
+
+.dhh-capsule-sep {
+  margin: 0 7px;
+  color: #b0b8c1;
+  font-weight: 700;
+}
+
+.dhh-capsule-more {
+  margin-left: 7px;
+  color: #6b7684;
+  font-weight: 700;
+}
 
 .dhh-trust {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  margin-top: auto;
-  margin-bottom: 14px;
-  padding-top: 18px;
+  gap: 7px;
+  margin-bottom: 12px;
 }
 
 .dhh-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 7px 12px;
+  padding: 6px 11px;
   border-radius: 999px;
   background: #f2f4f6;
   color: #4e5968;
@@ -290,7 +403,7 @@
   justify-content: center;
   gap: 6px;
   width: 100%;
-  height: 56px;
+  height: 54px;
   border-radius: 16px;
   background: #3182f6;
   color: #ffffff;
@@ -309,10 +422,10 @@
 .dhh-compare {
   flex: none;
   display: block;
-  margin: 13px auto 0;
-  padding: 4px 10px;
+  margin: 9px auto 0;
+  padding: 3px 10px;
   text-align: center;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: #6b7684;

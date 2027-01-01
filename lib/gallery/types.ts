@@ -27,19 +27,42 @@ export type HandType = (typeof HAND_TYPES)[number];
 
 export type HandStatus = 'active' | 'hidden' | 'deleted';
 
-/** One row of the result card's `손등 분위기 균형` bars: `{ label, score }` — score is an integer 55..96. */
+/** Legacy (v2) result-card bar row: `{ label, score }` — score is an integer 55..96. */
 export type MoodBar = { label: string; score: number };
 
 /**
- * Result-card report generated once at registration (same Vision call as the 3 checks + note).
- * Stored in `hands.ai_report` (jsonb, nullable). Legacy / demo rows have `null` and use the
- * locale default report helper (`resolveHandReport` in lib/gallery/report.ts) instead.
+ * v3 — the four quantitative hand-back axes (each 0..100 integer):
+ *   structure 윤곽 (bones/knuckles/tendons definition) · texture 질감 (grain/work marks)
+ *   tone 온도감 (visual colour temperature) · line 비례 (hand-to-finger ratio, thickness).
+ * The 4-letter archetype code is derived from these four scores at the 50 threshold by code
+ * (`scoresToArchetypeCode` in lib/gallery/archetypes.ts) — never written by the model.
+ */
+export type HandAxes = {
+  structure: number;
+  texture: number;
+  tone: number;
+  line: number;
+};
+
+/**
+ * Result-card report generated once at registration (same Vision call as the 3 checks).
+ * Stored in `hands.ai_report` (jsonb, nullable).
+ *   · v3 (new rows): `{ axes, archetypeCode, note, keywords[3], locale, provider }`
+ *   · v2 (rows stored before the 4-axis update): `{ title, note, keywords[3], moodBars[3], ... }`
+ *     — kept optional so legacy rows still render (resolveHandReport in lib/gallery/report.ts).
+ *   · null (rows registered before any report existed): locale default archetype report.
  */
 export type HandReport = {
-  title: string;
+  /** v3 — 4 axis scores (0..100 ints) */
+  axes?: HandAxes;
+  /** v3 — deterministic 4-letter code derived from `axes` (e.g. `SCKL`) */
+  archetypeCode?: string;
+  /** v2 legacy — nickname title (v3 takes the fixed archetype name from the code instead) */
+  title?: string;
   note?: string;
-  keywords: string[];
-  moodBars: MoodBar[];
+  keywords?: string[];
+  /** v2 legacy — 3 mood bars (v3 renders the 4 axis bars instead) */
+  moodBars?: MoodBar[];
   /** locale the report text was written in (uploader's locale) */
   locale?: Locale;
   /** provider that generated it, e.g. `gemini:gemini-flash-lite-latest` | `openai:gpt-4o-mini` | `mock` */

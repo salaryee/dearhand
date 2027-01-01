@@ -414,8 +414,23 @@ export function BattleExperience({
           </div>
           <h1 className="dhw-gate-title">{t.battle.gateTitle}</h1>
           <p className="dhw-gate-sub">{fmt(t.battle.gateSub, { n: gate.count })}</p>
-          <div className="dhw-gate-bar" aria-hidden="true">
-            <i style={{ width: `${Math.round((Math.max(0, Math.min(gate.min, gate.count)) / gate.min) * 100)}%` }} />
+          <div className="dhw-gate-progress">
+            <div className="dhw-gate-progress-head">
+              <span className="dhw-gate-progress-lbl">{t.battle.gateCountLabel}</span>
+              <span className="dhw-gate-progress-val">
+                <b>{gate.count}</b> / {gate.min}
+              </span>
+            </div>
+            <div
+              className="dhw-gate-ticks"
+              role="img"
+              aria-label={`${t.battle.gateCountLabel} ${gate.count} / ${gate.min}`}
+              style={{ gridTemplateColumns: `repeat(${gate.min}, minmax(0, 1fr))` }}
+            >
+              {Array.from({ length: gate.min }).map((_, i) => (
+                <i key={i} className={i < gate.count ? 'on' : undefined} />
+              ))}
+            </div>
           </div>
           <Link href="/upload" className="dhw-btn-blue dhw-gate-cta">
             {t.battle.gateCta}

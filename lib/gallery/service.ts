@@ -8,6 +8,7 @@ import { getStore, storeMode } from './db';
 import { getStorage, ImageTooLargeError, parseImageDataUrl } from './storage';
 import { getVision, rejectionReasons, visionMode, type RejectReason, type VerifyInput } from './vision';
 import { computeArchiveStats, revealFromHand } from './stats';
+import { buildParticipationCapsule, type ParticipationCapsule } from './participation';
 import { isAgeBand, isGender, isHandType, type AgeBand, type Archive, type Gender, type Hand, type HandType, type Locale, type Pair, type PendingVerification, type Progress, type PublicHand, type Session, type Vote, type VoteResult } from './types';
 import { addMinutesIso, makeCode, nowIso, randomId, randomToken, startOfTodayKstIso, todayYm } from './util';
 
@@ -532,6 +533,22 @@ export async function getGlobalParticipation(): Promise<Participation | null> {
     .map(([country, count]) => ({ country, count }))
     .sort((a, b) => b.count - a.count || a.country.localeCompare(b.country));
   return { top: rows.slice(0, 3), totalCountries: rows.length, totalHands: hands.length };
+}
+
+export type HomeSnapshot = {
+  /** home 1-line flag capsule (real active hands only) */
+  participation: ParticipationCapsule;
+  /** real-hand gate state → drives `1:1 비교 · {n}/10` vs `1:1 비교 보기` */
+  gate: PlayGate;
+};
+
+/**
+ * Home `/` server snapshot in one store read: the 1-line flag capsule + the 10-photo gate
+ * progress for the secondary `1:1 compare` link. Active REAL hands only.
+ */
+export async function getHomeSnapshot(): Promise<HomeSnapshot> {
+  const activeHands = (await getStore().listHands({ status: 'active' })).filter((h) => !h.isDemo);
+  return { participation: buildParticipationCapsule(activeHands), gate: computePlayGate(activeHands) };
 }
 
 export function adapterInfo() {

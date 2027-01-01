@@ -90,8 +90,18 @@ export type Dict = {
     chipAi: string;
     /** blue CTA to `/upload` (`내 손등 AI 리포트 받기`) */
     cta: string;
-    /** small secondary link to `/play` (`1:1 비교 보기`) */
+    /** small secondary link to `/play` when the duel is open (`1:1 비교 보기`) */
     compare: string;
+    /** small secondary link while the 10-photo gate is closed (`1:1 비교 · {n}/10`) */
+    compareLocked: string;
+    /** preview card mini flow — step 1 (`사진 1장`) */
+    flowPhoto: string;
+    /** preview card mini flow — step 2 (`AI 리포트`) */
+    flowReport: string;
+    /** 1-line flag capsule when no real hand exists yet (`첫 참여 국가가 되어 보세요`) */
+    flagEmpty: string;
+    /** 1-line flag capsule (1–99 real hands): `{n}개국 참여 중` */
+    flagCountries: string;
   };
   battle: {
     /** ① blind screen title / subtitle */
@@ -129,6 +139,8 @@ export type Dict = {
     /** `10장이 모이면 바로 열려요 · 현재 {n}/10` */
     gateSub: string;
     gateCta: string;
+    /** label on the gate progress card (`모인 사진`) */
+    gateCountLabel: string;
     coldTitle: string;
     coldBody: string;
     coldCta: string;
@@ -225,7 +237,9 @@ export type Dict = {
     justAdded: string;
     /** result card v2 — blue badge on the report card (`첫인상 리포트`) */
     impressionBadge: string;
-    /** result card v2 — `손등 분위기 균형` section title */
+    /** result card v3 — 4-axis archetype section title (`손등 4축 유형`) */
+    typeSectionTitle: string;
+    /** result card v2 legacy — `손등 분위기 균형` section title (rows stored before v3) */
     balanceTitle: string;
     /** result card v2 — right side of the balance header (`사진 인상 기준`) */
     balanceSub: string;
@@ -269,12 +283,17 @@ const EN: Dict = {
     eyebrow: 'Global hand-back first impressions',
     title1: 'Your hand’s first impression,',
     title2: 'read by AI right away',
-    sub: 'One photo, and AI reads your nickname, one-line impression and mood balance',
+    sub: 'One photo, and AI scores four axes and names your hand type right away',
     previewBadge: 'AI report preview',
     chipLive: 'Only live photos',
     chipAi: 'AI first-impression report',
     cta: 'Get my hand’s AI report',
     compare: 'See 1:1 comparisons',
+    compareLocked: '1:1 compare · {n}/10',
+    flowPhoto: '1 photo',
+    flowReport: 'AI report',
+    flagEmpty: 'Be the first country to join',
+    flagCountries: '{n} countries joined',
   },
   battle: {
     title: 'Pick the hand you like',
@@ -308,6 +327,7 @@ const EN: Dict = {
     gateTitle: 'Not enough photos to compare yet',
     gateSub: 'It opens as soon as 10 photos are in · {n}/10 now',
     gateCta: 'Add my hand',
+    gateCountLabel: 'Photos in',
   },
   upload: {
     step: 'STEP 2 / 2',
@@ -385,6 +405,7 @@ const EN: Dict = {
     close: 'Close',
     justAdded: 'Your hand is up. Share your link to get votes faster.',
     impressionBadge: 'First impression',
+    typeSectionTitle: '4-axis hand type',
     balanceTitle: 'Hand-back mood balance',
     balanceSub: 'Based on the photo',
     liveTitle: 'What people actually chose',
@@ -440,12 +461,17 @@ const KO: Dict = {
     eyebrow: '글로벌 손등 첫인상',
     title1: '내 손등 첫인상,',
     title2: 'AI가 바로 읽어드려요',
-    sub: '사진 한 장 올리면 별명·한 줄 인상·키워드·분위기 균형까지 바로 정리해 드려요',
+    sub: '사진 한 장 올리면 유형 코드·4축 점수·키워드까지 바로 정리해 드려요',
     previewBadge: 'AI 리포트 미리보기',
     chipLive: '직접 찍은 사진만',
     chipAi: 'AI 첫인상 리포트',
     cta: '내 손등 AI 리포트 받기',
     compare: '1:1 비교 보기',
+    compareLocked: '1:1 비교 · {n}/10',
+    flowPhoto: '사진 1장',
+    flowReport: 'AI 리포트',
+    flagEmpty: '첫 참여 국가가 되어 보세요',
+    flagCountries: '{n}개국 참여 중',
   },
   battle: {
     title: '호감 가는 손을 골라보세요',
@@ -479,6 +505,7 @@ const KO: Dict = {
     gateTitle: '아직 비교할 사진이 부족해요',
     gateSub: '10장이 모이면 바로 열려요 · 현재 {n}/10',
     gateCta: '내 손등 올리기',
+    gateCountLabel: '모인 사진',
   },
   upload: {
     step: 'STEP 2 / 2',
@@ -555,6 +582,7 @@ const KO: Dict = {
     close: '닫기',
     justAdded: '내 손이 올라갔어요. 링크를 공유하면 투표가 더 빨리 쌓여요.',
     impressionBadge: '첫인상 리포트',
+    typeSectionTitle: '손등 4축 유형',
     balanceTitle: '손등 분위기 균형',
     balanceSub: '사진 인상 기준',
     liveTitle: '사람들의 실제 선택',
@@ -610,12 +638,17 @@ const JA: Dict = {
     eyebrow: '世界の手の甲の第一印象',
     title1: '手の甲の第一印象、',
     title2: 'AIがすぐに読み解きます',
-    sub: '写真1枚で、ニックネーム・キーワード・雰囲気バランスまでAIがすぐに読み取ります',
+    sub: '写真1枚で、タイプコード・4軸スコア・キーワードまでAIがすぐ読み取ります',
     previewBadge: 'AIレポートのプレビュー',
     chipLive: 'その場で撮った写真だけ',
     chipAi: 'AI第一印象レポート',
     cta: '手の甲のAIレポートを受け取る',
     compare: '1:1比較を見る',
+    compareLocked: '1:1比較 · {n}/10',
+    flowPhoto: '写真1枚',
+    flowReport: 'AIレポート',
+    flagEmpty: '最初の参加国になってみませんか',
+    flagCountries: '{n}か国が参加中',
   },
   battle: {
     title: '好みの手を選んでみてください',
@@ -649,6 +682,7 @@ const JA: Dict = {
     gateTitle: 'まだ比べられる写真が足りません',
     gateSub: '10枚そろうとすぐに開きます · 現在 {n}/10',
     gateCta: '手の甲を載せる',
+    gateCountLabel: '集まった写真',
   },
   upload: {
     step: 'STEP 2 / 2',
@@ -726,6 +760,7 @@ const JA: Dict = {
     close: '閉じる',
     justAdded: 'あなたの手が載りました。リンクを共有すると投票が早く集まります。',
     impressionBadge: '第一印象レポート',
+    typeSectionTitle: '手の甲の4軸タイプ',
     balanceTitle: '手の甲の雰囲気バランス',
     balanceSub: '写真の印象基準',
     liveTitle: 'みんなの実際の選択',
@@ -781,12 +816,17 @@ const ES: Dict = {
     eyebrow: 'Primera impresión global',
     title1: 'Tu mano, leída',
     title2: 'por la IA al instante',
-    sub: 'Con una sola foto, la IA te da tu apodo, una impresión en una línea, palabras clave y tu equilibrio',
+    sub: 'Con una sola foto, la IA te da tu tipo de mano, 4 ejes y palabras clave al instante',
     previewBadge: 'Vista previa del informe de IA',
     chipLive: 'Solo fotos en vivo',
     chipAi: 'Informe de primera impresión con IA',
     cta: 'Recibir el informe de mi mano',
     compare: 'Ver comparativas 1:1',
+    compareLocked: 'Comparar 1:1 · {n}/10',
+    flowPhoto: '1 foto',
+    flowReport: 'Informe IA',
+    flagEmpty: 'Sé el primer país en participar',
+    flagCountries: '{n} países participando',
   },
   battle: {
     title: 'Elige la mano que más te guste',
@@ -820,6 +860,7 @@ const ES: Dict = {
     gateTitle: 'Aún faltan fotos para comparar',
     gateSub: 'Se abre en cuanto haya 10 fotos · ahora {n}/10',
     gateCta: 'Subir mi mano',
+    gateCountLabel: 'Fotos reunidas',
   },
   upload: {
     step: 'STEP 2 / 2',
@@ -897,6 +938,7 @@ const ES: Dict = {
     close: 'Cerrar',
     justAdded: 'Tu mano ya está publicada. Comparte tu enlace para recibir votos más rápido.',
     impressionBadge: 'Primera impresión',
+    typeSectionTitle: 'Tipo de mano en 4 ejes',
     balanceTitle: 'Equilibrio de la mano',
     balanceSub: 'Según la foto',
     liveTitle: 'Lo que la gente eligió',
@@ -952,12 +994,17 @@ const ZH_TW: Dict = {
     eyebrow: '全球手背第一印象',
     title1: '你的手背第一印象，',
     title2: 'AI 馬上幫你解讀',
-    sub: '只要一張照片，AI 馬上整理出暱稱、一句印象、關鍵字和氛圍平衡',
+    sub: '只要一張照片，AI 馬上整理出類型代碼、四軸分數和關鍵字',
     previewBadge: 'AI 報告預覽',
     chipLive: '只收現場拍的照片',
     chipAi: 'AI 第一印象報告',
     cta: '取得我的手背 AI 報告',
     compare: '看 1:1 比較',
+    compareLocked: '1:1 比較 · {n}/10',
+    flowPhoto: '1 張照片',
+    flowReport: 'AI 報告',
+    flagEmpty: '成為第一個參與的國家吧',
+    flagCountries: '{n} 國參與中',
   },
   battle: {
     title: '選一隻你看得順眼的手',
@@ -991,6 +1038,7 @@ const ZH_TW: Dict = {
     gateTitle: '目前可以比較的照片還不夠',
     gateSub: '滿 10 張就會馬上開啟 · 目前 {n}/10',
     gateCta: '上傳我的手',
+    gateCountLabel: '已收集照片',
   },
   upload: {
     step: 'STEP 2 / 2',
@@ -1067,6 +1115,7 @@ const ZH_TW: Dict = {
     close: '關閉',
     justAdded: '你的手上架了。分享連結，投票會累積得更快。',
     impressionBadge: '第一印象報告',
+    typeSectionTitle: '手背四軸型',
     balanceTitle: '手背氛圍平衡',
     balanceSub: '依照片印象',
     liveTitle: '大家的實際選擇',

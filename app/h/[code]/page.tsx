@@ -9,6 +9,7 @@ import { COOKIE_VID } from '@/lib/gallery/config';
 import { storeMode } from '@/lib/gallery/db';
 import { fmt, getDict, type Dict } from '@/lib/gallery/i18n';
 import { resolveHandReport } from '@/lib/gallery/report';
+import { AXIS_ORDER, axisLabels } from '@/lib/gallery/archetypes';
 import { fetchInternalJson } from '@/lib/gallery/server-api';
 import { getServerLocale } from '@/lib/gallery/server-locale';
 import { isValidVid } from '@/lib/gallery/server-cookies';
@@ -61,7 +62,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { hand } = archive;
   const typeLabel = t.handTypes[hand.handType];
   const report = resolveHandReport(hand, locale);
-  const title = `#${hand.code.toUpperCase()} · ${report.title || typeLabel} · ${hand.country}`;
+  const codePart = report.mode === 'archetype' ? report.archetype : `#${hand.code.toUpperCase()}`;
+  const title = `${codePart} · ${report.title || typeLabel} · ${hand.country}`;
   const description = report.note.slice(0, 160);
   return {
     title,
@@ -80,11 +82,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /**
- * Screen 06 — shareable result card (/h/[code], TDS report v2).
- * Real-only launch: the card is the AI first-impression report (nickname · one-line note ·
- * 3 keyword chips · 3 mood-balance bars · live choice) + share/save actions. Everything below
- * the actions (boost card, sub-stats, removal footer) is intentionally not shown.
- * Deleted codes are answered with 410 by middleware.ts; demo/seed codes are not served (404).
+ * Screen 06 — shareable result card (/h/[code], TDS report v3 — 4-axis · 16 archetypes).
+ *   · top pill: the 4-letter archetype code (`SCKL`) instead of the decorative `NO. code`
+ *     (legacy v2 rows stored before the 4-axis update keep `NO. code`).
+ *   · card: photo · fixed archetype name · vivid one-line observation · 3 keyword chips ·
+ *     4 quantitative axis bars (윤곽·질감·온도감·비례) · `사람들의 실제 선택` live box.
+ *   · legacy v2 rows still render their stored title / 3 mood bars.
+ *   · everything below the actions (boost card, sub-stats, removal footer) stays removed.
  */
 export default async function ArchivePage({
   params,
@@ -104,12 +108,11 @@ export default async function ArchivePage({
   const { hand, stats } = archive;
   const genderLabel = hand.gender === 'F' ? t.upload.female : t.upload.male;
 
-  // Result card report: AI report from `hands.ai_report`, otherwise the clean locale default.
+  // Result card report: stored v3 (axes) → archetype mode · stored v2 → legacy · none → default.
   const report = resolveHandReport(hand, locale);
+  const axisLabel = axisLabels(locale);
   const metaLine = reportMetaLine(locale, hand, t);
   const pick = cardPickSummary(stats);
-
-  const noText = `NO. ${hand.code.toUpperCase()} · ${hand.registeredYm}`;
   const justAdded = searchParams?.new === '1';
   const refParam = typeof searchParams?.ref === 'string' ? searchParams.ref.slice(0, 40) : null;
 
@@ -120,7 +123,16 @@ export default async function ArchivePage({
           <Wordmark className="dhw-word" />
         </Link>
         <div className="dhw-top-right">
-          <span className="dhw-codepill dhw-codepill--result">NO. {hand.code.toUpperCase()}</span>
+          {report.mode === 'archetype' ? (
+            <span
+              className="dhw-codepill dhw-codepill--result dhw-codepill--type"
+              aria-label={`${t.result.typeSectionTitle} ${report.archetype}`}
+            >
+              {report.archetype}
+            </span>
+          ) : (
+            <span className="dhw-codepill dhw-codepill--result">NO. {hand.code.toUpperCase()}</span>
+          )}
           <LanguageSwitcher locale={locale} label={t.common.langSwitch} />
         </div>
       </header>
@@ -128,7 +140,7 @@ export default async function ArchivePage({
       <div className="dhw-main dhw-result-main">
         {justAdded && <p className="dhw-justadded">{t.result.justAdded}</p>}
 
-        <article className="dhw-report" data-report-source={report.source}>
+        <article className="dhw-report" data-report-source={report.source} data-report-mode={report.mode}>
           <div className="dhw-report-head">
             <span className="dhw-report-meta">{metaLine}</span>
             <span className="dhw-report-badge">{t.result.impressionBadge}</span>
@@ -152,22 +164,45 @@ export default async function ArchivePage({
 
           <div className="dhw-report-divider" aria-hidden="true" />
 
-          <div className="dhw-balance-head">
-            <span className="dhw-balance-title">{t.result.balanceTitle}</span>
-            <span className="dhw-balance-sub">{t.result.balanceSub}</span>
-          </div>
-
-          <div className="dhw-bars">
-            {report.moodBars.map((b, i) => (
-              <div className="dhw-bar-row" key={`${b.label}-${i}`}>
-                <span className="dhw-bar-label">{b.label}</span>
-                <span className="dhw-bar-track" aria-hidden="true">
-                  <span className={`dhw-bar-fill${i === 2 ? ' soft' : ''}`} style={{ width: `${b.score}%` }} />
-                </span>
-                <span className="dhw-bar-val">{b.score}</span>
+          {report.mode === 'archetype' ? (
+            <>
+              <div className="dhw-balance-head">
+                <span className="dhw-balance-title">{t.result.typeSectionTitle}</span>
+                <span className="dhw-balance-sub">{t.result.balanceSub}</span>
               </div>
-            ))}
-          </div>
+
+              <div className="dhw-bars dhw-bars--axes">
+                {AXIS_ORDER.map((key) => (
+                  <div className="dhw-bar-row" key={key}>
+                    <span className="dhw-bar-label">{axisLabel[key]}</span>
+                    <span className="dhw-bar-track" aria-hidden="true">
+                      <span className="dhw-bar-fill" style={{ width: `${report.axes[key]}%` }} />
+                    </span>
+                    <span className="dhw-bar-val">{report.axes[key]}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="dhw-balance-head">
+                <span className="dhw-balance-title">{t.result.balanceTitle}</span>
+                <span className="dhw-balance-sub">{t.result.balanceSub}</span>
+              </div>
+
+              <div className="dhw-bars">
+                {report.moodBars.map((b, i) => (
+                  <div className="dhw-bar-row" key={`${b.label}-${i}`}>
+                    <span className="dhw-bar-label">{b.label}</span>
+                    <span className="dhw-bar-track" aria-hidden="true">
+                      <span className={`dhw-bar-fill${i === 2 ? ' soft' : ''}`} style={{ width: `${b.score}%` }} />
+                    </span>
+                    <span className="dhw-bar-val">{b.score}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
 
           <div className={`dhw-live${pick.enough ? '' : ' dhw-live--waiting'}`}>
             <div className="dhw-live-l">
@@ -189,14 +224,17 @@ export default async function ArchivePage({
 
         <ResultActions
           t={t}
+          locale={locale}
           code={hand.code}
+          ym={hand.registeredYm}
           imageUrl={hand.imageUrl}
-          noText={noText}
           profile={{
             title: report.title,
             note: report.note,
             keywords: report.keywords,
-            moodBars: report.moodBars,
+            axes: report.mode === 'archetype' ? report.axes : null,
+            moodBars: report.mode === 'archetype' ? null : report.moodBars,
+            typeCode: report.mode === 'archetype' ? report.archetype : null,
           }}
           live={pick}
           refParam={refParam}
