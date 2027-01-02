@@ -1819,13 +1819,13 @@ html[data-dh-my='1'] .dhg-home-cta-new {
   font-weight: 700;
 }
 
-.dhg-upload .dhw-row4 {
-  gap: 6px;
+.dhg-upload .dhw-row5 {
+  gap: 5px;
 }
 
 .dhg-upload .dhw-pill {
   height: 44px;
-  padding: 0 4px;
+  padding: 0 2px;
   border-radius: 12px;
   background: var(--g-surface);
   font-size: 14px;
@@ -1849,29 +1849,6 @@ html[data-dh-my='1'] .dhg-home-cta-new {
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--g-ink2);
-}
-
-.dhg-upload .dhw-adult {
-  gap: 10px;
-  padding: 2px 2px 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: -0.02em;
-  color: var(--g-ink2);
-}
-
-.dhg-upload .dhw-adult input {
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
-  border: 1.5px solid #c4cad1;
-  background: #ffffff;
-}
-
-.dhg-upload .dhw-adult input:checked {
-  background: var(--g-blue);
-  border-color: var(--g-blue);
 }
 
 .dhg-upload .dhw-submit {

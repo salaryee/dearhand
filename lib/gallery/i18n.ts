@@ -226,7 +226,6 @@ export type Dict = {
     rejSpoof: string;
     rejGeneric: string;
     retakeAfterReject: string;
-    adultLabel: string;
     circuitOpen: string;
     ipLimit: string;
   };
@@ -483,11 +482,10 @@ const EN: Dict = {
     handWork: 'What your hands mostly do',
     submit: 'Create my result card',
     rejNotHand: "We couldn't see your hand back clearly. Fit it inside the frame and take it again.",
-    rejUnsafe: 'Just your hand back, nothing else in the photo. Please take it again.',
+    rejUnsafe: "This photo doesn't meet our safety rules. Please retake it with just your hand back.",
     rejSpoof: 'That looks like a photo of a screen or a print. Take a photo of your real hand now.',
     rejGeneric: "We couldn't confirm the photo. Please take another one.",
     retakeAfterReject: 'Retake photo',
-    adultLabel: 'I am 18 or older, and this is my own hand.',
     circuitOpen: 'No more new spots today. Come back tomorrow.',
     ipLimit: "You've reached 3 checks today. Try again tomorrow.",
   },
@@ -611,7 +609,7 @@ const EN: Dict = {
     home_family: 'Home & Family',
     study_other: 'Study & Other',
   },
-  ageBands: { '20s': '20s', '30s': '30s', '40s': '40s', '50s+': '50s+' },
+  ageBands: { '10s': '10s', '20s': '20s', '30s': '30s', '40s': '40s', '50s+': '50s+' },
   noteDomains: {
     keyboard_office: 'a keyboard and a desk',
     craft_kitchen: 'a kitchen and a workbench',
@@ -740,11 +738,10 @@ const KO: Dict = {
     handWork: '손이 주로 하는 일',
     submit: '내 결과 카드 만들기',
     rejNotHand: '손등이 잘 안 담겼어요. 점선 안에 손등을 맞춰 한 번 더 찍어 주세요.',
-    rejUnsafe: '손등만 나온 사진이면 돼요. 다시 찍어 주세요.',
+    rejUnsafe: '안심 기준에 맞지 않는 사진이에요. 손등 사진으로 다시 찍어 주세요.',
     rejSpoof: '화면이나 사진을 다시 찍은 것 같아요. 지금 손등을 바로 찍어 주세요.',
     rejGeneric: '사진을 확인하지 못했어요. 한 번 더 찍어 주세요.',
     retakeAfterReject: '다시 찍기',
-    adultLabel: '만 19세 이상 성인이며 본인 손입니다',
     circuitOpen: '오늘은 새로 올릴 수 있는 자리가 다 찼어요. 내일 다시 와 주세요.',
     ipLimit: '오늘은 3번까지 확인할 수 있어요. 내일 다시 시도해 주세요.',
   },
@@ -868,7 +865,7 @@ const KO: Dict = {
     home_family: '집 & 가족',
     study_other: '공부 & 기타',
   },
-  ageBands: { '20s': '20대', '30s': '30대', '40s': '40대', '50s+': '50대+' },
+  ageBands: { '10s': '10대', '20s': '20대', '30s': '30대', '40s': '40대', '50s+': '50대+' },
   noteDomains: {
     keyboard_office: '키보드와 책상',
     craft_kitchen: '주방과 작업대',
@@ -998,11 +995,10 @@ const JA: Dict = {
     handWork: '手が主にしていること',
     submit: '結果カードを作る',
     rejNotHand: '手の甲がはっきり写っていません。点線の枠に合わせて、もう一度撮ってください。',
-    rejUnsafe: '手の甲だけが写った写真で大丈夫です。もう一度撮ってください。',
+    rejUnsafe: '安全基準に合わない写真です。手の甲の写真を撮り直してください。',
     rejSpoof: '画面や写真を撮ったもののようです。今、手の甲をそのまま撮ってください。',
     rejGeneric: '写真を確認できませんでした。もう一度撮ってください。',
     retakeAfterReject: '撮り直す',
-    adultLabel: '18 歳以上で、自分の手の甲の写真です。',
     circuitOpen: '今日は新しく載せられる枠がいっぱいです。また明日来てください。',
     ipLimit: '今日の確認は 3 回までです。また明日お試しください。',
   },
@@ -1126,7 +1122,7 @@ const JA: Dict = {
     home_family: '家事・家族',
     study_other: '勉強・その他',
   },
-  ageBands: { '20s': '20代', '30s': '30代', '40s': '40代', '50s+': '50代+' },
+  ageBands: { '10s': '10代', '20s': '20代', '30s': '30代', '40s': '40代', '50s+': '50代+' },
   noteDomains: {
     keyboard_office: 'キーボードと机',
     craft_kitchen: '台所と作業台',
@@ -1256,11 +1252,10 @@ const ES: Dict = {
     handWork: 'Qué hacen más tus manos',
     submit: 'Crear mi tarjeta',
     rejNotHand: 'No se ve bien el dorso de tu mano. Colócalo dentro del marco y vuelve a tomarla.',
-    rejUnsafe: 'Solo el dorso de tu mano, nada más en la foto. Vuelve a tomarla.',
+    rejUnsafe: 'La foto no cumple nuestras normas de seguridad. Vuelve a tomarla con solo el dorso de tu mano.',
     rejSpoof: 'Parece la foto de una pantalla o de un papel. Toma ahora una foto de tu mano real.',
     rejGeneric: 'No pudimos confirmar la foto. Toma otra, por favor.',
     retakeAfterReject: 'Repetir foto',
-    adultLabel: 'Confirmo que tengo 18 años o más y que esta es mi propia mano.',
     circuitOpen: 'Hoy ya se llenaron los cupos nuevos. Vuelve mañana.',
     ipLimit: 'Hoy ya se comprobó 3 veces. Inténtalo de nuevo mañana.',
   },
@@ -1384,7 +1379,7 @@ const ES: Dict = {
     home_family: 'Hogar y familia',
     study_other: 'Estudio y otros',
   },
-  ageBands: { '20s': '20s', '30s': '30s', '40s': '40s', '50s+': '50s+' },
+  ageBands: { '10s': '10s', '20s': '20s', '30s': '30s', '40s': '40s', '50s+': '50s+' },
   noteDomains: {
     keyboard_office: 'un teclado y un escritorio',
     craft_kitchen: 'una cocina y un taller',
@@ -1513,11 +1508,10 @@ const ZH_TW: Dict = {
     handWork: '你的手主要在做什麼',
     submit: '製作我的結果卡',
     rejNotHand: '手背沒有拍清楚。請把手背對準框內再拍一次。',
-    rejUnsafe: '只要手背的乾淨照片就好，請重拍。',
+    rejUnsafe: '這張照片不符合安全標準。請只拍下手背再試一次。',
     rejSpoof: '看起來像翻拍螢幕或照片。請現在直接拍下你的手背。',
     rejGeneric: '無法確認這張照片，請再拍一次。',
     retakeAfterReject: '重拍',
-    adultLabel: '我確認已滿 18 歲，且這是本人手背。',
     circuitOpen: '今天可以新上架的名額已滿，請明天再來。',
     ipLimit: '今天已確認 3 次，請明天再試。',
   },
@@ -1641,7 +1635,7 @@ const ZH_TW: Dict = {
     home_family: '家務與家庭',
     study_other: '學習與其他',
   },
-  ageBands: { '20s': '20代', '30s': '30代', '40s': '40代', '50s+': '50代+' },
+  ageBands: { '10s': '10代', '20s': '20代', '30s': '30代', '40s': '40代', '50s+': '50代+' },
   noteDomains: {
     keyboard_office: '鍵盤和書桌',
     craft_kitchen: '廚房和工作台',

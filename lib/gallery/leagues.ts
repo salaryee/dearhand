@@ -33,7 +33,10 @@ export const ENERGY_TARGET = 3;
 const SEASON_BASE_YEAR = 2027;
 const SEASON_BASE_MONTH = 1;
 
-export type AgeGroup = '20s' | '30s' | '40s+';
+export type AgeGroup = '10s' | '20s' | '30s' | '40s+';
+
+/** 연령대 리그 순서 — 10대부터 40대+까지 */
+const AGE_GROUPS: readonly AgeGroup[] = ['10s', '20s', '30s', '40s+'];
 
 export type Audience =
   | { kind: 'all' }
@@ -122,7 +125,7 @@ export type VoteEnergy = {
 // ---------------------------------------------------------------------------
 
 export function ageGroupOf(band: AgeBand | string): AgeGroup {
-  if (band === '20s' || band === '30s') return band;
+  if (band === '10s' || band === '20s' || band === '30s') return band;
   return '40s+';
 }
 
@@ -416,11 +419,11 @@ export function buildLeagueDefs(hands: Hand[], votes: Vote[]): LeagueDef[] {
   for (const g of ['F', 'M'] as Gender[]) {
     add({ id: `gender:${g}`, category: 'gender', gender: g, country: null, age: null, audience: { kind: 'all' } });
   }
-  for (const a of ['20s', '30s', '40s+'] as AgeGroup[]) {
+  for (const a of AGE_GROUPS) {
     add({ id: `age:${a}`, category: 'age', gender: null, country: null, age: a, audience: { kind: 'all' } });
   }
   for (const g of ['F', 'M'] as Gender[]) {
-    for (const a of ['20s', '30s', '40s+'] as AgeGroup[]) {
+    for (const a of AGE_GROUPS) {
       const n = real.filter((h) => h.gender === g && ageGroupOf(h.ageBand) === a).length;
       if (n > 0) add({ id: `ag:${a}:${g}`, category: 'gender', gender: g, country: null, age: a, audience: { kind: 'all' } });
     }
@@ -428,14 +431,14 @@ export function buildLeagueDefs(hands: Hand[], votes: Vote[]): LeagueDef[] {
 
   for (const c of countries) {
     add({ id: `country:${c}`, category: 'country', gender: null, country: c, age: null, audience: { kind: 'all' } });
-    for (const a of ['20s', '30s', '40s+'] as AgeGroup[]) {
+    for (const a of AGE_GROUPS) {
       const n = real.filter((h) => validCountry(h.country) === c && ageGroupOf(h.ageBand) === a).length;
       if (n > 0) add({ id: `ca:${c}:${a}`, category: 'country', gender: null, country: c, age: a, audience: { kind: 'all' } });
     }
   }
 
   for (const g of ['F', 'M'] as Gender[]) {
-    for (const a of ['20s', '30s', '40s+'] as AgeGroup[]) {
+    for (const a of AGE_GROUPS) {
       const cohortN = real.filter((h) => h.gender === g && ageGroupOf(h.ageBand) === a).length;
       if (cohortN === 0) continue;
       add({ id: `pick:opposite:${a}:${g}`, category: 'pick', gender: g, country: null, age: a, audience: { kind: 'opposite' } });

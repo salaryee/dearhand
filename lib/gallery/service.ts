@@ -330,10 +330,8 @@ export async function verifyHand(input: {
   gender: string;
   handType: string;
   locale: string;
-  adultConfirmed?: boolean;
   mockScenario?: string | null;
 }): Promise<VerifyResponse> {
-  if (input.adultConfirmed !== true) throw new ServiceError('adult_required', 400);
   if (typeof input.imageDataUrl !== 'string' || !input.imageDataUrl.startsWith('data:image/')) {
     throw new ServiceError('image_required', 400);
   }

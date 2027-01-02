@@ -8,12 +8,13 @@ export const dynamic = 'force-dynamic';
 
 /**
  * POST /api/hands/verify
- * body: { imageDataUrl, country, ageBand, gender, handType, locale, adultConfirmed, mockScenario? }
- * Guards: adultConfirmed must be true; image <= 500 KB decoded (413); per-IP daily limit (429)
+ * body: { imageDataUrl, country, ageBand, gender, handType, locale, mockScenario? }
+ * Guards: image <= 500 KB decoded (413); per-IP daily limit (429)
  * and a global daily circuit breaker (503) protect the Vision AI budget.
- * One bundled Vision AI call: ① back of a hand ② clean & safe (adult only) ③ not a screen/print re-photo
+ * One bundled Vision AI call: ① back of a hand ② safe (no clearly inappropriate content/background) ③ not a screen/print re-photo
  * + the warm one-liner (generated once). On pass, the result is held pending (15 min)
  * and committed by POST /api/hands with { verifyId }.
+ * No age gate: any age band (10s included) can register.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -21,8 +22,7 @@ export async function POST(req: NextRequest) {
     const locale = isLocaleCode(body.locale) ? body.locale : 'en';
     const imageDataUrl = typeof body.imageDataUrl === 'string' ? body.imageDataUrl : '';
 
-    // Cheap pre-checks first so rejected bodies never burn a Vision slot.
-    if (body.adultConfirmed !== true) throw new ServiceError('adult_required', 400);
+    // Cheap pre-check first so a rejected body never burns a Vision slot.
     if (!imageDataUrl.startsWith('data:image/')) throw new ServiceError('image_required', 400);
 
     const ip = clientIpFromHeaders(req.headers);
@@ -40,7 +40,6 @@ export async function POST(req: NextRequest) {
       gender: typeof body.gender === 'string' ? body.gender : '',
       handType: typeof body.handType === 'string' ? body.handType : '',
       locale,
-      adultConfirmed: body.adultConfirmed === true,
       mockScenario: typeof body.mockScenario === 'string' ? body.mockScenario : null,
     });
     return NextResponse.json(result);

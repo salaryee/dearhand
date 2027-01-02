@@ -21,7 +21,7 @@ create table if not exists public.hands (
   image_url          text        not null,
   country            text        not null,                        -- ISO 3166-1 alpha-2 (KR, JP, US, ...)
   gender             text        not null check (gender in ('F', 'M')),
-  age_band           text        not null check (age_band in ('20s', '30s', '40s', '50s+')),
+  age_band           text        not null check (age_band in ('10s', '20s', '30s', '40s', '50s+')),
   hand_type          text        not null check (hand_type in (
                        'keyboard_office','craft_kitchen','draw_design','music_art','care_health',
                        'tools_field','sports_fitness','service_drive','home_family','study_other')),
@@ -128,6 +128,10 @@ alter table public.hands   add column if not exists owner_user_id uuid;
 alter table public.hands   add column if not exists ai_report jsonb;
 alter table public.reports add column if not exists reporter_ip_hash text;
 alter table public.sessions add column if not exists ref text;
+-- no age limit (2027-01-02): age_band gains '10s' — drop + re-add the CHECK on an existing project
+-- (supabase/migrations/20270102_age_band_10s.sql holds the same statement for production)
+alter table public.hands drop constraint if exists hands_age_band_check;
+alter table public.hands add constraint hands_age_band_check check (age_band in ('10s', '20s', '30s', '40s', '50s+'));
 create index if not exists hands_guaranteed_boost_idx on public.hands (status, guaranteed_boost_remaining desc);
 create index if not exists reports_hand_ip_idx on public.reports (hand_code, reporter_ip_hash);
 

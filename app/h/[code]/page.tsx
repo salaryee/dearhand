@@ -21,7 +21,7 @@ import { fetchInternalJson } from '@/lib/gallery/server-api';
 import { getServerLocale } from '@/lib/gallery/server-locale';
 import { isValidVid } from '@/lib/gallery/server-cookies';
 import { getArchive, getHandCrown, getProgress, type HandCrown } from '@/lib/gallery/service';
-import type { Archive, Locale, Progress } from '@/lib/gallery/types';
+import type { AgeBand, Archive, Locale, Progress } from '@/lib/gallery/types';
 import { countryName } from '@/lib/gallery/util';
 
 export const dynamic = 'force-dynamic';
@@ -64,7 +64,7 @@ function genderText(locale: Locale, gender: 'F' | 'M', t: ReturnType<typeof getD
   return gender === 'F' ? t.upload.female : t.upload.male;
 }
 
-function ownerMeta(locale: Locale, country: string, gender: 'F' | 'M', ageBand: '20s' | '30s' | '40s' | '50s+', t: ReturnType<typeof getDict>): string {
+function ownerMeta(locale: Locale, country: string, gender: 'F' | 'M', ageBand: AgeBand, t: ReturnType<typeof getDict>): string {
   return `${countryName(locale, country)} · ${genderText(locale, gender, t)} · ${t.ageBands[ageBand]}`;
 }
 

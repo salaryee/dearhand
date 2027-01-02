@@ -1592,10 +1592,10 @@ body:has(.dhw) {
   font-weight: 700;
 }
 
-.dhw-row4 {
+.dhw-row5 {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
 }
 
 .dhw-pill {
@@ -1644,55 +1644,6 @@ body:has(.dhw) {
   color: var(--w-blue-deep);
   box-shadow: inset 0 0 0 1.5px var(--w-blue);
   font-weight: 700;
-}
-
-.dhw-adult {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 2px 2px 0;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--w-ink2);
-  word-break: keep-all;
-}
-
-.dhw-adult input {
-  flex: none;
-  -webkit-appearance: none;
-  appearance: none;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  border-radius: 7px;
-  border: 1.5px solid #c4cad1;
-  background: #ffffff;
-  position: relative;
-  cursor: pointer;
-}
-
-.dhw-adult input:checked {
-  background: var(--w-blue);
-  border-color: var(--w-blue);
-}
-
-.dhw-adult input:checked::after {
-  content: '';
-  position: absolute;
-  left: 7px;
-  top: 3px;
-  width: 6px;
-  height: 11px;
-  border: solid #ffffff;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-
-.dhw-adult input:focus-visible {
-  outline: 2px solid var(--w-blue);
-  outline-offset: 2px;
 }
 
 .dhw-submit {

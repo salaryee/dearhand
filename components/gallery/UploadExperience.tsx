@@ -47,7 +47,6 @@ export function UploadExperience({ locale, t, initialCountry, refCode = null }: 
   const [ageBand, setAgeBand] = useState<AgeBand | null>(null);
   const [handType, setHandType] = useState<HandType | null>(null);
   const [country, setCountry] = useState<string>(initialCountry);
-  const [adultConfirmed, setAdultConfirmed] = useState(false);
   const [verify, setVerify] = useState<VerifyState>('idle');
   const [stage, setStage] = useState(0);
   const [verifyId, setVerifyId] = useState<string | null>(null);
@@ -276,7 +275,7 @@ export function UploadExperience({ locale, t, initialCountry, refCode = null }: 
     setCamState('idle'); // effect restarts the camera
   };
 
-  const eligible = Boolean(captured && gender && ageBand && handType && country && adultConfirmed);
+  const eligible = Boolean(captured && gender && ageBand && handType && country);
   const payloadKey = captured ? `${captured.length}:${country}:${gender ?? ''}:${ageBand ?? ''}:${handType ?? ''}` : '';
   keyRef.current = payloadKey;
 
@@ -368,12 +367,12 @@ export function UploadExperience({ locale, t, initialCountry, refCode = null }: 
   );
 
   const verifyBody = useCallback(
-    () => ({ imageDataUrl: captured, country, ageBand, gender, handType, locale, adultConfirmed }),
-    [captured, country, ageBand, gender, handType, locale, adultConfirmed],
+    () => ({ imageDataUrl: captured, country, ageBand, gender, handType, locale }),
+    [captured, country, ageBand, gender, handType, locale],
   );
 
-  // Background verify as soon as the form is complete (adult confirmation included) — the form
-  // stays fully editable while the Vision check runs, and the button only commits the result.
+  // Background verify as soon as the form is complete — the form stays fully editable while the
+  // Vision check runs, and the button only commits the result.
   useEffect(() => {
     if (!eligible || verify !== 'idle' || autoTriedRef.current) return;
     const key = keyRef.current;
@@ -672,7 +671,7 @@ export function UploadExperience({ locale, t, initialCountry, refCode = null }: 
 
             <div className="dhw-field">
               <span className="dhw-flabel">{t.upload.age}</span>
-              <div className="dhw-row4" role="group" aria-label={t.upload.age}>
+              <div className="dhw-row5" role="group" aria-label={t.upload.age}>
                 {AGE_BANDS.map((b) => (
                   <button
                     key={b}
@@ -704,16 +703,6 @@ export function UploadExperience({ locale, t, initialCountry, refCode = null }: 
               </div>
             </div>
           </section>
-
-          <label className={`dhw-adult ${adultConfirmed ? 'on' : ''}`}>
-            <input
-              type="checkbox"
-              checked={adultConfirmed}
-              onChange={(e) => setAdultConfirmed(e.target.checked)}
-              aria-label={t.upload.adultLabel}
-            />
-            <span>{t.upload.adultLabel}</span>
-          </label>
 
           <button
             type="button"

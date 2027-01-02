@@ -6,9 +6,9 @@ export type Locale = 'en' | 'ko' | 'ja' | 'es' | 'zh-TW';
 
 export type Gender = 'F' | 'M';
 
-export type AgeBand = '20s' | '30s' | '40s' | '50s+';
+export type AgeBand = '10s' | '20s' | '30s' | '40s' | '50s+';
 
-export const AGE_BANDS: readonly AgeBand[] = ['20s', '30s', '40s', '50s+'] as const;
+export const AGE_BANDS: readonly AgeBand[] = ['10s', '20s', '30s', '40s', '50s+'] as const;
 
 /** 5×2 — "What your hands mostly do" (10 required chips) */
 export const HAND_TYPES = [
@@ -132,7 +132,7 @@ export type Session = {
 export type VerifyChecks = {
   /** ① back of a hand */
   backOfHand: boolean;
-  /** ② clean & safe content */
+  /** ② safe — no clearly inappropriate content or background */
   safe: boolean;
   /** ③ live capture, not a screen / printed re-photo */
   spoof: boolean;

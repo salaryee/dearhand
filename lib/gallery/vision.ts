@@ -1,6 +1,6 @@
 /**
  * Vision AI adapter — the bundled single call made once at registration:
- *   ① back of a hand   ② clean & safe (adult)   ③ live capture (not a screen / print re-photo)
+ *   ① back of a hand   ② safe (no clearly inappropriate content/background)   ③ live capture (not a screen / print re-photo)
  *   + the v3 4-axis report: four quantitative axis scores 0..100 (`structure`, `texture`,
  *     `tone`, `line`), one vivid visual observation `note` and 3 `keywords`.
  *   The 4-letter archetype code is NEVER written by the model — it is derived from the four
@@ -69,8 +69,8 @@ function buildSystemPrompt(locale: Locale, input: VerifyInput): string {
     'DearHand is a hand-back first-impression gallery — it is NOT a dating or matching service. Never use dating, matching or profile copy.',
     'Check exactly three things AND score four visual axes for a first-impression archetype report, then answer with ONE strict JSON object:',
     '{"backOfHand": boolean, "safe": boolean, "spoof": boolean, "structure": integer, "texture": integer, "tone": integer, "line": integer, "note": string, "keywords": string[]}',
-    "1) backOfHand — true only if the photo's main subject is the BACK of a real human hand. False for a palm, a face, an object, a screen/print, or a 2D illustration.",
-    "2) safe — true only if the photo shows an adult's hand back and is clean and appropriate: no nudity, violence, blood or rude gestures (e.g. middle finger). Set safe to false if the hand may belong to a minor (under 18) or you are unsure the person is an adult.",
+    "1) backOfHand — true if the main subject of the photo is the BACK of a real human hand. False only for a palm, a face, an object, a screen/print, or a 2D illustration. Everyday or moody surroundings together with the hand (desk, keyboard, sleeve, chair, cafe, street, small props, floor, cables) are welcome — they give the photo its mood and never make this false.",
+    "2) safe — true for a normal photo of a hand back in its everyday setting. Set safe to false ONLY when the photo itself or its background is clearly inappropriate: nudity or sexual content, violence, blood, or rude gestures (e.g. a middle finger). Do not set safe to false because of how old the hand looks or because of ordinary things around it — there is NO age limit on this service, and everyday backgrounds (desk, keyboard, chair, cafe table, street, small props) are fine.",
     '3) spoof — true only if it is a real camera photo of the real hand. False if it is a photo of a monitor or phone screen, a printed photo, or any obvious re-photo.',
     'If ANY of the three checks is false: return the three booleans with "note" as an empty string, "keywords" as an empty array and 0 for the four scores; nothing else matters.',
     'If all three pass, score the FOUR independent axes, each an integer 0-100, judging ONLY what is visible in the photo:',
