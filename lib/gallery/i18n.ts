@@ -302,7 +302,10 @@ export type Dict = {
     pickSame: string;
     pickCountryUser: string;
     chipOverall: string;
+    /** relative percentile label on the result card hero (`상위 {p}%` / `TOP {p}%`) */
     topPercent: string;
+    /** 9:16 story card percentile — always `TOP {p}%` (shared globally) */
+    topPercentStory: string;
     tierTop1: string;
     tierTop3: string;
     tierTop10: string;
@@ -321,6 +324,8 @@ export type Dict = {
     votesUnit: string;
     winRate: string;
     winVotes: string;
+    /** 100-point adjusted score unit (`{s}점` / `{s} pts` / `{s}点` / `{s}分`) */
+    scorePts: string;
     top5Sub: string;
     lockedTitle: string;
     lockedNeedPhotos: string;
@@ -540,6 +545,7 @@ const EN: Dict = {
     pickCountryUser: '{country} user pick',
     chipOverall: 'Overall',
     topPercent: 'TOP {p}%',
+    topPercentStory: 'TOP {p}%',
     tierTop1: 'TOP 1%',
     tierTop3: 'TOP 3%',
     tierTop10: 'TOP 10%',
@@ -556,7 +562,8 @@ const EN: Dict = {
     rankDownShort: '▼{n} spots',
     votesUnit: '{n} votes',
     winRate: '{p}% win rate',
-    winVotes: '{n} votes · {p}% win rate',
+    winVotes: '{p}% win rate · {n} votes',
+    scorePts: '{s} pts',
     top5Sub: '{n} ranked · {v} votes',
     lockedTitle: 'Leagues not open yet',
     lockedNeedPhotos: '{n} more photos to open',
@@ -632,7 +639,7 @@ const KO: Dict = {
     previewExample: '예시',
     previewCrownLabel: '내 베스트 리그',
     previewCrownLeague: '한국 30대',
-    previewCrownTop: 'TOP 7%',
+    previewCrownTop: '상위 7%',
     previewOverall: '전체',
     previewOverallPct: '38%',
     previewDeltaUp: '{diff}%p↑',
@@ -791,7 +798,8 @@ const KO: Dict = {
     pickSame: '동성 Pick',
     pickCountryUser: '{country} 유저 Pick',
     chipOverall: '전체',
-    topPercent: 'TOP {p}%',
+    topPercent: '상위 {p}%',
+    topPercentStory: 'TOP {p}%',
     tierTop1: 'TOP 1%',
     tierTop3: 'TOP 3%',
     tierTop10: 'TOP 10%',
@@ -808,7 +816,8 @@ const KO: Dict = {
     rankDownShort: '▼{n}계단 하락',
     votesUnit: '{n}표',
     winRate: '승률 {p}%',
-    winVotes: '{n}표 · 승률 {p}%',
+    winVotes: '승률 {p}% · {n}표',
+    scorePts: '{s}점',
     top5Sub: '{n}명 순위 집계 · 총 {v}표',
     lockedTitle: '아직 열리지 않은 리그',
     lockedNeedPhotos: '{n}장 더 모이면 오픈',
@@ -1045,6 +1054,7 @@ const JA: Dict = {
     pickCountryUser: '{country}ユーザー Pick',
     chipOverall: '全体',
     topPercent: 'TOP {p}%',
+    topPercentStory: 'TOP {p}%',
     tierTop1: 'TOP 1%',
     tierTop3: 'TOP 3%',
     tierTop10: 'TOP 10%',
@@ -1061,7 +1071,8 @@ const JA: Dict = {
     rankDownShort: '▼{n} ランクダウン',
     votesUnit: '{n}票',
     winRate: '勝率 {p}%',
-    winVotes: '{n}票 · 勝率 {p}%',
+    winVotes: '勝率 {p}% · {n}票',
+    scorePts: '{s}点',
     top5Sub: '{n}人 ランク集計 · 合計 {v}票',
     lockedTitle: 'まだ開いていないリーグ',
     lockedNeedPhotos: 'あと{n}枚でオープン',
@@ -1298,6 +1309,7 @@ const ES: Dict = {
     pickCountryUser: 'Pick usuarios de {country}',
     chipOverall: 'Total',
     topPercent: 'TOP {p}%',
+    topPercentStory: 'TOP {p}%',
     tierTop1: 'TOP 1%',
     tierTop3: 'TOP 3%',
     tierTop10: 'TOP 10%',
@@ -1314,7 +1326,8 @@ const ES: Dict = {
     rankDownShort: '▼{n} puestos',
     votesUnit: '{n} votos',
     winRate: '{p}% de victorias',
-    winVotes: '{n} votos · {p}% victorias',
+    winVotes: '{p}% victorias · {n} votos',
+    scorePts: '{s} pts',
     top5Sub: '{n} en ranking · {v} votos',
     lockedTitle: 'Ligas aún cerradas',
     lockedNeedPhotos: 'Faltan {n} fotos para abrir',
@@ -1550,6 +1563,7 @@ const ZH_TW: Dict = {
     pickCountryUser: '{country} 用戶 Pick',
     chipOverall: '總榜',
     topPercent: 'TOP {p}%',
+    topPercentStory: 'TOP {p}%',
     tierTop1: 'TOP 1%',
     tierTop3: 'TOP 3%',
     tierTop10: 'TOP 10%',
@@ -1566,7 +1580,8 @@ const ZH_TW: Dict = {
     rankDownShort: '▼{n} 名下降',
     votesUnit: '{n} 票',
     winRate: '勝率 {p}%',
-    winVotes: '{n} 票 · 勝率 {p}%',
+    winVotes: '勝率 {p}% · {n} 票',
+    scorePts: '{s}分',
     top5Sub: '{n} 人排名 · 共 {v} 票',
     lockedTitle: '尚未開啟的聯賽',
     lockedNeedPhotos: '再 {n} 張就開啟',

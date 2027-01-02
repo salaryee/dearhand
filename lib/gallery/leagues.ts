@@ -18,6 +18,8 @@
  *
  * 순위 점수: Laplace-smoothed 승률 `(wins + 1) / (votes + 2)` — 표가 적은 손등이 1위로
  * 튀지 않게 하면서, 표가 같으면 많은 표를 우선하고, 그래도 같으면 코드 순으로 안정 정렬한다.
+ * 화면에는 이 값을 100점 만점 소수 1자리(`(score * 100).toFixed(1)` — 예: `79.1점` / `79.1 pts`)로
+ * 보여 준다. 정렬은 반올림 전 원래 score로 하므로 1~5위 표시 점수는 엄격한 내림차순이 된다.
  */
 import { fmt } from './i18n';
 import type { Dict } from './i18n';
@@ -62,6 +64,8 @@ export type LeagueRow = {
   votes: number;
   wins: number;
   winPct: number;
+  /** 100점 만점 보정 점수 (소수 1자리) — `score100(wins, votes)` */
+  score: number;
   /** rank change vs yesterday's standings (+ up) — null when the hand was not ranked before */
   delta: number | null;
   prevRank: number | null;
@@ -199,6 +203,19 @@ export function voteEnergy(dailyVotes: number, target: number = ENERGY_TARGET): 
   const mod = done % target;
   const justCompleted = done > 0 && mod === 0;
   return { dailyVotes: done, target, filled: justCompleted ? target : mod, justCompleted };
+}
+
+/**
+ * 100점 만점 보정 점수 — Laplace-smoothed win rate `(wins + 1) / (votes + 2)` × 100, 소수 1자리.
+ * e.g. 33 wins / 41 votes → 34 / 43 = 0.7907 → 79.1
+ */
+export function score100(wins: number, votes: number): number {
+  return Math.round(((wins + 1) / (votes + 2)) * 1000) / 10;
+}
+
+/** `79.1점` / `79.1 pts` / `79.1点` / `79.1 pts` / `79.1分` — display helper for the 100-point score. */
+export function scoreText(t: Dict, score: number): string {
+  return fmt(t.league.scorePts, { s: score.toFixed(1) });
 }
 
 export function rankDeltaText(t: Dict, delta: number | null): string {
@@ -538,6 +555,7 @@ function standingFor(def: LeagueDef, hands: Hand[], votes: Vote[], prevVotes: Vo
       votes: r.votes,
       wins: r.wins,
       winPct: r.winPct,
+      score: score100(r.wins, r.votes),
       delta: p ? p.rank - r.rank : null,
       prevRank: p ? p.rank : null,
       prevTopPercent: p ? p.topPercent : null,
@@ -685,6 +703,8 @@ export type RankRowView = {
   votes: number;
   wins: number;
   winPct: number;
+  /** 100점 만점 보정 점수 (소수 1자리) */
+  score: number;
   delta: number | null;
 };
 
@@ -740,6 +760,7 @@ export function buildRankBoard(
               votes: r.votes,
               wins: r.wins,
               winPct: r.winPct,
+              score: r.score,
               delta: r.delta,
             },
           ];

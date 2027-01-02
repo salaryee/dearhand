@@ -128,6 +128,8 @@ export default async function ArchivePage({
   const bestRow = best?.row ?? null;
   const crownTitle = best ? leagueLabel(locale, t, best.def) : null;
   const topText = bestRow ? fmt(t.league.topPercent, { p: bestRow.topPercent }) : null;
+  // 9:16 story card is shared globally — always `TOP n%` regardless of locale.
+  const storyTop = bestRow ? fmt(t.league.topPercentStory, { p: bestRow.topPercent }) : null;
   const delta = bestRow ? rankDeltaText(t, bestRow.delta) : null;
   const deltaShort = bestRow ? rankDeltaShort(t, bestRow.delta) : null;
   const deltaTone: CrownStory['deltaTone'] = bestRow
@@ -193,7 +195,7 @@ export default async function ArchivePage({
   const story: CrownStory = {
     eyebrow: t.league.storyEyebrow,
     title: crownTitle ?? t.league.bestTitleEmpty,
-    top: topText,
+    top: storyTop,
     delta: deltaShort,
     deltaTone,
     tier: tierText,

@@ -31,7 +31,7 @@ export default async function HomePage({ searchParams }: { searchParams?: { ref?
           country: r.country,
           gender: r.gender,
           ageBand: r.ageBand,
-          topPercent: r.topPercent,
+          score: r.score,
           delta: r.delta,
         }))
       : [];

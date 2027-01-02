@@ -9,6 +9,7 @@ import { flagSrc } from '@/lib/gallery/flags';
 import {
   LEAGUE_MIN_ENTRIES,
   leagueCountryName,
+  scoreText,
   type LeagueCategory,
   type RankBoardView,
   type RankLeagueView,
@@ -49,7 +50,7 @@ function LockMini({ size = 14 }: { size?: number }) {
  *   · underline category tabs: 전체 · 국가 · 연령 · 성별 · 누구의 시선 (active ink + 2px bar)
  *   · soft sub-league pills inside a category when it has more than one league
  *   · TOP 5 rows: rank numeral (#1 rise red, 2–5 ink-2) · 44px round thumb · `일본 · 20대 여성` /
- *     `41표 · 승률 80%` · right `TOP 1%` + `▲1` (rise) / `▼1` (fall) / `–` (flat), no tier chip
+ *     `승률 80% · 41표` · right 100-point score `79.1점` + `▲1` (rise) / `▼1` (fall) / `–` (flat), no tier chip
  *   · one locked league row on surface (#F2F4F6): `미국 20대 · 4장 더 모이면 오픈` · `6/10`
  *   · bottom blue CTA `내 손 올리고 순위 보기` → /upload
  */
@@ -153,7 +154,7 @@ export function RankBoard({ view, t, locale }: { view: RankBoardView; t: Dict; l
                       <span className="dhg-row-meta dhg-num">{fmt(t.league.winVotes, { n: r.votes, p: r.winPct })}</span>
                     </span>
                     <span className="dhg-row-right">
-                      <span className="dhg-top dhg-num">{fmt(t.league.topPercent, { p: r.topPercent })}</span>
+                      <span className="dhg-top dhg-num">{scoreText(t, r.score)}</span>
                       <span className={`dhg-row-delta dhg-num dhg-${tone}`}>{shortDelta}</span>
                     </span>
                   </li>

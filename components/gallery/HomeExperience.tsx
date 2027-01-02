@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { fmt, type Dict } from '@/lib/gallery/i18n';
 import type { AgeBand, Gender, Locale } from '@/lib/gallery/types';
 import { flagSrc } from '@/lib/gallery/flags';
-import { leagueCountryName } from '@/lib/gallery/leagues';
+import { leagueCountryName, scoreText } from '@/lib/gallery/leagues';
 import type { ParticipationCapsule } from '@/lib/gallery/participation';
 import type { HomeSnapshot } from '@/lib/gallery/service';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -15,7 +15,8 @@ export type HomeTopRow = {
   country: string;
   gender: Gender;
   ageBand: AgeBand;
-  topPercent: number;
+  /** 100점 만점 보정 점수 (소수 1자리) */
+  score: number;
   delta: number | null;
 };
 
@@ -33,10 +34,10 @@ function pctOf(text: string): number {
  *   · header: DearHand wordmark + `KO ▾`
  *   · title: `내 손 호감도, / 지금 몇 %일까?` + one-line sub
  *   · one surface module (#F2F4F6, radius 20):
- *       – example block (badge `예시`): `내 베스트 리그 · 한국 30대` / `TOP 7%` in rise red +
+ *       – example block (badge `예시`): `내 베스트 리그 · 한국 30대` / `상위 7%` (KO) in rise red +
  *         `전체 38% → 31%p↑` + a smooth red sparkline with soft gradient fill
  *       – live block: `실시간 인기 순위` + honest 1-line participation (real hands only) and
- *         the real top 3 rows (rank badge · flag · league name · TOP n% · ▲/▼)
+ *         the real top 3 rows (rank badge · flag · league name · 100-point score · ▲/▼)
  *   · bottom: blue CTA `내 손 올리고 순위 보기` → /upload + soft `1:1 대결` / `전체 랭킹`
  */
 export function HomeExperience({
@@ -124,7 +125,7 @@ export function HomeExperience({
                         {r.gender === 'F' ? t.upload.female : t.upload.male}
                       </span>
                       <span className="dhg-popright">
-                        <span className="dhg-poptop dhg-num">{fmt(t.league.topPercent, { p: r.topPercent })}</span>
+                        <span className="dhg-poptop dhg-num">{scoreText(t, r.score)}</span>
                         <span className={`dhg-popdelta dhg-num dhg-${tone}`}>{deltaTxt}</span>
                       </span>
                     </li>
