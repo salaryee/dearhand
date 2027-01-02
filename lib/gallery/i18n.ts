@@ -112,6 +112,12 @@ export type Dict = {
     flagCountries: string;
     /** 1-line flag capsule when exactly one country has joined (`1개국 참여 중` / `1 country joined`) */
     flagCountryOne: string;
+    /** returning visitor — hero label above the league name (`내 손 순위` / `My hand rank`) */
+    myRankLabel: string;
+    /** returning visitor still collecting votes — `{n}표 더 모이면 열려요` */
+    myCollectingSub: string;
+    /** returning visitor — blue CTA to `/h/[code]` (`내 순위 자세히 보기`) */
+    myCta: string;
   };
   battle: {
     /** ① blind screen title / subtitle */
@@ -398,6 +404,9 @@ const EN: Dict = {
     flagEmpty: 'Be the first country to join',
     flagCountries: '{n} countries joined',
     flagCountryOne: '1 country joined',
+    myRankLabel: 'My hand rank',
+    myCollectingSub: '{n} more votes to open',
+    myCta: 'See my full ranking',
   },
   battle: {
     title: 'Pick the hand you like',
@@ -653,6 +662,9 @@ const KO: Dict = {
     flagEmpty: '첫 참여 국가가 되어 보세요',
     flagCountries: '{n}개국 참여 중',
     flagCountryOne: '1개국 참여 중',
+    myRankLabel: '내 손 순위',
+    myCollectingSub: '{n}표 더 모이면 열려요',
+    myCta: '내 순위 자세히 보기',
   },
   battle: {
     title: '호감 가는 손을 골라보세요',
@@ -907,6 +919,9 @@ const JA: Dict = {
     flagEmpty: '最初の参加国になってみませんか',
     flagCountries: '{n}か国が参加中',
     flagCountryOne: '1か国が参加中',
+    myRankLabel: '私の手の順位',
+    myCollectingSub: 'あと{n}票で開きます',
+    myCta: '私の順位を詳しく見る',
   },
   battle: {
     title: '好みの手を選んでみてください',
@@ -1162,6 +1177,9 @@ const ES: Dict = {
     flagEmpty: 'Sé el primer país en participar',
     flagCountries: '{n} países participando',
     flagCountryOne: '1 país participando',
+    myRankLabel: 'Mi puesto',
+    myCollectingSub: 'Faltan {n} votos para abrirse',
+    myCta: 'Ver mi ranking completo',
   },
   battle: {
     title: 'Elige la mano que más te guste',
@@ -1417,6 +1435,9 @@ const ZH_TW: Dict = {
     flagEmpty: '成為第一個參與的國家吧',
     flagCountries: '{n} 國參與中',
     flagCountryOne: '1 國參與中',
+    myRankLabel: '我的手排名',
+    myCollectingSub: '再 {n} 票就會開啟',
+    myCta: '查看我的完整排名',
   },
   battle: {
     title: '選一隻你看得順眼的手',

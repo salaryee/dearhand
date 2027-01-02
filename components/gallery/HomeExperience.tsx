@@ -1,14 +1,25 @@
+'use client';
+
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { fmt, type Dict } from '@/lib/gallery/i18n';
 import type { AgeBand, Gender, Locale } from '@/lib/gallery/types';
 import { flagSrc } from '@/lib/gallery/flags';
-import { leagueCountryName, scoreText } from '@/lib/gallery/leagues';
+import {
+  LEAGUE_MIN_VOTES,
+  leagueCountryName,
+  leagueShortLabel,
+  rankDeltaText,
+  scoreText,
+  type LeagueDef,
+} from '@/lib/gallery/leagues';
 import type { ParticipationCapsule } from '@/lib/gallery/participation';
 import type { HomeSnapshot } from '@/lib/gallery/service';
+import { forgetMyHand, readMyHand } from '@/lib/gallery/my-hand';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { Sparkline } from './Sparkline';
-import { Wordmark } from './icons';
+import { ChevronRight, Wordmark } from './icons';
 
 /** One live top-3 row — real standings only (real hand photo thumbnail, same as `/rank`). */
 export type HomeTopRow = {
@@ -25,23 +36,96 @@ export type HomeTopRow = {
 /** Example preview curve (labelled `예시` on screen — never presented as real data). */
 const EXAMPLE_CURVE = [9, 15, 12, 21, 26, 24, 33, 41, 52];
 
+/** `/api/hands/[code]?view=card` — only the fields the home hero reads. */
+type CardLine = {
+  def: LeagueDef;
+  status: 'ranked' | 'collecting' | 'locked';
+  row: { topPercent: number; delta: number | null } | null;
+  votes: number;
+  remainingVotes: number;
+};
+type CardResponse = {
+  state?: string;
+  crown?: {
+    hand: { code: string };
+    best: CardLine | null;
+    chips: CardLine[];
+    trend: { points: number[]; votes: number } | null;
+  } | null;
+};
+
+/** The visitor's own hand as the home hero shows it (real crown data, never an example). */
+type MyHandView =
+  | {
+      kind: 'ranked';
+      code: string;
+      /** short league label of the best title — `일본 유저 Pick` */
+      league: string;
+      topPercent: number;
+      delta: number | null;
+      deltaTone: 'up' | 'down' | 'flat' | 'new';
+      votes: number;
+      /** real-vote trend (호감 흐름), oldest → newest */
+      points: number[];
+    }
+  | {
+      kind: 'collecting';
+      code: string;
+      /** votes this hand has received so far (under the 5-vote threshold) */
+      votes: number;
+      /** fewest votes still needed in any open league — null when every league is still locked */
+      remainingVotes: number | null;
+    };
+
+type Phase = 'new' | 'checking' | 'mine';
+
 function pctOf(text: string): number {
   const m = text.match(/(\d+)/);
   return m ? Number.parseInt(m[1], 10) : 0;
 }
 
+function viewOfCrown(crown: NonNullable<CardResponse['crown']>, locale: Locale, t: Dict): MyHandView | null {
+  const code = crown.hand?.code;
+  if (!code) return null;
+  const best = crown.best;
+  if (best && best.status === 'ranked' && best.row) {
+    const d = best.row.delta;
+    return {
+      kind: 'ranked',
+      code,
+      league: leagueShortLabel(locale, t, best.def),
+      topPercent: best.row.topPercent,
+      delta: d,
+      deltaTone: d === null ? 'new' : d > 0 ? 'up' : d < 0 ? 'down' : 'flat',
+      votes: crown.trend?.votes ?? best.votes,
+      points: crown.trend ? crown.trend.points : [],
+    };
+  }
+  const collecting = (crown.chips ?? []).filter((c) => c.status === 'collecting' && c.remainingVotes > 0);
+  const remainingVotes = collecting.length ? Math.min(...collecting.map((c) => c.remainingVotes)) : null;
+  const votes = crown.trend?.votes ?? Math.max(0, ...(crown.chips ?? []).map((c) => c.votes));
+  return { kind: 'collecting', code, votes, remainingVotes };
+}
+
 /**
- * First-visit home (`/`) — Toss-style live ranking preview, one 390×844 screen, no scroll.
+ * Home (`/`) — Toss-style live ranking preview, one 390×844 screen, no scroll.
  *
  *   · header: DearHand wordmark + `KO ▾`
  *   · title: `내 손 호감도, / 지금 몇 %일까?` + one-line sub
  *   · one surface module (#F2F4F6, radius 20):
- *       – example block (badge `예시`): `내 베스트 리그 · 한국 30대` / `상위 7%` (KO) in rise red +
- *         `전체 38% → 31%p↑` + a smooth red sparkline with soft gradient fill
+ *       – hero:
+ *           · first visit (no remembered hand) → example block (badge `예시`): `내 베스트 리그 · 한국 30대` /
+ *             `상위 7%` + `전체 38% → 31%p↑` + example sparkline
+ *           · returning visitor (`localStorage.dearhand_my_hand_code`) → the real crown from
+ *             `/api/hands/[code]?view=card`: `내 손 순위 · 일본 유저 Pick` / `상위 4%` + `어제보다 ▲7계단 상승` +
+ *             real 호감 흐름 sparkline, whole hero taps through to `/h/[code]`. Under 5 votes it
+ *             honestly says `첫 순위 집계 중 · N표 더 모이면 열려요`. A gone (404/410) code is dropped
+ *             from localStorage and the screen falls back to the first-visit view.
  *       – live block: `실시간 인기 순위` + honest 1-line participation (real hands only) and
  *         the real top 3 rows (rank badge · 34px round hand thumb · flag · league name ·
  *         100-point score · ▲/▼)
- *   · bottom: blue CTA `내 손 올리고 순위 보기` → /upload + soft `1:1 대결` / `전체 랭킹`
+ *   · bottom: first visit → blue CTA `내 손 올리고 순위 보기` → /upload;
+ *             returning → blue CTA `내 순위 자세히 보기` → /h/[code]; soft `1:1 대결` / `전체 랭킹`
  */
 export function HomeExperience({
   locale,
@@ -58,6 +142,50 @@ export function HomeExperience({
   const overall = pctOf(h.previewOverallPct);
   const best = pctOf(h.previewCrownTop);
   const diff = Math.max(0, overall - best);
+
+  const [phase, setPhase] = useState<Phase>('new');
+  const [mine, setMine] = useState<MyHandView | null>(null);
+
+  // Returning visitor: swap the example hero for the visitor's own real crown.
+  // The pre-paint boot script in app/page.tsx already hid the example block when a code exists.
+  useEffect(() => {
+    const code = readMyHand();
+    if (!code) return;
+    let alive = true;
+    setPhase('checking');
+    void (async () => {
+      let view: MyHandView | null = null;
+      try {
+        const res = await fetch(`/api/hands/${encodeURIComponent(code)}?view=card`, { cache: 'no-store' });
+        if (res.status === 404 || res.status === 410) {
+          forgetMyHand(code);
+        } else if (res.ok) {
+          const data = (await res.json()) as CardResponse;
+          if (data.state === 'active' && data.crown) {
+            view = viewOfCrown(data.crown, locale, t);
+            if (!view) forgetMyHand(code);
+          } else {
+            // deleted · hidden · unknown → never keep a dead code around
+            forgetMyHand(code);
+          }
+        }
+      } catch {
+        /* offline — show the first-visit screen and keep the code for next time */
+      }
+      if (!alive) return;
+      if (view) {
+        setMine(view);
+        setPhase('mine');
+      } else {
+        document.documentElement.removeAttribute('data-dh-my');
+        setPhase('new');
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="dhw dhg dhg-home">
@@ -79,32 +207,42 @@ export function HomeExperience({
         </section>
 
         <section className="dhg-module" aria-label={h.popularTitle}>
-          <div className="dhg-mod-ex" aria-label={h.previewExample}>
-            <div className="dhg-mod-top">
-              <span className="dhg-mod-best">
-                <span className="dhg-mod-best-lbl">{h.previewCrownLabel} ·&nbsp;</span>
-                <b className="dhg-mod-best-league">{h.previewCrownLeague}</b>
-              </span>
-              <span className="dhg-exbadge">{h.previewExample}</span>
+          {mine ? (
+            <MineHero mine={mine} t={t} />
+          ) : phase === 'checking' ? (
+            <div className="dhg-mod-skel" aria-hidden="true">
+              <span className="dhg-skel dhg-skel--sm" />
+              <span className="dhg-skel dhg-skel--lg" />
+              <span className="dhg-skel dhg-skel--chart" />
             </div>
-            <div className="dhg-mod-hero">
-              <span className="dhg-mod-topval dhg-num">{h.previewCrownTop}</span>
-              <span className="dhg-mod-delta dhg-num">
-                <span className="from">
-                  {h.previewOverall} {h.previewOverallPct} →{' '}
+          ) : (
+            <div className="dhg-mod-ex dhg-mod-new" aria-label={h.previewExample}>
+              <div className="dhg-mod-top">
+                <span className="dhg-mod-best">
+                  <span className="dhg-mod-best-lbl">{h.previewCrownLabel} ·&nbsp;</span>
+                  <b className="dhg-mod-best-league">{h.previewCrownLeague}</b>
                 </span>
-                <b>{fmt(h.previewDeltaUp, { diff })}</b>
-              </span>
+                <span className="dhg-exbadge">{h.previewExample}</span>
+              </div>
+              <div className="dhg-mod-hero">
+                <span className="dhg-mod-topval dhg-num">{h.previewCrownTop}</span>
+                <span className="dhg-mod-delta dhg-num">
+                  <span className="from">
+                    {h.previewOverall} {h.previewOverallPct} →{' '}
+                  </span>
+                  <b>{fmt(h.previewDeltaUp, { diff })}</b>
+                </span>
+              </div>
+              <Sparkline
+                className="dhg-mod-chart"
+                id="dhg-home-spark"
+                points={EXAMPLE_CURVE}
+                width={322}
+                height={68}
+                padY={8}
+              />
             </div>
-            <Sparkline
-              className="dhg-mod-chart"
-              id="dhg-home-spark"
-              points={EXAMPLE_CURVE}
-              width={322}
-              height={68}
-              padY={8}
-            />
-          </div>
+          )}
 
           <div className="dhg-mod-div" aria-hidden="true" />
 
@@ -145,9 +283,17 @@ export function HomeExperience({
         </section>
 
         <div className="dhg-home-foot">
-          <Link href="/upload" className="dhw-btn-blue dhg-num">
-            {h.cta}
-          </Link>
+          {mine ? (
+            <Link href={`/h/${mine.code}`} className="dhw-btn-blue dhg-num">
+              {h.myCta}
+            </Link>
+          ) : phase === 'checking' ? (
+            <span className="dhg-cta-skel" aria-hidden="true" />
+          ) : (
+            <Link href="/upload" className="dhw-btn-blue dhg-num dhg-home-cta-new">
+              {h.cta}
+            </Link>
+          )}
           <nav className="dhg-home-links" aria-label={h.rank}>
             <Link href="/play" className="dhw-btn-soft dhg-num">
               {h.play}
@@ -162,6 +308,89 @@ export function HomeExperience({
         </div>
       </main>
     </div>
+  );
+}
+
+/**
+ * Returning visitor hero — the visitor's own hand with its real crown data.
+ * The whole block is a link to `/h/[code]` (tap → the full result card).
+ */
+function MineHero({ mine, t }: { mine: MyHandView; t: Dict }) {
+  const h = t.home;
+  const href = `/h/${mine.code}`;
+
+  if (mine.kind === 'ranked') {
+    const topText = fmt(t.league.topPercent, { p: mine.topPercent });
+    return (
+      <Link href={href} className="dhg-mod-ex dhg-mod-ex--mine dhg-mine" aria-label={`${h.myRankLabel} ${topText}`}>
+        <div className="dhg-mod-top">
+          <span className="dhg-mod-best">
+            <span className="dhg-mod-best-lbl">{h.myRankLabel} ·&nbsp;</span>
+            <b className="dhg-mod-best-league">{mine.league}</b>
+          </span>
+          <span className="dhg-mine-go" aria-hidden="true">
+            <ChevronRight size={18} />
+          </span>
+        </div>
+        <div className="dhg-mod-hero">
+          <span className="dhg-mod-topval dhg-mod-topval--mine dhg-num">{topText}</span>
+          <span className={`dhg-mod-delta dhg-${mine.deltaTone} dhg-num`}>
+            <b>{rankDeltaText(t, mine.delta)}</b>
+          </span>
+        </div>
+        <div className="dhg-mine-charthead">
+          <span className="dhg-mine-chartlbl">{t.league.chartTitle}</span>
+          <span className="dhg-mine-chartvotes dhg-num">{fmt(t.league.votesUnit, { n: mine.votes })}</span>
+        </div>
+        {mine.points.length >= 2 ? (
+          <Sparkline
+            className="dhg-mod-chart dhg-mine-chart"
+            id="dhg-home-mine-spark"
+            points={mine.points}
+            width={322}
+            height={68}
+            padY={8}
+          />
+        ) : (
+          <p className="dhg-mine-note">{t.league.chartNotice}</p>
+        )}
+      </Link>
+    );
+  }
+
+  // Ranked leagues need 5 votes on a hand — until then show the honest collecting state.
+  const sub =
+    mine.remainingVotes !== null ? fmt(h.myCollectingSub, { n: mine.remainingVotes }) : t.league.bestTitleEmptySub;
+  const got = Math.min(LEAGUE_MIN_VOTES, Math.max(0, mine.votes));
+  return (
+    <Link href={href} className="dhg-mod-ex dhg-mod-ex--mine dhg-mine dhg-mine--collecting" aria-label={`${h.myRankLabel} ${t.league.bestTitleEmpty}`}>
+      <div className="dhg-mod-top">
+        <span className="dhg-mod-best">
+          <span className="dhg-mod-best-lbl">{h.myRankLabel}</span>
+        </span>
+        <span className="dhg-mine-go" aria-hidden="true">
+          <ChevronRight size={18} />
+        </span>
+      </div>
+      <div className="dhg-mod-hero">
+        <span className="dhg-mod-topval dhg-mod-topval--mine dhg-num">{t.league.bestTitleEmpty}</span>
+      </div>
+      <p className="dhg-mine-sub dhg-num">{sub}</p>
+      <div
+        className="dhg-mine-prog"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={LEAGUE_MIN_VOTES}
+        aria-valuenow={got}
+        aria-label={sub}
+      >
+        <i style={{ width: `${(got / LEAGUE_MIN_VOTES) * 100}%` }} />
+      </div>
+      <div className="dhg-mine-progcap dhg-num" aria-hidden="true">
+        <span>{fmt(t.league.votesUnit, { n: got })}</span>
+        <span>{fmt(t.league.votesUnit, { n: LEAGUE_MIN_VOTES })}</span>
+      </div>
+    </Link>
   );
 }
 

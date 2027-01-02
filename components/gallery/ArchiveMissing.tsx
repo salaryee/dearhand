@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { ForgetGoneHand } from './MyHandSync';
 import { Wordmark } from './icons';
 import type { Dict } from '@/lib/gallery/i18n';
 import type { Locale } from '@/lib/gallery/types';
@@ -8,6 +9,7 @@ import type { Locale } from '@/lib/gallery/types';
 export function ArchiveMissing({ locale, t }: { locale: Locale; t: Dict }) {
   return (
     <div className="dhw dhw-result">
+      <ForgetGoneHand />
       <header className="dhw-top">
         <Link href="/" aria-label={t.common.wordmark}>
           <Wordmark className="dhw-word" />

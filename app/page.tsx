@@ -8,6 +8,15 @@ import { getHomeSnapshot, getLeagueInputs } from '@/lib/gallery/service';
 export const dynamic = 'force-dynamic';
 
 /**
+ * Pre-paint hint for returning visitors: when this device remembers a hand
+ * (`localStorage.dearhand_my_hand_code`), mark <html> before the first paint so the example
+ * hero never flashes — CSS keeps `html[data-dh-my="1"] .dhg-mod-new / .dhg-home-cta-new` hidden
+ * until HomeExperience swaps in the real crown (or clears the mark on a gone code).
+ */
+const MY_HAND_BOOT_SCRIPT =
+  "try{if(localStorage.getItem('dearhand_my_hand_code'))document.documentElement.setAttribute('data-dh-my','1')}catch(e){}";
+
+/**
  * First-visit home (Toss-style live ranking preview, real-only).
  * Core value: your hand back's first impression → ranks build from 1:1 blind picks → `/upload`.
  *
@@ -39,5 +48,10 @@ export default async function HomePage({ searchParams }: { searchParams?: { ref?
         }))
       : [];
 
-  return <HomeExperience locale={locale} t={t} snapshot={snapshot} top={top} />;
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: MY_HAND_BOOT_SCRIPT }} />
+      <HomeExperience locale={locale} t={t} snapshot={snapshot} top={top} />
+    </>
+  );
 }

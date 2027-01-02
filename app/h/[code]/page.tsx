@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { LanguageSwitcher } from '@/components/gallery/LanguageSwitcher';
 import { ChevronLeft, Wordmark } from '@/components/gallery/icons';
 import { CrownCard, type CrownChip, type CrownStory } from '@/components/gallery/CrownCard';
+import { RememberOwnHand } from '@/components/gallery/MyHandSync';
 import { COOKIE_VID } from '@/lib/gallery/config';
 import { storeMode } from '@/lib/gallery/db';
 import { fmt, getDict } from '@/lib/gallery/i18n';
@@ -207,6 +208,7 @@ export default async function ArchivePage({
 
   return (
     <div className="dhw dhg dhg-result">
+      <RememberOwnHand code={hand.code} />
       <header className="dhw-top dhg-topbar">
         <div className="dhg-top-l">
           <Link href="/" className="dhg-back" aria-label={t.common.backHome}>

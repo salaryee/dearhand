@@ -22,6 +22,9 @@ function goneHtml(code: string, locale: Locale): string {
   const cta = esc(t.result.notFoundCta);
   const privacy = esc(t.common.privacyLabel);
   const lang = locale === 'zh-TW' ? 'zh-Hant-TW' : locale;
+  // Deleted hand — if this device remembered it as "내 손", drop it so home falls back cleanly.
+  // (JSON string keeps the code literal safe; `<` is escaped so it can never close the tag.)
+  const codeJson = JSON.stringify(code).replace(/</g, '\\u003c');
   return `<!doctype html>
 <html lang="${lang}">
 <head>
@@ -62,6 +65,7 @@ function goneHtml(code: string, locale: Locale): string {
     </div>
     <p class="foot">${privacy}: <a href="mailto:privacy@dearhand.com">privacy@dearhand.com</a></p>
   </div>
+  <script>try{if(localStorage.getItem('dearhand_my_hand_code')===${codeJson})localStorage.removeItem('dearhand_my_hand_code')}catch(e){}</script>
 </body>
 </html>`;
 }

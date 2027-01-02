@@ -1447,3 +1447,494 @@ body:has(.dhg) {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   HOME (/) — returning visitor: my own hand hero (real crown, no `예시` badge)
+   The whole hero is a link to /h/[code]; CSS above already draws `.dhg-mod-ex`.
+   ========================================================================== */
+
+/* Pre-paint: a remembered hand hides the example block + first-visit CTA until the
+   real crown arrives (see the boot script in app/page.tsx). */
+html[data-dh-my='1'] .dhg-mod-new,
+html[data-dh-my='1'] .dhg-home-cta-new {
+  visibility: hidden;
+}
+
+.dhg-mine {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s ease;
+}
+
+.dhg-mine:active {
+  opacity: 0.9;
+}
+
+.dhg-mine-go {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin: -2px -4px -2px 0;
+  color: var(--g-faint);
+}
+
+/* real numbers follow the Toss list rhythm: the value is ink, only the move is red / blue */
+.dhg-mod-topval--mine {
+  color: var(--g-ink);
+}
+
+.dhg-mine .dhg-mod-delta.dhg-up b {
+  color: var(--g-up);
+}
+
+.dhg-mine .dhg-mod-delta.dhg-down b {
+  color: var(--g-down);
+}
+
+.dhg-mine .dhg-mod-delta.dhg-flat b,
+.dhg-mine .dhg-mod-delta.dhg-new b {
+  color: var(--g-flat);
+}
+
+.dhg-mine-charthead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.dhg-mine-chartlbl {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--g-mute);
+}
+
+.dhg-mine-chartvotes {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--g-faint);
+  white-space: nowrap;
+}
+
+.dhg-mine .dhg-mod-chart {
+  margin-top: 6px;
+}
+
+.dhg-mine-note {
+  margin: 14px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+  color: var(--g-faint);
+}
+
+/* collecting (< 5 votes) — honest `첫 순위 집계 중` + real progress to the 5-vote threshold */
+.dhg-mine-sub {
+  margin: 8px 0 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  color: var(--g-mute);
+  word-break: keep-all;
+}
+
+.dhg-mine-prog {
+  height: 6px;
+  margin-top: 16px;
+  border-radius: 99px;
+  background: var(--g-line);
+  overflow: hidden;
+}
+
+.dhg-mine-prog i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--g-blue);
+  transition: width 0.4s ease;
+}
+
+.dhg-mine-progcap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--g-faint);
+}
+
+/* loading skeleton while the remembered hand's crown is fetched (no example flash) */
+.dhg-mod-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 0 6px;
+}
+
+.dhg-skel,
+.dhg-cta-skel {
+  display: block;
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    rgba(25, 31, 40, 0.07) 25%,
+    rgba(25, 31, 40, 0.03) 37%,
+    rgba(25, 31, 40, 0.07) 63%
+  );
+  background-size: 400% 100%;
+  animation: dhg-skel 1.3s ease infinite;
+}
+
+.dhg-skel--sm {
+  width: 48%;
+  height: 15px;
+}
+
+.dhg-skel--lg {
+  width: 44%;
+  height: 32px;
+  margin-top: 6px;
+  border-radius: 12px;
+}
+
+.dhg-skel--chart {
+  width: 100%;
+  height: 66px;
+  margin-top: 10px;
+  border-radius: 12px;
+}
+
+.dhg-cta-skel {
+  height: 56px;
+  border-radius: 16px;
+}
+
+@keyframes dhg-skel {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dhg-skel,
+  .dhg-cta-skel {
+    animation: none;
+  }
+}
+
+/* ==========================================================================
+   UPLOAD (/upload) — same TDS tone as the home: #FFFFFF canvas, #F2F4F6 round
+   fields, #3182F6 CTA (54px · radius 16), 1.5px line icons, tabular numbers.
+   Only the look is tuned here — upload, Gemini check and every selection keep
+   working exactly as before.
+   ========================================================================== */
+
+.dhg-upload {
+  background: #ffffff;
+}
+
+.dhg-upload .dhw-main {
+  padding: 0 20px calc(14px + env(safe-area-inset-bottom, 0px));
+}
+
+.dhg-upload .dhw-step-pill {
+  height: 26px;
+  padding: 0 10px;
+  background: var(--g-surface);
+  color: var(--g-mute);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* ---------- form state (after the shutter) ---------- */
+
+.dhg-upload .dhw-form-main {
+  padding-top: 4px;
+  gap: 10px;
+}
+
+.dhg-upload .dhw-stepcard {
+  gap: 13px;
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--g-surface);
+}
+
+.dhg-upload .dhw-stepthumb {
+  width: 82px;
+  gap: 5px;
+}
+
+.dhg-upload .dhw-stepthumb img {
+  width: 82px;
+  height: 82px;
+  border-radius: 16px;
+  background: var(--g-line);
+}
+
+.dhg-upload .dhw-retake-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--g-blue);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dhg-upload .dhw-steps {
+  gap: 9px;
+}
+
+.dhg-upload .dhw-step {
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--g-mute);
+}
+
+.dhg-upload .dhw-step-ic {
+  width: 16px;
+  height: 16px;
+  color: var(--g-faint);
+}
+
+.dhg-upload .dhw-step-ic svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dhg-upload .dhw-step-ic svg [stroke] {
+  stroke-width: 1.5;
+}
+
+.dhg-upload .dhw-step.done {
+  color: var(--g-ink);
+}
+
+.dhg-upload .dhw-step.done .dhw-step-ic,
+.dhg-upload .dhw-step.active,
+.dhg-upload .dhw-step.active .dhw-step-ic {
+  color: var(--g-blue);
+}
+
+.dhg-upload .dhw-step.fail,
+.dhg-upload .dhw-step.fail .dhw-step-ic {
+  color: var(--g-up);
+}
+
+.dhg-upload .dhw-formcard {
+  padding: 0;
+}
+
+.dhg-upload .dhw-field {
+  margin: 0 0 13px;
+}
+
+.dhg-upload .dhw-flabel {
+  margin: 0 0 7px;
+  padding: 0 2px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  color: var(--g-ink);
+}
+
+.dhg-upload .dhw-select {
+  height: 48px;
+  padding: 0 38px 0 15px;
+  border-radius: 14px;
+  background: var(--g-surface);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--g-ink);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.dhg-upload .dhw-select-ic {
+  right: 15px;
+  color: var(--g-mute);
+}
+
+.dhg-upload .dhw-select-ic svg {
+  width: 12px;
+  height: 12px;
+}
+
+.dhg-upload .dhw-select-ic svg [stroke] {
+  stroke-width: 1.5;
+}
+
+.dhg-upload .dhw-seg {
+  height: 48px;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 14px;
+  background: var(--g-surface);
+}
+
+.dhg-upload .dhw-seg button {
+  border-radius: 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--g-mute);
+}
+
+.dhg-upload .dhw-seg button.on,
+.dhg-upload .dhw-pill.on,
+.dhg-upload .dhw-chip.on {
+  background: var(--g-blue-soft);
+  color: var(--g-blue-deep);
+  box-shadow: inset 0 0 0 1.5px var(--g-blue);
+  font-weight: 700;
+}
+
+.dhg-upload .dhw-row4 {
+  gap: 6px;
+}
+
+.dhg-upload .dhw-pill {
+  height: 44px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: var(--g-surface);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--g-ink2);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.dhg-upload .dhw-grid10 {
+  gap: 6px;
+}
+
+.dhg-upload .dhw-chip {
+  height: 41px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: var(--g-surface);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--g-ink2);
+}
+
+.dhg-upload .dhw-adult {
+  gap: 10px;
+  padding: 2px 2px 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+  color: var(--g-ink2);
+}
+
+.dhg-upload .dhw-adult input {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1.5px solid #c4cad1;
+  background: #ffffff;
+}
+
+.dhg-upload .dhw-adult input:checked {
+  background: var(--g-blue);
+  border-color: var(--g-blue);
+}
+
+.dhg-upload .dhw-submit {
+  height: 54px;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.dhg-upload .dhw-reject {
+  border-radius: 16px;
+  background: var(--g-up-soft);
+}
+
+.dhg-upload .dhw-reject p {
+  color: #c62828;
+}
+
+/* ---------- desktop QR panel ---------- */
+
+.dhg-upload .dhw-qr-main {
+  padding-top: 6px;
+}
+
+.dhg-upload .dhw-qr {
+  gap: 14px;
+}
+
+.dhg-upload .dhw-qr h2 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--g-ink);
+}
+
+.dhg-upload .dhw-qr p {
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: -0.015em;
+  color: var(--g-mute);
+}
+
+.dhg-upload .dhw-qrbox {
+  padding: 14px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--g-surface);
+}
+
+.dhg-upload .dhw-qrurl {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--g-mute);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.dhg-upload .dhw-qr .dhw-linkbtn {
+  color: var(--g-blue);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}

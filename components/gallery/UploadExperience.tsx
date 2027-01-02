@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Dict } from '@/lib/gallery/i18n';
 import { AGE_BANDS, HAND_TYPES, type AgeBand, type Gender, type HandType, type Locale } from '@/lib/gallery/types';
+import { rememberMyHand } from '@/lib/gallery/my-hand';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { HandGuide } from './HandGuide';
 import { CheckIcon, ChevronDown, CircleIcon, CloseIcon, DotIcon, FailIcon, TimerIcon, Wordmark } from './icons';
@@ -179,7 +180,7 @@ export function UploadExperience({ locale, t, initialCountry, refCode = null }: 
         const dataUrl = await fn(url, {
           width: 380,
           margin: 1,
-          color: { dark: '#1C1B18', light: '#FFFDF9' },
+          color: { dark: '#191F28', light: '#FFFFFF' },
         });
         if (alive) setQrUrl(dataUrl);
       })
@@ -398,6 +399,8 @@ export function UploadExperience({ locale, t, initialCountry, refCode = null }: 
     } catch {
       /* private mode — the card still works, delete just needs the upload device's storage */
     }
+    // Returning-visitor home (`/`): remember this hand so the example hero becomes my real crown.
+    rememberMyHand(data2.code);
     router.push(`/h/${data2.code}?new=1`);
   };
 
@@ -578,7 +581,7 @@ export function UploadExperience({ locale, t, initialCountry, refCode = null }: 
   const isForm = deviceMode === 'camera' && Boolean(captured);
 
   return (
-    <div className="dhw dhw-upload">
+    <div className="dhw dhg dhg-upload">
       <header className="dhw-top">
         <Link href="/" aria-label={t.common.wordmark}>
           <Wordmark className="dhw-word" />
