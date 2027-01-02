@@ -8,51 +8,60 @@ import type { HomeSnapshot } from '@/lib/gallery/service';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { Wordmark } from './icons';
 
-function CrownSvg({ size = 18 }: { size?: number }) {
+/** 1.5px line crown — no emoji, no filled block icon. */
+function CrownLine({ size = 16 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M2.2 5.2L4.9 7.4L8 3L11.1 7.4L13.8 5.2L12.7 12.2H3.3L2.2 5.2Z" fill="#F5A524" />
-      <rect x="3.3" y="12.6" width="9.4" height="1.6" rx="0.8" fill="#F5A524" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M3.6 8.4l4.3 3.3L12 5.1l4.1 6.6 4.3-3.3-1.5 9.4H5.1L3.6 8.4Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path d="M7.4 19.6h9.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }
 
+function ArrowRight({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4.5 12h14m0 0l-5.2-5.2M18.5 12l-5.2 5.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** `TOP 7%` → { label: 'TOP', value: '7%' } so the numeral can be set in the display serif. */
+function splitTop(text: string): { label: string; value: string } {
+  const m = text.trim().match(/^(TOP)\s*(.+)$/i);
+  return m ? { label: m[1].toUpperCase(), value: m[2] } : { label: '', value: text.trim() };
+}
+
 /**
- * First-visit home (`/`, B안 · multi-league ranking & gamification) — one 390×844 screen, no scroll.
+ * First-visit home (`/`, B안 v2 — editorial warm ivory) — one 390×844 screen, no scroll.
  *
  *   · headline: `내 손 호감도, / 전 세계 상위 몇 %일까?`
- *   · best-title preview card (graphic only — 0 demo photos): `전체 38%` ↔ `한국 30대 TOP 7%`
- *     crown, so the multi-league promise reads in half a second.
- *   · 1-line real participation capsule (real active hands only): 0 → `첫 참여 국가가 되어 보세요`,
- *     1 country → `1개국 참여 중` (`1 country joined` in EN — singular), 1–99 → flags + `N개국 참여 중`,
- *     100+ → top counts.
- *   · trust chips (`100% 실제 손등` · `실측 투표 순위`), blue CTA `내 손 올리고 순위 받기` → /upload,
- *     secondary buttons `1:1 블라인드 대결` → /play and `랭킹 보드` → /rank.
+ *   · ONE dark editorial ticket (the only card on the page): overall `38%` hairline track →
+ *     champagne hairline → best league `한국 30대` with a large Instrument Serif `7%` + `TOP`.
+ *   · 1-line real participation capsule (real active hands only) under the ticket
+ *   · single ink CTA `내 손 올리고 순위 받기` → /upload
+ *   · quiet trust line + two text links (`1:1 블라인드 대결` → /play · `랭킹 보드` → /rank)
  */
 export function HomeExperience({ locale, t, snapshot }: { locale: Locale; t: Dict; snapshot: HomeSnapshot }) {
   const h = t.home;
+  const top = splitTop(h.previewCrownTop);
 
   return (
-    <div className="dhw dhh dhl">
-      <header className="dhh-top">
-        <Link href="/" aria-label={t.common.wordmark} className="dhh-logo-link">
-          <Wordmark className="dhh-logo" />
+    <div className="dhw dhh dhl dhl-home">
+      <header className="dhw-top">
+        <Link href="/" aria-label={t.common.wordmark}>
+          <Wordmark className="dhw-word" />
         </Link>
         <LanguageSwitcher locale={locale} label={t.common.langSwitch} />
       </header>
 
       <section className="dhl-home-hero">
-        <div className="dhl-home-eyebrow">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle cx="8" cy="8" r="6.2" stroke="#1B64DA" strokeWidth="1.4" />
-            <path
-              d="M2 8h12M8 1.8c1.7 1.8 2.6 3.9 2.6 6.2S9.7 12.4 8 14.2M8 1.8C6.3 3.6 5.4 5.7 5.4 8s.9 4.4 2.6 6.2"
-              stroke="#1B64DA"
-              strokeWidth="1.2"
-            />
-          </svg>
-          {h.eyebrow}
-        </div>
+        <p className="dhl-eyebrow">{h.eyebrow}</p>
         <h1 className="dhl-home-h1">
           {h.title1}
           <br />
@@ -61,103 +70,65 @@ export function HomeExperience({ locale, t, snapshot }: { locale: Locale; t: Dic
         <p className="dhl-home-sub">{h.sub}</p>
       </section>
 
-      {/* Best-title preview — pure graphic, no demo hand photos */}
-      <section className="dhl-preview" aria-label={h.previewBadge}>
-        <div className="dhl-preview-head">
-          <span className="dhl-preview-badge">
-            <CrownSvg size={14} />
-            {h.previewBadge}
+      {/* The one hero ticket — best-title preview (pure graphic, no demo photos) */}
+      <section className="dhl-ticket" aria-label={h.previewBadge}>
+        <div className="dhl-ticket-head">
+          <span className="dhl-ticket-kicker">{h.previewBadge}</span>
+          <span className="dhl-ticket-crown" aria-hidden="true">
+            <CrownLine size={18} />
           </span>
         </div>
 
-        <div className="dhl-pv-row" aria-hidden="true">
-          <span className="dhl-pv-lbl">{h.previewOverall}</span>
-          <span className="dhl-pv-track">
+        <div className="dhl-ticket-overall" aria-hidden="true">
+          <span className="dhl-ticket-o-lbl">{h.previewOverall}</span>
+          <span className="dhl-ticket-o-track">
             <i style={{ width: h.previewOverallPct }} />
           </span>
-          <span className="dhl-pv-val">{h.previewOverallPct}</span>
+          <span className="dhl-ticket-o-val">{h.previewOverallPct}</span>
         </div>
 
-        <div className="dhl-pv-swap" aria-hidden="true">
-          <svg width="14" height="16" viewBox="0 0 14 16" fill="none">
-            <path d="M7 1v13m0 0L2.6 9.6M7 14l4.4-4.4" stroke="#B0B8C1" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+        <div className="dhl-ticket-rule" aria-hidden="true" />
+
+        <div className="dhl-ticket-best">
+          <div className="dhl-ticket-best-l">
+            <span className="dhl-ticket-best-lbl">{h.previewCrownLabel}</span>
+            <span className="dhl-ticket-best-league">{h.previewCrownLeague}</span>
+          </div>
+          <div className="dhl-ticket-top">
+            {top.label && <span className="dhl-ticket-top-lbl">{top.label}</span>}
+            <span className="dhl-ticket-top-num">{top.value}</span>
+          </div>
         </div>
 
-        <div className="dhl-pv-crown">
-          <span className="dhl-pv-crown-ic" aria-hidden="true">
-            <CrownSvg size={22} />
-          </span>
-          <span className="dhl-pv-crown-mid">
-            <span className="dhl-pv-crown-lbl">{h.previewCrownLabel}</span>
-            <span className="dhl-pv-crown-league">{h.previewCrownLeague}</span>
-          </span>
-          <span className="dhl-pv-crown-top">{h.previewCrownTop}</span>
-        </div>
-
-        <div className="dhl-pv-more" aria-hidden="true">
-          {h.previewMore.split('·').map((item) => (
-            <span className="dhl-pv-morechip" key={item}>
-              {item.trim()}
-            </span>
-          ))}
-        </div>
-
-        <p className="dhl-preview-note">{h.previewNote}</p>
-        <div className="dhl-preview-tags">
-          {h.previewTags.split('·').map((tag) => (
-            <span className="dhl-ptag" key={tag}>
-              {tag.trim()}
-            </span>
-          ))}
-        </div>
+        <p className="dhl-ticket-note">{h.previewNote}</p>
       </section>
 
       <div className="dhl-home-bottom">
         <ParticipationLine capsule={snapshot.participation} t={t} />
 
-        <div className="dhl-home-trust">
-          <span className="dhh-chip">
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M3.2 8.2L6.5 11.5L12.8 4.8" stroke="#3182F6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            {h.chipLive}
-          </span>
-          <span className="dhh-chip">
-            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M8 2.2L9.6 6.1L13.6 6.4L10.5 9.1L11.5 13L8 10.8L4.5 13L5.5 9.1L2.4 6.4L6.4 6.1L8 2.2Z" fill="#3182F6" />
-            </svg>
-            {h.chipAi}
-          </span>
-        </div>
-
-        <Link href="/upload" className="dhh-cta dhl-home-cta">
+        <Link href="/upload" className="dhl-cta">
           {h.cta}
-          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M7.5 4.5L13 10L7.5 15.5" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <ArrowRight size={18} />
         </Link>
 
-        <div className="dhl-home-alt">
-          <Link href="/play" className="dhl-alt-btn">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <rect x="1.8" y="2.8" width="5.2" height="10.4" rx="1.6" fill="#3182F6" />
-              <rect x="9" y="2.8" width="5.2" height="10.4" rx="1.6" fill="#C7DCFB" />
-            </svg>
-            {h.play}
-          </Link>
-          <Link href="/rank" className="dhl-alt-btn">
-            <CrownSvg size={16} />
-            {h.rank}
-          </Link>
-        </div>
+        <p className="dhl-trust">
+          {h.chipLive} · {h.chipAi}
+        </p>
+
+        <nav className="dhl-home-links" aria-label={t.league.boardTitle}>
+          <Link href="/play">{h.play}</Link>
+          <span className="dhl-home-links-dot" aria-hidden="true">
+            ·
+          </span>
+          <Link href="/rank">{h.rank}</Link>
+        </nav>
       </div>
     </div>
   );
 }
 
 function Flag({ country }: { country: string }) {
-  return <img className="dhh-flag" src={flagSrc(country)} alt="" width={19} height={14} draggable={false} />;
+  return <img className="dhh-flag" src={flagSrc(country)} alt="" width={18} height={12} draggable={false} />;
 }
 
 /** 1-line honest participation capsule — empty · flags (1–99) · top counts (100+). */
@@ -165,9 +136,9 @@ function ParticipationLine({ capsule, t }: { capsule: ParticipationCapsule; t: D
   if (capsule.stage === 'empty') {
     return (
       <div className="dhh-capsule dhh-capsule--empty">
-        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <circle cx="8" cy="8" r="6.2" stroke="currentColor" strokeWidth="1.4" />
-          <path d="M2 8h12M8 1.8c1.7 1.8 2.6 3.9 2.6 6.2S9.7 12.4 8 14.2" stroke="currentColor" strokeWidth="1.2" />
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3C9.5 5.6 8.2 8.6 8.2 12s1.3 6.4 3.8 9" stroke="currentColor" strokeWidth="1.3" />
         </svg>
         <span>{t.home.flagEmpty}</span>
       </div>

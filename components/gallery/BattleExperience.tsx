@@ -365,13 +365,8 @@ export function BattleExperience({
       {gate.open && phase !== 'cold' && (
         <div className={`dhl-energy${energy.justCompleted ? ' done' : ''}`} role="status" aria-live="polite">
           <div className="dhl-energy-head">
-            <span className="dhl-energy-ic" aria-hidden="true">
-              <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
-                <path d="M9.2 1.4L3.4 9h4l-0.8 5.6L12.6 6.8h-4l0.6-5.4Z" fill="#3182F6" />
-              </svg>
-            </span>
-            <span className="dhl-energy-txt">{energyText}</span>
             <span className="dhl-energy-season">{seasonLabel}</span>
+            <span className="dhl-energy-txt">{energyText}</span>
           </div>
           <div className="dhl-energy-bar" role="img" aria-label={energyText}>
             {Array.from({ length: energy.target }).map((_, i) => (
@@ -552,6 +547,9 @@ export function BattleExperience({
 
           <div className={`dhw-stack${instantSwap ? ' dhw-stack-instant' : ''}`}>
             {renderCard('A')}
+            <span className="dhl-vs" aria-hidden="true">
+              VS
+            </span>
             {renderCard('B')}
           </div>
 

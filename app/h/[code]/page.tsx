@@ -197,7 +197,7 @@ export default async function ArchivePage({
   const justAdded = searchParams?.new === '1';
 
   return (
-    <div className="dhw dhw-result dhl-result">
+    <div className="dhw dhw-result dhl dhl-result">
       <header className="dhw-top">
         <Link href="/" aria-label={t.common.wordmark}>
           <Wordmark className="dhw-word" />
