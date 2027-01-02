@@ -34,7 +34,7 @@ export default async function RankPage() {
   const view = buildRankBoard(hands, votes, locale, t);
 
   return (
-    <div className="dhw dhl dhl-rankpage">
+    <div className="dhw dhg dhg-rankpage">
       <header className="dhw-top">
         <Link href="/" aria-label={t.common.wordmark}>
           <Wordmark className="dhw-word" />
@@ -43,7 +43,7 @@ export default async function RankPage() {
           <LanguageSwitcher locale={locale} label={t.common.langSwitch} />
         </div>
       </header>
-      <div className="dhw-main dhl-rank-main">
+      <div className="dhg-main dhg-rank-main">
         <RankBoard view={view} t={t} locale={locale} />
       </div>
     </div>

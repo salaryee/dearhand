@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { fmt, type Dict } from '@/lib/gallery/i18n';
 import { seasonOf, voteEnergy } from '@/lib/gallery/leagues';
 import { countryName, tenOfTen } from '@/lib/gallery/util';
-import type { Gender, Locale, Pair, Progress, PublicHand, RevealHand, VoteResult } from '@/lib/gallery/types';
+import type { Gender, Locale, Pair, Progress, RevealHand, VoteResult } from '@/lib/gallery/types';
 import type { PlayGate } from '@/lib/gallery/service';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { CheckIcon, RefreshIcon, Wordmark } from './icons';
@@ -282,7 +282,7 @@ export function BattleExperience({
   // 3-vote energy loop — every 3 picks today completes a cycle and refreshes the visitor's rank.
   const energy = voteEnergy(progress.dailyVotes);
   const season = seasonOf(new Date());
-  const seasonLabel = fmt(t.league.season, { ym: season.ym, n: season.no });
+  const seasonShort = fmt(t.league.seasonShort, { ym: season.ym, n: season.no });
   const energyText = energy.justCompleted
     ? t.battle.energyDone
     : `${fmt(t.battle.energyToday, { n: energy.filled })} · ${t.battle.energyHint}`;
@@ -310,49 +310,24 @@ export function BattleExperience({
 
   const renderCard = (side: 'A' | 'B') => {
     if (!pair) return null;
-    const pub: PublicHand = side === 'A' ? pair.a : pair.b;
-    const rev = reveal ? (side === 'A' ? reveal.a : reveal.b) : null;
-    const isRevealed = revealVisible && rev !== null;
-    const isSelected = isRevealed && chosen === side;
-    const cls = ['dhw-card', isRevealed ? 'revealed' : '', isSelected ? 'selected' : '', isRevealed && !isSelected ? 'dim' : '']
-      .filter(Boolean)
-      .join(' ');
-    const genderLabel = rev ? (rev.gender === 'F' ? t.upload.female : t.upload.male) : '';
-    const tenN = rev ? tenOfTen(rev.winPct, rev.matches, minPicks) : null;
-
+    const pub = side === 'A' ? pair.a : pair.b;
     return (
       <button
         type="button"
         // key changes only when the duel pair changes → replays the card enter motion on Next hand
         key={`${side}-${pair.a.code}-${pair.b.code}`}
-        className={cls}
+        className="dhg-card"
         onClick={() => vote(side)}
         disabled={phase !== 'blind'}
-        aria-label={isRevealed && rev ? `${countryName(locale, rev.country)} ${t.handTypes[rev.handType]}` : `hand ${side}`}
+        aria-label={`hand ${side}`}
       >
         <img src={pub.imageUrl} alt="" draggable={false} />
-        {isSelected && (
-          <span className="dhw-pickbadge">
-            <CheckIcon size={13} />
-            {t.battle.pickedBadge}
-          </span>
-        )}
-        {isRevealed && rev && (
-          <div className="dhw-revealbar">
-            <span className="dhw-revealbar-info">
-              {countryName(locale, rev.country)} · {genderLabel} · {t.ageBands[rev.ageBand]} · {rev.registeredYm}
-            </span>
-            <span className={`dhw-revealbar-pill ${isSelected ? 'blue' : 'muted'}`}>
-              {tenN !== null ? fmt(t.battle.tenWord, { n: tenN }) : t.battle.collecting}
-            </span>
-          </div>
-        )}
       </button>
     );
   };
 
   return (
-    <div className="dhw dhw-battle dhl dhl-play">
+    <div className="dhw dhg dhg-play">
       <header className="dhw-top">
         <Link href="/" aria-label={t.common.wordmark}>
           <Wordmark className="dhw-word" />
@@ -363,17 +338,17 @@ export function BattleExperience({
       </header>
 
       {gate.open && phase !== 'cold' && (
-        <div className={`dhl-energy${energy.justCompleted ? ' done' : ''}`} role="status" aria-live="polite">
-          <div className="dhl-energy-head">
-            <span className="dhl-energy-season">{seasonLabel}</span>
-            <span className="dhl-energy-txt">{energyText}</span>
+        <div className={`dhg-energy${energy.justCompleted ? ' done' : ''}`} role="status" aria-live="polite">
+          <div className="dhg-energy-head">
+            <span className="dhg-energy-txt dhg-num">{energyText}</span>
+            <span className="dhg-energy-season dhg-num">{seasonShort}</span>
           </div>
-          <div className="dhl-energy-bar" role="img" aria-label={energyText}>
+          <div className="dhg-energy-bar" role="img" aria-label={energyText}>
             {Array.from({ length: energy.target }).map((_, i) => (
               <i key={i} className={i < energy.filled ? 'on' : undefined} />
             ))}
           </div>
-          {energy.justCompleted && <p className="dhl-energy-done">{t.battle.energyDoneHint}</p>}
+          {energy.justCompleted && <p className="dhg-energy-done">{t.battle.energyDoneHint}</p>}
         </div>
       )}
 
@@ -538,49 +513,34 @@ export function BattleExperience({
           </div>
         </div>
       ) : (
-        <div className="dhw-main">
-          <div className="dhw-head">
-            <h1 className="dhw-h1">{revealVisible ? t.battle.revealTitle : t.battle.title}</h1>
-            <p className="dhw-sub">{revealVisible ? t.battle.revealSub : t.battle.sub}</p>
-            {progress.referred && !revealVisible && <p className="dhw-refbanner">{t.battle.refBanner}</p>}
+        <div className="dhg-main dhg-play-main">
+          <div className="dhg-play-head">
+            <h1 className="dhg-play-h1">{t.battle.title}</h1>
+            <p className="dhg-play-sub">{t.battle.sub}</p>
+            {progress.referred && <p className="dhw-refbanner">{t.battle.refBanner}</p>}
           </div>
 
-          <div className={`dhw-stack${instantSwap ? ' dhw-stack-instant' : ''}`}>
+          <div className={`dhg-stack${instantSwap ? ' dhg-stack-instant' : ''}`}>
             {renderCard('A')}
-            <span className="dhl-vs" aria-hidden="true">
+            <span className="dhg-vs" aria-hidden="true">
               VS
             </span>
             {renderCard('B')}
           </div>
 
-          {revealVisible && chosenHand && (
-            <div className="dhw-summary">
-              <div className="dhw-summary-lbl">
-                {t.battle.summaryLabel} · {t.handTypes[chosenHand.handType]}
-              </div>
-              <p className="dhw-summary-txt">{chosenHand.note}</p>
-            </div>
-          )}
-
-          {revealVisible && (
-            <button type="button" className="dhw-btn-blue dhw-cta" onClick={next}>
-              {t.battle.next}
-            </button>
-          )}
           {phase === 'loading' && (
             <button type="button" className="dhw-btn-blue dhw-cta" disabled>
               {t.common.loading}
             </button>
           )}
           {phase === 'blind' && (
-            <div className="dhl-play-foot">
-              <span className="dhl-play-foot-hint">{t.battle.footHint}</span>
-              <Link href={nextStepHref} className="dhl-play-foot-link">
+            <div className="dhg-play-foot">
+              <span className="dhg-play-hint">{t.battle.footHint}</span>
+              <Link href={nextStepHref} className="dhg-play-link">
                 {ownHandCode ? t.battle.footLink : t.battle.footLinkUpload} ›
               </Link>
             </div>
           )}
-
         </div>
       )}
 

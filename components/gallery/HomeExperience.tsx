@@ -1,58 +1,62 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
 import { fmt, type Dict } from '@/lib/gallery/i18n';
-import type { Locale } from '@/lib/gallery/types';
+import type { AgeBand, Gender, Locale } from '@/lib/gallery/types';
 import { flagSrc } from '@/lib/gallery/flags';
+import { leagueCountryName } from '@/lib/gallery/leagues';
 import type { ParticipationCapsule } from '@/lib/gallery/participation';
 import type { HomeSnapshot } from '@/lib/gallery/service';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { Sparkline } from './Sparkline';
 import { Wordmark } from './icons';
 
-/** 1.5px line crown — no emoji, no filled block icon. */
-function CrownLine({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M3.6 8.4l4.3 3.3L12 5.1l4.1 6.6 4.3-3.3-1.5 9.4H5.1L3.6 8.4Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path d="M7.4 19.6h9.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
-}
+/** One live top-3 row — real standings only (no photos on the home screen). */
+export type HomeTopRow = {
+  country: string;
+  gender: Gender;
+  ageBand: AgeBand;
+  topPercent: number;
+  delta: number | null;
+};
 
-function ArrowRight({ size = 18 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M4.5 12h14m0 0l-5.2-5.2M18.5 12l-5.2 5.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+/** Example preview curve (labelled `예시` on screen — never presented as real data). */
+const EXAMPLE_CURVE = [9, 15, 12, 21, 26, 24, 33, 41, 52];
 
-/** `TOP 7%` → { label: 'TOP', value: '7%' } so the numeral can be set in the display serif. */
-function splitTop(text: string): { label: string; value: string } {
-  const m = text.trim().match(/^(TOP)\s*(.+)$/i);
-  return m ? { label: m[1].toUpperCase(), value: m[2] } : { label: '', value: text.trim() };
+function pctOf(text: string): number {
+  const m = text.match(/(\d+)/);
+  return m ? Number.parseInt(m[1], 10) : 0;
 }
 
 /**
- * First-visit home (`/`, B안 v2 — editorial warm ivory) — one 390×844 screen, no scroll.
+ * First-visit home (`/`) — Toss-style live ranking preview, one 390×844 screen, no scroll.
  *
- *   · headline: `내 손 호감도, / 전 세계 상위 몇 %일까?`
- *   · ONE dark editorial ticket (the only card on the page): overall `38%` hairline track →
- *     champagne hairline → best league `한국 30대` with a large Instrument Serif `7%` + `TOP`.
- *   · 1-line real participation capsule (real active hands only) under the ticket
- *   · single ink CTA `내 손 올리고 순위 받기` → /upload
- *   · quiet trust line + two text links (`1:1 블라인드 대결` → /play · `랭킹 보드` → /rank)
+ *   · header: DearHand wordmark + `KO ▾`
+ *   · title: `내 손 호감도, / 지금 몇 %일까?` + one-line sub
+ *   · one surface module (#F2F4F6, radius 20):
+ *       – example block (badge `예시`): `내 베스트 리그 · 한국 30대` / `TOP 7%` in rise red +
+ *         `전체 38% → 31%p↑` + a smooth red sparkline with soft gradient fill
+ *       – live block: `실시간 인기 순위` + honest 1-line participation (real hands only) and
+ *         the real top 3 rows (rank badge · flag · league name · TOP n% · ▲/▼)
+ *   · bottom: blue CTA `내 손 올리고 순위 보기` → /upload + soft `1:1 대결` / `전체 랭킹`
  */
-export function HomeExperience({ locale, t, snapshot }: { locale: Locale; t: Dict; snapshot: HomeSnapshot }) {
+export function HomeExperience({
+  locale,
+  t,
+  snapshot,
+  top,
+}: {
+  locale: Locale;
+  t: Dict;
+  snapshot: HomeSnapshot;
+  top: HomeTopRow[];
+}) {
   const h = t.home;
-  const top = splitTop(h.previewCrownTop);
+  const overall = pctOf(h.previewOverallPct);
+  const best = pctOf(h.previewCrownTop);
+  const diff = Math.max(0, overall - best);
 
   return (
-    <div className="dhw dhh dhl dhl-home">
+    <div className="dhw dhg dhg-home">
       <header className="dhw-top">
         <Link href="/" aria-label={t.common.wordmark}>
           <Wordmark className="dhw-word" />
@@ -60,114 +64,131 @@ export function HomeExperience({ locale, t, snapshot }: { locale: Locale; t: Dic
         <LanguageSwitcher locale={locale} label={t.common.langSwitch} />
       </header>
 
-      <section className="dhl-home-hero">
-        <p className="dhl-eyebrow">{h.eyebrow}</p>
-        <h1 className="dhl-home-h1">
-          {h.title1}
-          <br />
-          {h.title2}
-        </h1>
-        <p className="dhl-home-sub">{h.sub}</p>
-      </section>
+      <main className="dhg-main dhg-home-main">
+        <section className="dhg-home-head">
+          <h1 className="dhg-home-h1">
+            {h.title1}
+            <br />
+            {h.title2}
+          </h1>
+          <p className="dhg-home-sub">{h.sub}</p>
+        </section>
 
-      {/* The one hero ticket — best-title preview (pure graphic, no demo photos) */}
-      <section className="dhl-ticket" aria-label={h.previewBadge}>
-        <div className="dhl-ticket-head">
-          <span className="dhl-ticket-kicker">{h.previewBadge}</span>
-          <span className="dhl-ticket-crown" aria-hidden="true">
-            <CrownLine size={18} />
-          </span>
-        </div>
-
-        <div className="dhl-ticket-overall" aria-hidden="true">
-          <span className="dhl-ticket-o-lbl">{h.previewOverall}</span>
-          <span className="dhl-ticket-o-track">
-            <i style={{ width: h.previewOverallPct }} />
-          </span>
-          <span className="dhl-ticket-o-val">{h.previewOverallPct}</span>
-        </div>
-
-        <div className="dhl-ticket-rule" aria-hidden="true" />
-
-        <div className="dhl-ticket-best">
-          <div className="dhl-ticket-best-l">
-            <span className="dhl-ticket-best-lbl">{h.previewCrownLabel}</span>
-            <span className="dhl-ticket-best-league">{h.previewCrownLeague}</span>
+        <section className="dhg-module" aria-label={h.popularTitle}>
+          <div className="dhg-mod-ex" aria-label={h.previewExample}>
+            <div className="dhg-mod-top">
+              <span className="dhg-mod-best">
+                <span className="dhg-mod-best-lbl">{h.previewCrownLabel} ·&nbsp;</span>
+                <b className="dhg-mod-best-league">{h.previewCrownLeague}</b>
+              </span>
+              <span className="dhg-exbadge">{h.previewExample}</span>
+            </div>
+            <div className="dhg-mod-hero">
+              <span className="dhg-mod-topval dhg-num">{h.previewCrownTop}</span>
+              <span className="dhg-mod-delta dhg-num">
+                <span className="from">
+                  {h.previewOverall} {h.previewOverallPct} →{' '}
+                </span>
+                <b>{fmt(h.previewDeltaUp, { diff })}</b>
+              </span>
+            </div>
+            <Sparkline
+              className="dhg-mod-chart"
+              id="dhg-home-spark"
+              points={EXAMPLE_CURVE}
+              width={322}
+              height={68}
+              padY={8}
+            />
           </div>
-          <div className="dhl-ticket-top">
-            {top.label && <span className="dhl-ticket-top-lbl">{top.label}</span>}
-            <span className="dhl-ticket-top-num">{top.value}</span>
+
+          <div className="dhg-mod-div" aria-hidden="true" />
+
+          <div className="dhg-mod-pop">
+            <div className="dhg-mod-pophead">
+              <h2 className="dhg-mod-poptitle">{h.popularTitle}</h2>
+              <ParticipationInline capsule={snapshot.participation} t={t} />
+            </div>
+
+            {top.length > 0 ? (
+              <ol className="dhg-poprows">
+                {top.map((r, i) => {
+                  const tone = r.delta === null || r.delta === 0 ? 'flat' : r.delta > 0 ? 'up' : 'down';
+                  const deltaTxt = r.delta === null || r.delta === 0 ? '–' : r.delta > 0 ? `▲${r.delta}` : `▼${-r.delta}`;
+                  return (
+                    <li className={`dhg-poprow${i === 0 ? ' dhg-poprow--1' : ''}`} key={`${r.country}-${r.gender}-${r.ageBand}-${i}`}>
+                      <span className="dhg-poprk dhg-num">{i + 1}</span>
+                      <span className="dhg-popname">
+                        <img className="dhg-flag" src={flagSrc(r.country)} alt="" width={16} height={12} draggable={false} />
+                        {leagueCountryName(locale, r.country)} · {t.ageBands[r.ageBand]}{' '}
+                        {r.gender === 'F' ? t.upload.female : t.upload.male}
+                      </span>
+                      <span className="dhg-popright">
+                        <span className="dhg-poptop dhg-num">{fmt(t.league.topPercent, { p: r.topPercent })}</span>
+                        <span className={`dhg-popdelta dhg-num dhg-${tone}`}>{deltaTxt}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="dhg-popempty">{h.popularEmpty}</p>
+            )}
           </div>
+        </section>
+
+        <div className="dhg-home-foot">
+          <Link href="/upload" className="dhw-btn-blue dhg-num">
+            {h.cta}
+          </Link>
+          <nav className="dhg-home-links" aria-label={h.rank}>
+            <Link href="/play" className="dhw-btn-soft dhg-num">
+              {h.play}
+            </Link>
+            <Link href="/rank" className="dhw-btn-soft">
+              {h.rank}
+            </Link>
+          </nav>
+          <p className="dhg-home-trust">
+            {h.chipLive} · {h.chipAi}
+          </p>
         </div>
-
-        <p className="dhl-ticket-note">{h.previewNote}</p>
-      </section>
-
-      <div className="dhl-home-bottom">
-        <ParticipationLine capsule={snapshot.participation} t={t} />
-
-        <Link href="/upload" className="dhl-cta">
-          {h.cta}
-          <ArrowRight size={18} />
-        </Link>
-
-        <p className="dhl-trust">
-          {h.chipLive} · {h.chipAi}
-        </p>
-
-        <nav className="dhl-home-links" aria-label={t.league.boardTitle}>
-          <Link href="/play">{h.play}</Link>
-          <span className="dhl-home-links-dot" aria-hidden="true">
-            ·
-          </span>
-          <Link href="/rank">{h.rank}</Link>
-        </nav>
-      </div>
+      </main>
     </div>
   );
 }
 
 function Flag({ country }: { country: string }) {
-  return <img className="dhh-flag" src={flagSrc(country)} alt="" width={18} height={12} draggable={false} />;
+  return <img className="dhg-part-flag" src={flagSrc(country)} alt="" width={15} height={11} draggable={false} />;
 }
 
-/** 1-line honest participation capsule — empty · flags (1–99) · top counts (100+). */
-function ParticipationLine({ capsule, t }: { capsule: ParticipationCapsule; t: Dict }) {
+/** 1-line honest participation — empty · flags (1–99 hands) · top counts (100+ hands). */
+function ParticipationInline({ capsule, t }: { capsule: ParticipationCapsule; t: Dict }) {
   if (capsule.stage === 'empty') {
-    return (
-      <div className="dhh-capsule dhh-capsule--empty">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3C9.5 5.6 8.2 8.6 8.2 12s1.3 6.4 3.8 9" stroke="currentColor" strokeWidth="1.3" />
-        </svg>
-        <span>{t.home.flagEmpty}</span>
-      </div>
-    );
+    return <span className="dhg-part dhg-part--empty">{t.home.flagEmpty}</span>;
   }
   if (capsule.stage === 'flags') {
     // Singular fix: one country reads `1개국 참여 중` / `1 country joined` (never `1 countries`).
     const label =
       capsule.countryCount === 1 ? t.home.flagCountryOne : fmt(t.home.flagCountries, { n: capsule.countryCount });
     return (
-      <div className="dhh-capsule">
-        <span className="dhh-flags" aria-hidden="true">
+      <span className="dhg-part" data-country-count={capsule.countryCount}>
+        <span className="dhg-part-flags" aria-hidden="true">
           {capsule.countries.map((c) => (
             <Flag key={c} country={c} />
           ))}
         </span>
-        <span className="dhh-capsule-text" data-country-count={capsule.countryCount}>
-          {label}
-        </span>
-      </div>
+        <span className="dhg-part-text">{label}</span>
+      </span>
     );
   }
-  const label = `${capsule.top.map((r) => `${r.country} ${r.count}`).join(' · ')}${capsule.moreCountries > 0 ? ` +${capsule.moreCountries}` : ''}`;
+  const aria = `${capsule.top.map((r) => `${r.country} ${r.count}`).join(' · ')}${capsule.moreCountries > 0 ? ` +${capsule.moreCountries}` : ''}`;
   return (
-    <div className="dhh-capsule dhh-capsule--top" aria-label={label}>
+    <span className="dhg-part" aria-label={aria}>
       {capsule.top.map((row, i) => (
-        <span className="dhh-capsule-top" key={row.country}>
+        <span className="dhg-part-top" key={row.country}>
           {i > 0 && (
-            <span className="dhh-capsule-sep" aria-hidden="true">
+            <span className="dhg-part-sep" aria-hidden="true">
               ·
             </span>
           )}
@@ -175,7 +196,7 @@ function ParticipationLine({ capsule, t }: { capsule: ParticipationCapsule; t: D
           <b>{row.count}</b>
         </span>
       ))}
-      {capsule.moreCountries > 0 && <span className="dhh-capsule-more">+{capsule.moreCountries}</span>}
-    </div>
+      {capsule.moreCountries > 0 && <span className="dhg-part-more">+{capsule.moreCountries}</span>}
+    </span>
   );
 }

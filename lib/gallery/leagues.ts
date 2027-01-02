@@ -208,6 +208,49 @@ export function rankDeltaText(t: Dict, delta: number | null): string {
   return t.league.rankSame;
 }
 
+/** Compact form of the rank delta for tight badges (story card `▲7계단 상승`). */
+export function rankDeltaShort(t: Dict, delta: number | null): string {
+  if (delta === null) return t.league.rankNew;
+  if (delta > 0) return fmt(t.league.rankUpShort, { n: delta });
+  if (delta < 0) return fmt(t.league.rankDownShort, { n: -delta });
+  return t.league.rankSame;
+}
+
+/**
+ * Real-vote trend of one hand: after each of its votes (oldest → newest) the share of votes
+ * received so far, in percent. Sampled to at most `maxPoints` points (the newest is kept).
+ * Returns null while the hand has fewer than LEAGUE_MIN_VOTES votes — nothing to draw honestly.
+ */
+export type HandTrend = {
+  /** cumulative share (%) after each sampled vote, oldest → newest */
+  points: number[];
+  /** votes the hand has received so far */
+  votes: number;
+  /** how many of them picked this hand */
+  wins: number;
+};
+
+export function handTrend(votes: Vote[], code: string, maxPoints = 9): HandTrend | null {
+  const mine = votes
+    .filter((v) => !v.isDemo && (v.handA === code || v.handB === code))
+    .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id.localeCompare(b.id)));
+  if (mine.length < LEAGUE_MIN_VOTES) return null;
+  const all: number[] = [];
+  let wins = 0;
+  for (let i = 0; i < mine.length; i += 1) {
+    if (mine[i].chosen === code) wins += 1;
+    all.push(Math.round((wins / (i + 1)) * 100));
+  }
+  let points = all;
+  if (all.length > maxPoints) {
+    points = [];
+    for (let k = 0; k < maxPoints; k += 1) {
+      points.push(all[Math.round((k * (all.length - 1)) / (maxPoints - 1))]);
+    }
+  }
+  return { points, votes: mine.length, wins };
+}
+
 /** `티어 승급 · TOP 20% → TOP 10%` — null when the tier did not move up. */
 export function tierUpText(t: Dict, row: Pick<LeagueRow, 'tierUp' | 'tier' | 'prevTier'>): string | null {
   if (!row.tierUp || !row.tier) return null;

@@ -1,16 +1,18 @@
 import { redirect } from 'next/navigation';
-import { HomeExperience } from '@/components/gallery/HomeExperience';
+import { HomeExperience, type HomeTopRow } from '@/components/gallery/HomeExperience';
 import { getDict } from '@/lib/gallery/i18n';
+import { buildRankBoard } from '@/lib/gallery/leagues';
 import { getServerLocale } from '@/lib/gallery/server-locale';
-import { getHomeSnapshot } from '@/lib/gallery/service';
+import { getHomeSnapshot, getLeagueInputs } from '@/lib/gallery/service';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * First-visit home screen (TDS v3 one-screen landing, real-only launch).
- * Core value: your hand back's first impression, read by AI right away → `/upload`.
- * The server snapshot carries the 1-line participation flag capsule (real hands only) and
- * the 10-photo gate progress for the secondary `1:1 비교` link (`1:1 비교 · {n}/10`).
+ * First-visit home (Toss-style live ranking preview, real-only).
+ * Core value: your hand back's first impression → ranks build from 1:1 blind picks → `/upload`.
+ *
+ * The server snapshot carries the 1-line participation strip (real hands only) and the
+ * 10-photo gate; the live top 3 rows come from the real global league standings (no photos).
  * Shared links (`/?ref=...`) skip the home and go straight to `/play?ref=...`.
  */
 export default async function HomePage({ searchParams }: { searchParams?: { ref?: string | string[] } }) {
@@ -20,7 +22,19 @@ export default async function HomePage({ searchParams }: { searchParams?: { ref?
 
   const locale = getServerLocale();
   const t = getDict(locale);
-  const snapshot = await getHomeSnapshot();
+  const [snapshot, { hands, votes }] = await Promise.all([getHomeSnapshot(), getLeagueInputs()]);
+  const board = buildRankBoard(hands, votes, locale, t);
+  const globalLeague = board.leagues.find((l) => l.id === 'global');
+  const top: HomeTopRow[] =
+    globalLeague && globalLeague.open
+      ? globalLeague.top.slice(0, 3).map((r) => ({
+          country: r.country,
+          gender: r.gender,
+          ageBand: r.ageBand,
+          topPercent: r.topPercent,
+          delta: r.delta,
+        }))
+      : [];
 
-  return <HomeExperience locale={locale} t={t} snapshot={snapshot} />;
+  return <HomeExperience locale={locale} t={t} snapshot={snapshot} top={top} />;
 }

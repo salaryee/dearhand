@@ -8,7 +8,7 @@ import { getStore, storeMode } from './db';
 import { getStorage, ImageTooLargeError, parseImageDataUrl } from './storage';
 import { getVision, rejectionReasons, visionMode, type RejectReason, type VerifyInput } from './vision';
 import { computeArchiveStats, revealFromHand } from './stats';
-import { handLeagueLines, seasonOf, selectBestTitle, selectChips, type HandLeagueLine, type Season } from './leagues';
+import { handLeagueLines, handTrend, seasonOf, selectBestTitle, selectChips, type HandLeagueLine, type HandTrend, type Season } from './leagues';
 import { buildParticipationCapsule, type ParticipationCapsule } from './participation';
 import { isAgeBand, isGender, isHandType, type AgeBand, type Archive, type Gender, type Hand, type HandType, type Locale, type Pair, type PendingVerification, type Progress, type PublicHand, type Session, type Vote, type VoteResult } from './types';
 import { addMinutesIso, makeCode, nowIso, randomId, randomToken, startOfTodayKstIso, todayYm } from './util';
@@ -476,6 +476,8 @@ export type HandCrown = {
   best: HandLeagueLine | null;
   /** comparison chips: 전체 · 국가 · 연령×성별 · 누구의 시선 */
   chips: HandLeagueLine[];
+  /** real-vote trend line for the result card — null while the hand has under 5 votes */
+  trend: HandTrend | null;
 };
 
 export async function getHandCrown(code: string): Promise<HandCrown | null> {
@@ -495,6 +497,7 @@ export async function getHandCrown(code: string): Promise<HandCrown | null> {
     season: seasonOf(new Date()),
     best: selectBestTitle(lines),
     chips: selectChips(lines, hand),
+    trend: handTrend(votes, code),
   };
 }
 

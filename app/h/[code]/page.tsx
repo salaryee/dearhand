@@ -3,12 +3,19 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { LanguageSwitcher } from '@/components/gallery/LanguageSwitcher';
-import { Wordmark } from '@/components/gallery/icons';
+import { ChevronLeft, Wordmark } from '@/components/gallery/icons';
 import { CrownCard, type CrownChip, type CrownStory } from '@/components/gallery/CrownCard';
 import { COOKIE_VID } from '@/lib/gallery/config';
 import { storeMode } from '@/lib/gallery/db';
 import { fmt, getDict } from '@/lib/gallery/i18n';
-import { leagueLabel, leagueShortLabel, rankDeltaText, tierLabel, tierUpText } from '@/lib/gallery/leagues';
+import {
+  leagueLabel,
+  leagueShortLabel,
+  rankDeltaShort,
+  rankDeltaText,
+  tierLabel,
+  tierUpText,
+} from '@/lib/gallery/leagues';
 import { fetchInternalJson } from '@/lib/gallery/server-api';
 import { getServerLocale } from '@/lib/gallery/server-locale';
 import { isValidVid } from '@/lib/gallery/server-cookies';
@@ -56,8 +63,8 @@ function genderText(locale: Locale, gender: 'F' | 'M', t: ReturnType<typeof getD
   return gender === 'F' ? t.upload.female : t.upload.male;
 }
 
-function ownerMeta(locale: Locale, country: string, gender: 'F' | 'M', ageBand: '20s' | '30s' | '40s' | '50s+', ym: string, t: ReturnType<typeof getDict>): string {
-  return `${countryName(locale, country)} · ${genderText(locale, gender, t)} · ${t.ageBands[ageBand]} · ${ym}`;
+function ownerMeta(locale: Locale, country: string, gender: 'F' | 'M', ageBand: '20s' | '30s' | '40s' | '50s+', t: ReturnType<typeof getDict>): string {
+  return `${countryName(locale, country)} · ${genderText(locale, gender, t)} · ${t.ageBands[ageBand]}`;
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -92,11 +99,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /**
- * B안 — 「내 왕관 결과 카드」 (/h/[code], 390×844 one screen, no scroll).
+ * Toss-style ranking card (`/h/[code]`, 390×844 one screen, no scroll).
  *
  *   · best title auto-selected from every league the hand belongs to (lowest real percentile)
- *   · league comparison chips: 전체 · 국가 · 연령×성별 · 누구의 시선
- *   · `왕관 스토리 카드 저장` → 1080×1920 canvas PNG (bottom sticker zone empty, 0 codes)
+ *   · league comparison cells: 전체 · 국가 · 연령×성별 · 누구의 시선
+ *   · `순위 카드 저장하기` → 1080×1920 dark story card (sticker zone empty, 0 codes)
  *   · `전체 랭킹 보기` → /rank
  *   · 4-letter type codes, boost card, removal footer and everything below stay removed
  *     (the DELETE API remains available).
@@ -122,6 +129,7 @@ export default async function ArchivePage({
   const crownTitle = best ? leagueLabel(locale, t, best.def) : null;
   const topText = bestRow ? fmt(t.league.topPercent, { p: bestRow.topPercent }) : null;
   const delta = bestRow ? rankDeltaText(t, bestRow.delta) : null;
+  const deltaShort = bestRow ? rankDeltaShort(t, bestRow.delta) : null;
   const deltaTone: CrownStory['deltaTone'] = bestRow
     ? bestRow.delta === null
       ? 'new'
@@ -135,8 +143,7 @@ export default async function ArchivePage({
     ? tierUpText(t, bestRow) ?? (bestRow.tier ? fmt(t.league.tierNow, { to: tierLabel(t, bestRow.tier) }) : null)
     : null;
 
-  const seasonLabel = fmt(t.league.season, { ym: crown.season.ym, n: crown.season.no });
-  const metaLine = ownerMeta(locale, hand.country, hand.gender, hand.ageBand, hand.registeredYm, t);
+  const metaLine = ownerMeta(locale, hand.country, hand.gender, hand.ageBand, t);
 
   const chips: CrownChip[] = crown.chips.map((line) => {
     const label = leagueShortLabel(locale, t, line.def);
@@ -187,28 +194,33 @@ export default async function ArchivePage({
     eyebrow: t.league.storyEyebrow,
     title: crownTitle ?? t.league.bestTitleEmpty,
     top: topText,
-    delta,
+    delta: deltaShort,
     deltaTone,
     tier: tierText,
-    meta: `${seasonLabel} · ${metaLine}`,
     sub: emptySub,
+    points: crown.trend?.points ?? null,
   };
 
   const justAdded = searchParams?.new === '1';
 
   return (
-    <div className="dhw dhw-result dhl dhl-result">
-      <header className="dhw-top">
-        <Link href="/" aria-label={t.common.wordmark}>
-          <Wordmark className="dhw-word" />
-        </Link>
+    <div className="dhw dhg dhg-result">
+      <header className="dhw-top dhg-topbar">
+        <div className="dhg-top-l">
+          <Link href="/" className="dhg-back" aria-label={t.common.backHome}>
+            <ChevronLeft size={22} />
+          </Link>
+          <Link href="/" aria-label={t.common.wordmark}>
+            <Wordmark className="dhw-word" />
+          </Link>
+        </div>
         <div className="dhw-top-right">
           <LanguageSwitcher locale={locale} label={t.common.langSwitch} />
         </div>
       </header>
 
-      <div className="dhw-main dhl-result-main">
-        {justAdded && <p className="dhw-justadded">{t.result.justAdded}</p>}
+      <div className="dhg-main dhg-result-main">
+        {justAdded && <p className="dhg-justadded">{t.result.justAdded}</p>}
         <CrownCard
           t={t}
           locale={locale}
@@ -223,6 +235,7 @@ export default async function ArchivePage({
           comparison={comparison}
           metaLine={metaLine}
           chips={chips}
+          trend={crown.trend}
           story={story}
           emptyTitle={t.league.bestTitleEmpty}
           emptySub={emptySub}
