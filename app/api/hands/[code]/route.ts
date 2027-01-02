@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { errorResponse, readJson } from '@/lib/gallery/http';
 import { readVid } from '@/lib/gallery/server-cookies';
-import { deleteHand, getArchive, getHandPublicState, getProgress } from '@/lib/gallery/service';
+import { deleteHand, getArchive, getHandCrown, getHandPublicState, getProgress } from '@/lib/gallery/service';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,9 +20,12 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
     if (state !== 'active') {
       return NextResponse.json({ code: params.code, state, archive: null }, { headers });
     }
-    const archive = await getArchive(params.code);
-    const progress = await getProgress(readVid(req));
-    return NextResponse.json({ code: params.code, state, archive, progress }, { headers });
+    const [archive, crown, progress] = await Promise.all([
+      getArchive(params.code),
+      getHandCrown(params.code),
+      getProgress(readVid(req)),
+    ]);
+    return NextResponse.json({ code: params.code, state, archive, crown, progress }, { headers });
   }
   return NextResponse.json({ code: params.code, state }, { headers });
 }

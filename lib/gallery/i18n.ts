@@ -74,34 +74,45 @@ export type Dict = {
     privacyLabel: string;
     close: string;
   };
-  /** first-visit home (`/`) — one-screen TDS landing: AI first-impression report */
+  /** first-visit home (`/`) — one-screen TDS landing: multi-league ranking (B안) */
   home: {
     eyebrow: string;
-    /** bold title line 1 (`내 손등 첫인상,`) */
+    /** bold title line 1 (`내 손 호감도,`) */
     title1: string;
-    /** bold title line 2 (`AI가 바로 읽어드려요`) */
+    /** bold title line 2 (`전 세계 상위 몇 %일까?`) */
     title2: string;
     sub: string;
-    /** badge on the AI report preview card (`AI 리포트 미리보기`) */
+    /** badge on the best-title preview card (`베스트 타이틀 미리보기`) */
     previewBadge: string;
-    /** trust chip 1 (`직접 찍은 사진만`) */
+    /** one-line promise of the preview card (`전체에선 밀려도, 리그에선 상위권`) */
+    previewNote: string;
+    /** preview row 1 label (`전체`) + example value (`38%`) */
+    previewOverall: string;
+    previewOverallPct: string;
+    /** preview crown block — small label, league name, TOP value */
+    previewCrownLabel: string;
+    previewCrownLeague: string;
+    previewCrownTop: string;
+    /** the league facets line under the preview (`국가 · 연령 · 성별 · 누구의 시선`) */
+    previewTags: string;
+    /** example of other league ranks (`한국 19% · 30대 여성 7% · 일본 유저 Pick 4%`) */
+    previewMore: string;
+    /** trust chip 1 (`100% 실제 손등`) */
     chipLive: string;
-    /** trust chip 2 (`AI 첫인상 리포트`) */
+    /** trust chip 2 (`실측 투표 순위`) */
     chipAi: string;
-    /** blue CTA to `/upload` (`내 손등 AI 리포트 받기`) */
+    /** blue CTA to `/upload` (`내 손 올리고 순위 받기`) */
     cta: string;
-    /** small secondary link to `/play` when the duel is open (`1:1 비교 보기`) */
-    compare: string;
-    /** small secondary link while the 10-photo gate is closed (`1:1 비교 · {n}/10`) */
-    compareLocked: string;
-    /** preview card mini flow — step 1 (`사진 1장`) */
-    flowPhoto: string;
-    /** preview card mini flow — step 2 (`AI 리포트`) */
-    flowReport: string;
+    /** secondary button to `/play` (`1:1 블라인드 대결`) */
+    play: string;
+    /** secondary button to `/rank` (`랭킹 보드`) */
+    rank: string;
     /** 1-line flag capsule when no real hand exists yet (`첫 참여 국가가 되어 보세요`) */
     flagEmpty: string;
-    /** 1-line flag capsule (1–99 real hands): `{n}개국 참여 중` */
+    /** 1-line flag capsule (2+ real hands): `{n}개국 참여 중` */
     flagCountries: string;
+    /** 1-line flag capsule when exactly one country has joined (`1개국 참여 중` / `1 country joined`) */
+    flagCountryOne: string;
   };
   battle: {
     /** ① blind screen title / subtitle */
@@ -158,6 +169,20 @@ export type Dict = {
     pillUpload: string;
     /** top-right pill once the visitor's own result card exists */
     pillCard: string;
+    /** 3-vote energy bar — `오늘 {n}/3` */
+    energyToday: string;
+    /** 3-vote energy bar — `3판 고르면 내 순위 새로고침` */
+    energyHint: string;
+    /** 3-vote energy bar when a cycle just completed — `순위 새로고침 완료!` */
+    energyDone: string;
+    /** under the completed energy bar — `내 리그 순위가 새로 계산됐어요` */
+    energyDoneHint: string;
+    /** bottom hint (`한 표 한 표가 내 리그 순위가 돼요`) */
+    footHint: string;
+    /** bottom link to the visitor's own crown card (`내 손 순위 보러가기`) */
+    footLink: string;
+    /** bottom link before uploading (`내 손 올리고 순위 받기`) */
+    footLinkUpload: string;
   };
   upload: {
     step: string;
@@ -256,6 +281,66 @@ export type Dict = {
     /** result card v2 — secondary CTA (`이미지 카드로 저장하기`) */
     saveImage: string;
   };
+  /** B안 — multi-league ranking (board · crown result card · story card) */
+  league: {
+    /** `{ym} 시즌 {n}` (e.g. `2027.01 시즌 1`) */
+    season: string;
+    boardTitle: string;
+    boardSub: string;
+    catGlobal: string;
+    catCountry: string;
+    catAge: string;
+    catGender: string;
+    catPick: string;
+    global: string;
+    age40plus: string;
+    /** cohort templates — `{age} {gender}` / `{country} {age}` */
+    cohortAgeGender: string;
+    cohortCountryAge: string;
+    pickOpposite: string;
+    pickSame: string;
+    pickCountryUser: string;
+    chipOverall: string;
+    topPercent: string;
+    tierTop1: string;
+    tierTop3: string;
+    tierTop10: string;
+    tierTop20: string;
+    tierTop50: string;
+    tierPromoted: string;
+    tierPromotedFromNone: string;
+    tierNow: string;
+    rankUp: string;
+    rankDown: string;
+    rankSame: string;
+    rankNew: string;
+    votesUnit: string;
+    winRate: string;
+    winVotes: string;
+    top5Sub: string;
+    lockedTitle: string;
+    lockedNeedPhotos: string;
+    lockedNeedVoters: string;
+    lockedCount: string;
+    boardEmpty: string;
+    boardEmptySub: string;
+    bestTitle: string;
+    bestTitleEmpty: string;
+    bestTitleEmptySub: string;
+    collectingVotes: string;
+    collectingShort: string;
+    lockedShort: string;
+    comparisonLine: string;
+    comparisonLineNew: string;
+    storyCta: string;
+    rankCta: string;
+    storySaved: string;
+    storyHint: string;
+    storyDownload: string;
+    storyEyebrow: string;
+    myHand: string;
+    tapZoom: string;
+  };
   handTypes: Record<HandType, string>;
   ageBands: Record<AgeBand, string>;
   /** objective "domain" phrases used by the mock note writer */
@@ -280,20 +365,27 @@ const EN: Dict = {
     close: 'Close',
   },
   home: {
-    eyebrow: 'Global hand-back first impressions',
-    title1: 'Your hand’s first impression,',
-    title2: 'read by AI right away',
-    sub: 'One photo, and AI scores four axes and names your hand type right away',
-    previewBadge: 'AI report preview',
-    chipLive: 'Only live photos',
-    chipAi: 'AI first-impression report',
-    cta: 'Get my hand’s AI report',
-    compare: 'See 1:1 comparisons',
-    compareLocked: '1:1 compare · {n}/10',
-    flowPhoto: '1 photo',
-    flowReport: 'AI report',
+    eyebrow: 'Global hand-back ranking',
+    title1: 'Where does my hand rank,',
+    title2: 'in the world?',
+    sub: 'One hand-back photo enters 1:1 blind duels — your rank builds with every vote',
+    previewBadge: 'Best title preview',
+    previewNote: 'Lower overall? Still top in your league',
+    previewOverall: 'Overall',
+    previewOverallPct: '38%',
+    previewCrownLabel: 'My best league',
+    previewCrownLeague: 'Korea 30s',
+    previewCrownTop: 'TOP 7%',
+    previewTags: 'Country · Age · Gender · Who picks',
+    previewMore: 'Korea 19% · 30s Women 7% · Japan pick 4%',
+    chipLive: '100% real hand backs',
+    chipAi: 'Ranked by real votes',
+    cta: 'Upload my hand, get my rank',
+    play: '1:1 blind duel',
+    rank: 'Ranking board',
     flagEmpty: 'Be the first country to join',
     flagCountries: '{n} countries joined',
+    flagCountryOne: '1 country joined',
   },
   battle: {
     title: 'Pick the hand you like',
@@ -328,6 +420,13 @@ const EN: Dict = {
     gateSub: 'It opens as soon as 10 photos are in · {n}/10 now',
     gateCta: 'Add my hand',
     gateCountLabel: 'Photos in',
+    energyToday: 'Today {n}/3',
+    energyHint: 'Pick 3 to refresh my rank',
+    energyDone: 'Rank refreshed!',
+    energyDoneHint: 'Your league ranks were just recalculated',
+    footHint: 'Every pick builds your league ranks',
+    footLink: 'See my hand’s rank',
+    footLinkUpload: 'Upload my hand for my rank',
   },
   upload: {
     step: 'STEP 2 / 2',
@@ -415,6 +514,63 @@ const EN: Dict = {
     shareCta: 'Share link, ask my first impression',
     saveImage: 'Save as image card',
   },
+  league: {
+    season: '{ym} Season {n}',
+    boardTitle: 'Hand ranking board',
+    boardSub: 'Ranked by 100% real votes · ranks refresh every Monday',
+    catGlobal: 'All',
+    catCountry: 'Country',
+    catAge: 'Age',
+    catGender: 'Gender',
+    catPick: 'Who picks',
+    global: 'Global',
+    age40plus: '40s+',
+    cohortAgeGender: '{age} {gender}',
+    cohortCountryAge: '{country} {age}',
+    pickOpposite: 'Opposite pick',
+    pickSame: 'Same pick',
+    pickCountryUser: '{country} user pick',
+    chipOverall: 'Overall',
+    topPercent: 'TOP {p}%',
+    tierTop1: 'TOP 1%',
+    tierTop3: 'TOP 3%',
+    tierTop10: 'TOP 10%',
+    tierTop20: 'TOP 20%',
+    tierTop50: 'TOP 50%',
+    tierPromoted: 'Tier up · {from} → {to}',
+    tierPromotedFromNone: 'Tier entered · {to}',
+    tierNow: 'Tier {to}',
+    rankUp: '▲{n} up',
+    rankDown: '▼{n} down',
+    rankSame: 'No change',
+    rankNew: 'New entry',
+    votesUnit: '{n} votes',
+    winRate: '{p}% win rate',
+    winVotes: '{n} votes · {p}% win rate',
+    top5Sub: '{n} ranked · {v} votes',
+    lockedTitle: 'Leagues not open yet',
+    lockedNeedPhotos: '{n} more photos to open',
+    lockedNeedVoters: '{n} more hands to be voted to open',
+    lockedCount: '{n}/{min}',
+    boardEmpty: 'No official ranking yet',
+    boardEmptySub: 'Ranks open once a hand reaches 5 votes',
+    bestTitle: 'My best title',
+    bestTitleEmpty: 'First rank in progress',
+    bestTitleEmptySub: '5 more votes and your first rank appears',
+    collectingVotes: '{n} more votes for an official rank',
+    collectingShort: '{n} more votes',
+    lockedShort: '{n} more photos',
+    comparisonLine: '{overall}% overall, but top {best}% here!',
+    comparisonLineNew: 'Your league ranks are building up',
+    storyCta: 'Save crown story card',
+    rankCta: 'See full ranking',
+    storySaved: 'Your crown story card is ready',
+    storyHint: 'If the download does not start, tap and hold the image below to save it.',
+    storyDownload: 'Save image',
+    storyEyebrow: 'My best title',
+    myHand: 'My hand',
+    tapZoom: 'Tap to zoom',
+  },
   handTypes: {
     keyboard_office: 'Keyboard & Office',
     craft_kitchen: 'Craft & Kitchen',
@@ -458,20 +614,27 @@ const KO: Dict = {
     close: '닫기',
   },
   home: {
-    eyebrow: '글로벌 손등 첫인상',
-    title1: '내 손등 첫인상,',
-    title2: 'AI가 바로 읽어드려요',
-    sub: '사진 한 장 올리면 유형 코드·4축 점수·키워드까지 바로 정리해 드려요',
-    previewBadge: 'AI 리포트 미리보기',
-    chipLive: '직접 찍은 사진만',
-    chipAi: 'AI 첫인상 리포트',
-    cta: '내 손등 AI 리포트 받기',
-    compare: '1:1 비교 보기',
-    compareLocked: '1:1 비교 · {n}/10',
-    flowPhoto: '사진 1장',
-    flowReport: 'AI 리포트',
+    eyebrow: '글로벌 손등 랭킹',
+    title1: '내 손 호감도,',
+    title2: '전 세계 상위 몇 %일까?',
+    sub: '손등 사진 한 장이면 1:1 블라인드 대결로 순위가 쌓여요',
+    previewBadge: '베스트 타이틀 미리보기',
+    previewNote: '전체에선 밀려도, 리그에선 상위권',
+    previewOverall: '전체',
+    previewOverallPct: '38%',
+    previewCrownLabel: '내 베스트 리그',
+    previewCrownLeague: '한국 30대',
+    previewCrownTop: 'TOP 7%',
+    previewTags: '국가 · 연령 · 성별 · 누구의 시선',
+    previewMore: '한국 19% · 30대 여성 7% · 일본 유저 Pick 4%',
+    chipLive: '100% 실제 손등',
+    chipAi: '실측 투표 순위',
+    cta: '내 손 올리고 순위 받기',
+    play: '1:1 블라인드 대결',
+    rank: '랭킹 보드',
     flagEmpty: '첫 참여 국가가 되어 보세요',
     flagCountries: '{n}개국 참여 중',
+    flagCountryOne: '1개국 참여 중',
   },
   battle: {
     title: '호감 가는 손을 골라보세요',
@@ -506,6 +669,13 @@ const KO: Dict = {
     gateSub: '10장이 모이면 바로 열려요 · 현재 {n}/10',
     gateCta: '내 손등 올리기',
     gateCountLabel: '모인 사진',
+    energyToday: '오늘 {n}/3',
+    energyHint: '3판 고르면 내 순위 새로고침',
+    energyDone: '순위 새로고침 완료!',
+    energyDoneHint: '내 리그 순위가 새로 계산됐어요',
+    footHint: '한 표 한 표가 내 리그 순위가 돼요',
+    footLink: '내 손 순위 보러가기',
+    footLinkUpload: '내 손 올리고 순위 받기',
   },
   upload: {
     step: 'STEP 2 / 2',
@@ -592,6 +762,63 @@ const KO: Dict = {
     shareCta: '링크 보내고 내 첫인상 물어보기',
     saveImage: '이미지 카드로 저장하기',
   },
+  league: {
+    season: '{ym} 시즌 {n}',
+    boardTitle: '손등 랭킹 보드',
+    boardSub: '100% 실제 투표 기준 · 매주 월요일 순위가 새로고침돼요',
+    catGlobal: '전체',
+    catCountry: '국가',
+    catAge: '연령',
+    catGender: '성별',
+    catPick: '누구의 시선',
+    global: '전체 글로벌',
+    age40plus: '40대+',
+    cohortAgeGender: '{age} {gender}',
+    cohortCountryAge: '{country} {age}',
+    pickOpposite: '이성 Pick',
+    pickSame: '동성 Pick',
+    pickCountryUser: '{country} 유저 Pick',
+    chipOverall: '전체',
+    topPercent: 'TOP {p}%',
+    tierTop1: 'TOP 1%',
+    tierTop3: 'TOP 3%',
+    tierTop10: 'TOP 10%',
+    tierTop20: 'TOP 20%',
+    tierTop50: 'TOP 50%',
+    tierPromoted: '티어 승급 · {from} → {to}',
+    tierPromotedFromNone: '티어 진입 · {to}',
+    tierNow: '티어 {to}',
+    rankUp: '▲{n} 계단 상승',
+    rankDown: '▼{n} 계단 하락',
+    rankSame: '순위 유지',
+    rankNew: '신규 진입',
+    votesUnit: '{n}표',
+    winRate: '승률 {p}%',
+    winVotes: '{n}표 · 승률 {p}%',
+    top5Sub: '{n}명 순위 집계 · 총 {v}표',
+    lockedTitle: '아직 열리지 않은 리그',
+    lockedNeedPhotos: '{n}장 더 모이면 오픈',
+    lockedNeedVoters: '{n}명 더 투표받으면 오픈',
+    lockedCount: '{n}/{min}',
+    boardEmpty: '아직 공식 순위가 잡힌 손등이 없어요',
+    boardEmptySub: '손당 5표가 모이면 순위가 열려요',
+    bestTitle: '내 베스트 타이틀',
+    bestTitleEmpty: '첫 순위 집계 중',
+    bestTitleEmptySub: '5표 더 모이면 첫 순위가 잡혀요',
+    collectingVotes: '{n}표 더 모이면 공식 순위',
+    collectingShort: '{n}표 더',
+    lockedShort: '{n}장 더',
+    comparisonLine: '전체에선 {overall}%여도, 여기선 상위 {best}%!',
+    comparisonLineNew: '리그별 순위가 쌓이고 있어요',
+    storyCta: '왕관 스토리 카드 저장',
+    rankCta: '전체 랭킹 보기',
+    storySaved: '왕관 스토리 카드를 만들었어요',
+    storyHint: '저장이 시작되지 않으면 아래 이미지를 길게 눌러 저장해 주세요.',
+    storyDownload: '이미지로 저장',
+    storyEyebrow: '내 베스트 타이틀',
+    myHand: '내 손',
+    tapZoom: '탭해서 크게 보기',
+  },
   handTypes: {
     keyboard_office: '키보드 & 사무',
     craft_kitchen: '요리 & 공방',
@@ -635,20 +862,27 @@ const JA: Dict = {
     close: '閉じる',
   },
   home: {
-    eyebrow: '世界の手の甲の第一印象',
-    title1: '手の甲の第一印象、',
-    title2: 'AIがすぐに読み解きます',
-    sub: '写真1枚で、タイプコード・4軸スコア・キーワードまでAIがすぐ読み取ります',
-    previewBadge: 'AIレポートのプレビュー',
-    chipLive: 'その場で撮った写真だけ',
-    chipAi: 'AI第一印象レポート',
-    cta: '手の甲のAIレポートを受け取る',
-    compare: '1:1比較を見る',
-    compareLocked: '1:1比較 · {n}/10',
-    flowPhoto: '写真1枚',
-    flowReport: 'AIレポート',
+    eyebrow: 'グローバル手の甲ランキング',
+    title1: '私の手の好感度、',
+    title2: '世界で上位何％？',
+    sub: '手の甲写真1枚で、1:1ブラインド対決に参加。票が集まるほど順位が上がります',
+    previewBadge: 'ベストタイトルのプレビュー',
+    previewNote: '全体では低くても、リーグでは上位',
+    previewOverall: '全体',
+    previewOverallPct: '38%',
+    previewCrownLabel: '私のベストリーグ',
+    previewCrownLeague: '韓国 30代',
+    previewCrownTop: 'TOP 7%',
+    previewTags: '国 · 年齢 · 性別 · 誰のチョイス',
+    previewMore: '韓国 19% · 30代 女性 7% · 日本ユーザー Pick 4%',
+    chipLive: '100% 本物の手の甲',
+    chipAi: '実際の投票ランキング',
+    cta: '手の甲を上げて順位を受け取る',
+    play: '1:1 ブラインド対決',
+    rank: 'ランキングボード',
     flagEmpty: '最初の参加国になってみませんか',
     flagCountries: '{n}か国が参加中',
+    flagCountryOne: '1か国が参加中',
   },
   battle: {
     title: '好みの手を選んでみてください',
@@ -683,6 +917,13 @@ const JA: Dict = {
     gateSub: '10枚そろうとすぐに開きます · 現在 {n}/10',
     gateCta: '手の甲を載せる',
     gateCountLabel: '集まった写真',
+    energyToday: '今日 {n}/3',
+    energyHint: '3回選ぶと順位が更新されます',
+    energyDone: '順位更新完了！',
+    energyDoneHint: 'リーグ順位が新しく計算されました',
+    footHint: '1票ずつがリーグ順位になります',
+    footLink: '私の手の順位を見る',
+    footLinkUpload: '手の甲を上げて順位を受け取る',
   },
   upload: {
     step: 'STEP 2 / 2',
@@ -770,6 +1011,63 @@ const JA: Dict = {
     shareCta: 'リンクを送って第一印象を聞いてみる',
     saveImage: '画像カードとして保存',
   },
+  league: {
+    season: '{ym} シーズン{n}',
+    boardTitle: '手の甲ランキングボード',
+    boardSub: '100% 実際の投票基準 · 毎週月曜日に順位が更新されます',
+    catGlobal: '全体',
+    catCountry: '国',
+    catAge: '年齢',
+    catGender: '性別',
+    catPick: '誰のチョイス',
+    global: '全体グローバル',
+    age40plus: '40代+',
+    cohortAgeGender: '{age} {gender}',
+    cohortCountryAge: '{country} {age}',
+    pickOpposite: '異性 Pick',
+    pickSame: '同性 Pick',
+    pickCountryUser: '{country}ユーザー Pick',
+    chipOverall: '全体',
+    topPercent: 'TOP {p}%',
+    tierTop1: 'TOP 1%',
+    tierTop3: 'TOP 3%',
+    tierTop10: 'TOP 10%',
+    tierTop20: 'TOP 20%',
+    tierTop50: 'TOP 50%',
+    tierPromoted: 'ティアアップ · {from} → {to}',
+    tierPromotedFromNone: 'ティア入り · {to}',
+    tierNow: 'ティア {to}',
+    rankUp: '▲{n} ランクアップ',
+    rankDown: '▼{n} ランクダウン',
+    rankSame: '順位維持',
+    rankNew: '新規ランクイン',
+    votesUnit: '{n}票',
+    winRate: '勝率 {p}%',
+    winVotes: '{n}票 · 勝率 {p}%',
+    top5Sub: '{n}人 ランク集計 · 合計 {v}票',
+    lockedTitle: 'まだ開いていないリーグ',
+    lockedNeedPhotos: 'あと{n}枚でオープン',
+    lockedNeedVoters: 'あと{n}人が投票を受けるとオープン',
+    lockedCount: '{n}/{min}',
+    boardEmpty: 'まだ公式順位がついた手の甲はありません',
+    boardEmptySub: '1つの手に5票集まると順位が開きます',
+    bestTitle: '私のベストタイトル',
+    bestTitleEmpty: '最初の順位を集計中',
+    bestTitleEmptySub: 'あと5票で最初の順位がつきます',
+    collectingVotes: 'あと{n}票で公式順位',
+    collectingShort: 'あと{n}票',
+    lockedShort: 'あと{n}枚',
+    comparisonLine: '全体{overall}%でも、ここでは上位{best}%！',
+    comparisonLineNew: 'リーグごとの順位が集まっています',
+    storyCta: '王冠ストーリーカードを保存',
+    rankCta: '全体ランキングを見る',
+    storySaved: '王冠ストーリーカードを作りました',
+    storyHint: '保存が始まらない場合は、下の画像を長押しして保存してください。',
+    storyDownload: '画像で保存',
+    storyEyebrow: '私のベストタイトル',
+    myHand: '私の手',
+    tapZoom: 'タップで拡大',
+  },
   handTypes: {
     keyboard_office: 'キーボード・事務',
     craft_kitchen: '料理・工房',
@@ -813,20 +1111,27 @@ const ES: Dict = {
     close: 'Cerrar',
   },
   home: {
-    eyebrow: 'Primera impresión global',
-    title1: 'Tu mano, leída',
-    title2: 'por la IA al instante',
-    sub: 'Con una sola foto, la IA te da tu tipo de mano, 4 ejes y palabras clave al instante',
-    previewBadge: 'Vista previa del informe de IA',
-    chipLive: 'Solo fotos en vivo',
-    chipAi: 'Informe de primera impresión con IA',
-    cta: 'Recibir el informe de mi mano',
-    compare: 'Ver comparativas 1:1',
-    compareLocked: 'Comparar 1:1 · {n}/10',
-    flowPhoto: '1 foto',
-    flowReport: 'Informe IA',
+    eyebrow: 'Ranking global de dorso de manos',
+    title1: '¿En qué porcentaje mundial',
+    title2: 'está mi mano?',
+    sub: 'Con una foto de tu dorso entras en duelos ciegos 1:1: cada voto hace crecer tu puesto',
+    previewBadge: 'Vista previa del mejor título',
+    previewNote: 'Aunque no lideres el total, sí en tu liga',
+    previewOverall: 'Total',
+    previewOverallPct: '38%',
+    previewCrownLabel: 'Mi mejor liga',
+    previewCrownLeague: 'Corea 30s',
+    previewCrownTop: 'TOP 7%',
+    previewTags: 'País · Edad · Género · Quién elige',
+    previewMore: 'Corea 19% · Mujeres 30s 7% · Pick de Japón 4%',
+    chipLive: '100 % manos reales',
+    chipAi: 'Puestos con votos reales',
+    cta: 'Subir mi mano y ver mi puesto',
+    play: 'Duelo ciego 1:1',
+    rank: 'Tabla de ranking',
     flagEmpty: 'Sé el primer país en participar',
     flagCountries: '{n} países participando',
+    flagCountryOne: '1 país participando',
   },
   battle: {
     title: 'Elige la mano que más te guste',
@@ -861,6 +1166,13 @@ const ES: Dict = {
     gateSub: 'Se abre en cuanto haya 10 fotos · ahora {n}/10',
     gateCta: 'Subir mi mano',
     gateCountLabel: 'Fotos reunidas',
+    energyToday: 'Hoy {n}/3',
+    energyHint: 'Elige 3 veces y actualizo mi puesto',
+    energyDone: '¡Puesto actualizado!',
+    energyDoneHint: 'Tus puestos de liga se recalcularon',
+    footHint: 'Cada voto construye tu puesto en la liga',
+    footLink: 'Ver el puesto de mi mano',
+    footLinkUpload: 'Subir mi mano y ver mi puesto',
   },
   upload: {
     step: 'STEP 2 / 2',
@@ -948,6 +1260,63 @@ const ES: Dict = {
     shareCta: 'Comparte el enlace y pregunta',
     saveImage: 'Guardar como tarjeta',
   },
+  league: {
+    season: '{ym} Temporada {n}',
+    boardTitle: 'Tabla de ranking de manos',
+    boardSub: 'Basado en votos 100 % reales · el ranking se renueva cada lunes',
+    catGlobal: 'Todo',
+    catCountry: 'País',
+    catAge: 'Edad',
+    catGender: 'Género',
+    catPick: 'Quién elige',
+    global: 'Global',
+    age40plus: '40+',
+    cohortAgeGender: '{age} {gender}',
+    cohortCountryAge: '{country} {age}',
+    pickOpposite: 'Pick opuesto',
+    pickSame: 'Pick del mismo género',
+    pickCountryUser: 'Pick usuarios de {country}',
+    chipOverall: 'Total',
+    topPercent: 'TOP {p}%',
+    tierTop1: 'TOP 1%',
+    tierTop3: 'TOP 3%',
+    tierTop10: 'TOP 10%',
+    tierTop20: 'TOP 20%',
+    tierTop50: 'TOP 50%',
+    tierPromoted: 'Sube de tier · {from} → {to}',
+    tierPromotedFromNone: 'Entra al tier · {to}',
+    tierNow: 'Tier {to}',
+    rankUp: '▲{n} puestos',
+    rankDown: '▼{n} puestos',
+    rankSame: 'Sin cambios',
+    rankNew: 'Nueva entrada',
+    votesUnit: '{n} votos',
+    winRate: '{p}% de victorias',
+    winVotes: '{n} votos · {p}% victorias',
+    top5Sub: '{n} en ranking · {v} votos',
+    lockedTitle: 'Ligas aún cerradas',
+    lockedNeedPhotos: 'Faltan {n} fotos para abrir',
+    lockedNeedVoters: 'Faltan {n} manos por recibir votos',
+    lockedCount: '{n}/{min}',
+    boardEmpty: 'Aún no hay un ranking oficial',
+    boardEmptySub: 'El ranking se abre con 5 votos por mano',
+    bestTitle: 'Mi mejor título',
+    bestTitleEmpty: 'Primer puesto en camino',
+    bestTitleEmptySub: 'Con 5 votos más aparecerá tu primer puesto',
+    collectingVotes: 'Faltan {n} votos para el puesto oficial',
+    collectingShort: 'Faltan {n} votos',
+    lockedShort: 'Faltan {n} fotos',
+    comparisonLine: '¡{overall}% en el total, pero top {best}% aquí!',
+    comparisonLineNew: 'Tus puestos por liga se están formando',
+    storyCta: 'Guardar tarjeta de corona',
+    rankCta: 'Ver ranking completo',
+    storySaved: 'Tu tarjeta de corona está lista',
+    storyHint: 'Si no empieza la descarga, mantén pulsada la imagen de abajo para guardarla.',
+    storyDownload: 'Guardar imagen',
+    storyEyebrow: 'Mi mejor título',
+    myHand: 'Mi mano',
+    tapZoom: 'Toca para ampliar',
+  },
   handTypes: {
     keyboard_office: 'Teclado y oficina',
     craft_kitchen: 'Cocina y taller',
@@ -991,20 +1360,27 @@ const ZH_TW: Dict = {
     close: '關閉',
   },
   home: {
-    eyebrow: '全球手背第一印象',
-    title1: '你的手背第一印象，',
-    title2: 'AI 馬上幫你解讀',
-    sub: '只要一張照片，AI 馬上整理出類型代碼、四軸分數和關鍵字',
-    previewBadge: 'AI 報告預覽',
-    chipLive: '只收現場拍的照片',
-    chipAi: 'AI 第一印象報告',
-    cta: '取得我的手背 AI 報告',
-    compare: '看 1:1 比較',
-    compareLocked: '1:1 比較 · {n}/10',
-    flowPhoto: '1 張照片',
-    flowReport: 'AI 報告',
+    eyebrow: '全球手背排行',
+    title1: '我的手好感度，',
+    title2: '在全球排前幾趴？',
+    sub: '一張手背照片就能參加 1:1 盲選對決，票數越多排名越前面',
+    previewBadge: '最佳頭銜預覽',
+    previewNote: '總榜還好，但在你的聯賽很前面',
+    previewOverall: '總榜',
+    previewOverallPct: '38%',
+    previewCrownLabel: '我的最佳聯賽',
+    previewCrownLeague: '韓國 30代',
+    previewCrownTop: 'TOP 7%',
+    previewTags: '國家 · 年齡 · 性別 · 誰的選擇',
+    previewMore: '韓國 19% · 30代 女性 7% · 日本用戶 Pick 4%',
+    chipLive: '100% 真實手背',
+    chipAi: '真實投票排名',
+    cta: '上傳我的手上榜',
+    play: '1:1 盲選對決',
+    rank: '排行榜',
     flagEmpty: '成為第一個參與的國家吧',
     flagCountries: '{n} 國參與中',
+    flagCountryOne: '1 國參與中',
   },
   battle: {
     title: '選一隻你看得順眼的手',
@@ -1039,6 +1415,13 @@ const ZH_TW: Dict = {
     gateSub: '滿 10 張就會馬上開啟 · 目前 {n}/10',
     gateCta: '上傳我的手',
     gateCountLabel: '已收集照片',
+    energyToday: '今天 {n}/3',
+    energyHint: '選 3 次就更新我的排名',
+    energyDone: '排名已更新！',
+    energyDoneHint: '你的聯賽排名剛剛重新計算',
+    footHint: '每一票都在累積你的聯賽排名',
+    footLink: '看我的排名',
+    footLinkUpload: '上傳我的手拿排名',
   },
   upload: {
     step: 'STEP 2 / 2',
@@ -1124,6 +1507,63 @@ const ZH_TW: Dict = {
     waiting: '目前 {n} 人參與',
     shareCta: '分享連結，問問我的第一印象',
     saveImage: '儲存成圖片卡片',
+  },
+  league: {
+    season: '{ym} 第 {n} 季',
+    boardTitle: '手背排行看板',
+    boardSub: '100% 真實投票依據 · 每週一更新排名',
+    catGlobal: '總榜',
+    catCountry: '國家',
+    catAge: '年齡',
+    catGender: '性別',
+    catPick: '誰的選擇',
+    global: '全球總榜',
+    age40plus: '40歲+',
+    cohortAgeGender: '{age} {gender}',
+    cohortCountryAge: '{country} {age}',
+    pickOpposite: '異性 Pick',
+    pickSame: '同性 Pick',
+    pickCountryUser: '{country} 用戶 Pick',
+    chipOverall: '總榜',
+    topPercent: 'TOP {p}%',
+    tierTop1: 'TOP 1%',
+    tierTop3: 'TOP 3%',
+    tierTop10: 'TOP 10%',
+    tierTop20: 'TOP 20%',
+    tierTop50: 'TOP 50%',
+    tierPromoted: '等級提升 · {from} → {to}',
+    tierPromotedFromNone: '進入等級 · {to}',
+    tierNow: '等級 {to}',
+    rankUp: '▲{n} 名上升',
+    rankDown: '▼{n} 名下降',
+    rankSame: '名次不變',
+    rankNew: '新上榜',
+    votesUnit: '{n} 票',
+    winRate: '勝率 {p}%',
+    winVotes: '{n} 票 · 勝率 {p}%',
+    top5Sub: '{n} 人排名 · 共 {v} 票',
+    lockedTitle: '尚未開啟的聯賽',
+    lockedNeedPhotos: '再 {n} 張就開啟',
+    lockedNeedVoters: '再 {n} 人收到投票就開啟',
+    lockedCount: '{n}/{min}',
+    boardEmpty: '還沒有正式排名的手背',
+    boardEmptySub: '每隻手滿 5 票就會開啟排名',
+    bestTitle: '我的最佳頭銜',
+    bestTitleEmpty: '第一名次計算中',
+    bestTitleEmptySub: '再 5 票就會有第一個名次',
+    collectingVotes: '再 {n} 票就有正式排名',
+    collectingShort: '再 {n} 票',
+    lockedShort: '再 {n} 張',
+    comparisonLine: '總榜 {overall}%，這裡前 {best}%！',
+    comparisonLineNew: '各聯賽名次正在累積',
+    storyCta: '儲存王冠限動卡',
+    rankCta: '看完整排行',
+    storySaved: '王冠限動卡做好了',
+    storyHint: '如果沒有開始下載，請長按下方圖片儲存。',
+    storyDownload: '儲存圖片',
+    storyEyebrow: '我的最佳頭銜',
+    myHand: '我的手',
+    tapZoom: '點一下放大',
   },
   handTypes: {
     keyboard_office: '鍵盤與辦公',

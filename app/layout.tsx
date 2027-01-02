@@ -4,6 +4,7 @@ import './globals.css';
 import './v41.css';
 import './warm.css';
 import './home.css';
+import './league.css';
 
 const title = 'DearHand — Which hand speaks to you?';
 const description =

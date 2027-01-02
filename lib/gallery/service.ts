@@ -8,6 +8,7 @@ import { getStore, storeMode } from './db';
 import { getStorage, ImageTooLargeError, parseImageDataUrl } from './storage';
 import { getVision, rejectionReasons, visionMode, type RejectReason, type VerifyInput } from './vision';
 import { computeArchiveStats, revealFromHand } from './stats';
+import { handLeagueLines, seasonOf, selectBestTitle, selectChips, type HandLeagueLine, type Season } from './leagues';
 import { buildParticipationCapsule, type ParticipationCapsule } from './participation';
 import { isAgeBand, isGender, isHandType, type AgeBand, type Archive, type Gender, type Hand, type HandType, type Locale, type Pair, type PendingVerification, type Progress, type PublicHand, type Session, type Vote, type VoteResult } from './types';
 import { addMinutesIso, makeCode, nowIso, randomId, randomToken, startOfTodayKstIso, todayYm } from './util';
@@ -462,6 +463,52 @@ export async function getArchive(code: string): Promise<Archive | null> {
   );
   const stats = computeArchiveStats(hand, same, votes);
   return { hand, stats };
+}
+
+/**
+ * B안 — the multi-league crown data for one result card (/h/[code]).
+ * 100% real votes only: demo/hidden/deleted hands and their votes never enter a league.
+ */
+export type HandCrown = {
+  hand: Hand;
+  season: Season;
+  /** auto-selected best title (highest-ranked league of this hand) — null while nothing is ranked */
+  best: HandLeagueLine | null;
+  /** comparison chips: 전체 · 국가 · 연령×성별 · 누구의 시선 */
+  chips: HandLeagueLine[];
+};
+
+export async function getHandCrown(code: string): Promise<HandCrown | null> {
+  const store = getStore();
+  const hand = await store.getHand(code);
+  if (!hand || hand.status !== 'active' || hand.isDemo) return null;
+  const active = (await store.listHands({ status: 'active' })).filter((h) => !h.isDemo && h.status === 'active');
+  const realCodes = new Set(active.map((h) => h.code));
+  if (!realCodes.has(hand.code)) realCodes.add(hand.code);
+  const votes = (await store.listVotesForHands(Array.from(realCodes))).filter(
+    (v) => !v.isDemo && realCodes.has(v.handA) && realCodes.has(v.handB),
+  );
+  const allHands = active.some((h) => h.code === hand.code) ? active : [...active, hand];
+  const lines = handLeagueLines(allHands, votes, code);
+  return {
+    hand,
+    season: seasonOf(new Date()),
+    best: selectBestTitle(lines),
+    chips: selectChips(lines, hand),
+  };
+}
+
+/**
+ * Full multi-league standings for the ranking board (/rank).
+ * Every number is derived from active real hands + their real votes (demo 0%).
+ */
+export async function getLeagueInputs(): Promise<{ hands: Hand[]; votes: Vote[] }> {
+  const store = getStore();
+  const hands = (await store.listHands({ status: 'active' })).filter((h) => !h.isDemo && h.status === 'active');
+  const codes = new Set(hands.map((h) => h.code));
+  const raw = await store.listVotesForHands(Array.from(codes));
+  const votes = raw.filter((v) => !v.isDemo && codes.has(v.handA) && codes.has(v.handB));
+  return { hands, votes };
 }
 
 export async function deleteHand(code: string, token: string): Promise<boolean> {
