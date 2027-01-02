@@ -10,8 +10,10 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { Sparkline } from './Sparkline';
 import { Wordmark } from './icons';
 
-/** One live top-3 row — real standings only (no photos on the home screen). */
+/** One live top-3 row — real standings only (real hand photo thumbnail, same as `/rank`). */
 export type HomeTopRow = {
+  code: string;
+  imageUrl: string;
   country: string;
   gender: Gender;
   ageBand: AgeBand;
@@ -37,7 +39,8 @@ function pctOf(text: string): number {
  *       – example block (badge `예시`): `내 베스트 리그 · 한국 30대` / `상위 7%` (KO) in rise red +
  *         `전체 38% → 31%p↑` + a smooth red sparkline with soft gradient fill
  *       – live block: `실시간 인기 순위` + honest 1-line participation (real hands only) and
- *         the real top 3 rows (rank badge · flag · league name · 100-point score · ▲/▼)
+ *         the real top 3 rows (rank badge · 34px round hand thumb · flag · league name ·
+ *         100-point score · ▲/▼)
  *   · bottom: blue CTA `내 손 올리고 순위 보기` → /upload + soft `1:1 대결` / `전체 랭킹`
  */
 export function HomeExperience({
@@ -117,8 +120,11 @@ export function HomeExperience({
                   const tone = r.delta === null || r.delta === 0 ? 'flat' : r.delta > 0 ? 'up' : 'down';
                   const deltaTxt = r.delta === null || r.delta === 0 ? '–' : r.delta > 0 ? `▲${r.delta}` : `▼${-r.delta}`;
                   return (
-                    <li className={`dhg-poprow${i === 0 ? ' dhg-poprow--1' : ''}`} key={`${r.country}-${r.gender}-${r.ageBand}-${i}`}>
+                    <li className={`dhg-poprow${i === 0 ? ' dhg-poprow--1' : ''}`} key={r.code || `${r.country}-${r.gender}-${r.ageBand}-${i}`}>
                       <span className="dhg-poprk dhg-num">{i + 1}</span>
+                      <span className="dhg-popthumb">
+                        <img src={r.imageUrl} alt="" draggable={false} />
+                      </span>
                       <span className="dhg-popname">
                         <img className="dhg-flag" src={flagSrc(r.country)} alt="" width={16} height={12} draggable={false} />
                         {leagueCountryName(locale, r.country)} · {t.ageBands[r.ageBand]}{' '}

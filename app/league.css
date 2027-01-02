@@ -333,8 +333,8 @@ body:has(.dhg) {
 .dhg-poprow {
   display: flex;
   align-items: center;
-  gap: 9px;
-  height: 46px;
+  gap: 8px;
+  height: 52px;
   padding: 0 11px 0 10px;
   border-radius: 14px;
   background: #ffffff;
@@ -362,6 +362,23 @@ body:has(.dhg) {
 .dhg-poprow--1 .dhg-poprk {
   background: var(--g-up-soft);
   color: var(--g-up);
+}
+
+/* 34px round hand thumb — the same real photo shown on `/rank` */
+.dhg-popthumb {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--g-surface);
+}
+
+.dhg-popthumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .dhg-popname {

@@ -12,7 +12,8 @@ export const dynamic = 'force-dynamic';
  * Core value: your hand back's first impression → ranks build from 1:1 blind picks → `/upload`.
  *
  * The server snapshot carries the 1-line participation strip (real hands only) and the
- * 10-photo gate; the live top 3 rows come from the real global league standings (no photos).
+ * 10-photo gate; the live top 3 rows come from the real global league standings with each
+ * hand's real photo thumbnail (same as `/rank`; empty state stays photo-free).
  * Shared links (`/?ref=...`) skip the home and go straight to `/play?ref=...`.
  */
 export default async function HomePage({ searchParams }: { searchParams?: { ref?: string | string[] } }) {
@@ -28,6 +29,8 @@ export default async function HomePage({ searchParams }: { searchParams?: { ref?
   const top: HomeTopRow[] =
     globalLeague && globalLeague.open
       ? globalLeague.top.slice(0, 3).map((r) => ({
+          code: r.code,
+          imageUrl: r.imageUrl,
           country: r.country,
           gender: r.gender,
           ageBand: r.ageBand,
